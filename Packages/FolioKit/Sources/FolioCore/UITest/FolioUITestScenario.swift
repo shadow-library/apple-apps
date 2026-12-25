@@ -12,6 +12,8 @@ public enum FolioUITestScenario: String, CaseIterable, Sendable {
   case workspace
   /// A thousand pages and folders, one long page and a database of two thousand rows, for scrolling and search.
   case large
+  /// One long page of blocks of very different heights, for going to a place far down and coming back.
+  case uneven
 
   static let idDomain = "\(FolioCore.identifier).uitest"
 

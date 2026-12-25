@@ -46,7 +46,7 @@ struct FolioUITestScenarioTests {
     #expect(try Date("2026-06-15T08:00:00Z", strategy: .iso8601) == FolioUITestScenario.now)
     #expect(FolioUITestScenario.today.description == "2026-06-15" && FolioUITestScenario.today.isoWeekday == 1)
     let names = FolioUITestScenario.allCases.map(\.rawValue)
-    #expect(names == ["onboarding", "empty", "workspace", "large"] && names.allSatisfy(UITestName.isValid))
+    #expect(names == ["onboarding", "empty", "workspace", "large", "uneven"] && names.allSatisfy(UITestName.isValid))
   }
 
   @Test func shouldWriteNothingWhenNothingIsAskedFor() async throws {
@@ -257,9 +257,34 @@ struct FolioUITestScenarioTests {
     #expect(records?.rows.count == 2000 && records?.rows.first?.id == large.id("record-0001"))
   }
 
+  @Test("should seed the uneven page as the only one of its workspace")
+  func shouldSeedOneUnevenPage() async throws {
+    let desk = try await Self.desk(seeded: .uneven)
+    let pages = try await desk.workspace.read { try $0.pages(in: .workspace).map(\.id) }
+    #expect(pages == [Self.unevenPage])
+  }
+
+  @Test("should begin the uneven page with a short text to write in")
+  func shouldBeginTheUnevenPageWithAText() async throws {
+    let tree = try await Self.unevenTree()
+    #expect(tree.roots.first.flatMap { tree[$0]?.text.plain } == "The north wall was painted")
+  }
+
+  @Test("should give the uneven page few enough headings to be chosen without scrolling the outline")
+  func shouldKeepTheUnevenPagesOutlineShort() async throws {
+    let outline = PageOutline(of: try await Self.unevenTree())
+    #expect(outline.entries.map(\.title) == ["Cellar", "Kitchen", "Hall", "Attic", "Roof", "Repairs"])
+  }
+
+  @Test("should mix what is high and low on the uneven page")
+  func shouldMixHighAndLowBlocksOnTheUnevenPage() async throws {
+    let types = Set(try await Self.unevenTree().placed.values.compactMap(\.block.type.known))
+    #expect(types == [.paragraph, .heading2, .image, .table, .tableRow, .code, .todo, .divider, .file])
+  }
+
   @Test func shouldDateEverythingBeforeTheScenariosNow() async throws {
     let now = Int64(FolioUITestScenario.now.timeIntervalSince1970 * 1000)
-    for scenario in [FolioUITestScenario.workspace, .large] {
+    for scenario in [FolioUITestScenario.workspace, .large, .uneven] {
       let desk = try await Self.desk(seeded: scenario)
       let pages = try await desk.workspace.read { try $0.all(PageRecord.self) }
       #expect(pages.allSatisfy { $0.createdAt <= $0.editedAt && $0.editedAt < now && $0.trashedAt ?? 0 < now })
@@ -268,6 +293,9 @@ struct FolioUITestScenarioTests {
 
   private static let scenario = FolioUITestScenario.workspace
 
+  private static let unevenPage: PageID = FolioUITestScenario.uneven.id("house-book")
+
+  private static func unevenTree() async throws -> BlockTree { try await desk(seeded: .uneven).blocks(of: unevenPage) }
   private static func page(_ key: String) -> PageID { scenario.id(key) }
   private static func field(_ key: String) -> FieldKey { .property(scenario.id(key)) }
 

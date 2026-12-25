@@ -39,6 +39,7 @@ public struct FolioUITestSeed: Sendable {
     case .onboarding, .empty: return
     case .workspace: content = UITestWorkspace.content(try await addFiles())
     case .large: content = UITestLargeWorkspace.content()
+    case .uneven: content = UITestUnevenPage.content(try await addFiles())
     }
     let storage = SnapshotStorage(workspace: workspace, fetch: nil)
     var packed = [(version: UITestContent.Version, snapshot: PackedSnapshot)]()
@@ -76,7 +77,7 @@ public struct FolioUITestSeed: Sendable {
   }
 }
 
-/// The files of the `workspace` scenario, whose bytes never change.
+/// The files of the `workspace` and `uneven` scenarios, whose bytes never change.
 struct UITestFiles: Sendable {
   static let pictureSize = (width: 240, height: 160)
   static let pictureData = UITestPicture(

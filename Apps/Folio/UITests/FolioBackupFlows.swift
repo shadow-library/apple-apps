@@ -34,11 +34,13 @@ nonisolated final class FolioBackupFlows: XCTestCase {
         } assertions: { context in
           try context.requireAbsent(TransferAccessibilityID.contentsDate, because: "Cancel restores nothing")
         },
-        Step("Delete it", expected: "It asks first, and then the list is empty.") { context in
+        Step("Delete it", expected: "It asks first, Cancel keeps the backup, and then the list is empty.") { context in
           try context.press(TransferAccessibilityID.backupMenu(daily.text))
           try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text))
-          try context.waitFor(TransferAccessibilityID.backupsDeleteConfirm)
-          try context.requireBackups(1, because: "nothing is deleted before the answer")
+          try context.decline(TransferAccessibilityID.backupsDeleteCancel, insteadOf: TransferAccessibilityID.backupsDeleteConfirm)
+          try context.requireBackups(1, because: "Cancel deletes nothing")
+          try context.press(TransferAccessibilityID.backupMenu(daily.text))
+          try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text))
           try context.tap(TransferAccessibilityID.backupsDeleteConfirm)
         } assertions: { context in
           try context.requirePresent(TransferAccessibilityID.backupsEmpty, because: "the only backup is deleted")

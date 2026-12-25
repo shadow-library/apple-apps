@@ -69,6 +69,7 @@ No run has been recorded yet.
 | 2.28 | On the Mac press Command-Q while typing into a table cell, a date, a property’s name, a template’s name and the workspace’s name, without leaving the field; on an iPhone, swipe the app away. | What was typed is there after opening again. | |
 | 2.29 | Change the icon, undo that, type a word, undo it and use Redo as often as it is offered; then the other way round: a word first, then the icon. | Only what was undone last comes back. What was given up for something new does not. | |
 | 2.30 | Clear Formatting with Command-Backslash, from the Format menu, the floating bar and the bar above the keyboard (scroll it on an iPhone): on a few words, at a caret after bold words, in a caption, in a table cell, and on several selected blocks. | Marks and colors go in one step to undo; links and the kinds of the blocks stay. It is gray where there is nothing to clear. | |
+| 2.31 | On the Mac write in a paragraph near the top of a long page, scroll several screens away and go on typing. Do the same on an iPad with a hardware keyboard. | The page goes back to the caret and the letters arrive in the paragraph. Without a hardware keyboard, the one on screen may go away while scrolling, and a tap in the paragraph brings it back. | |
 
 ## 3. Databases and templates
 
@@ -122,6 +123,7 @@ No run has been recorded yet.
 | 4.18 | On an iPad with two windows open a `.foliopages` file from Files, once with a sheet open in the window that gets it, which is then closed. | The import shows once, in the window that got the file or in the one that is left. | |
 | 4.19 | On an iPad with a main window and a page window side by side, delete the workspace, press OK in one of them, and go through onboarding in either. | Both say what happened, OK in one closes both, both show the same page of onboarding, and both open the new workspace, the page window at home. | |
 | 4.20 | As 4.19, with one of the two windows in the background until onboarding is over; then once with the other. | It opens the new workspace at home, not on a page that is gone. | |
+| 4.21 | On an iPad, upright and on its side, hold a page in the sidebar and drag it beside another page, into one, out of it again, and onto Favorites, a tag and Trash. Then do the same in the first screen of an iPhone. | A line or a frame shows where the page lands, and it lands there. A hold without a move opens the page’s menu. | |
 
 ## 5. Sync (two devices)
 
