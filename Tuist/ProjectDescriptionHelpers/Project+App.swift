@@ -15,6 +15,7 @@ extension Project {
     uiTestSharedSources: [String] = ["Sources/**/*AccessibilityID.swift"],
     accentColor: Bool = false,
     separatesDevelopment: Bool = true,
+    multipleWindows: Bool = false,
     infoPlist: [String: Plist.Value] = [:],
     capabilities: [AppCapability] = []
   ) -> Project {
@@ -37,6 +38,8 @@ extension Project {
     ]
     if let category { defaultInfoPlist["LSApplicationCategoryType"] = .string(category.rawValue) }
     if let encryption = BuildEnvironment.usesNonExemptEncryption { defaultInfoPlist["ITSAppUsesNonExemptEncryption"] = .boolean(encryption) }
+    // Without it an iPad never gives the app a second window, and `supportsMultipleWindows` is false.
+    if multipleWindows { defaultInfoPlist["UIApplicationSceneManifest"] = ["UIApplicationSupportsMultipleScenes": true] }
     defaultInfoPlist.merge(resolved.infoPlist) { $1 }
 
     let app: Target = .target(

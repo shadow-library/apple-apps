@@ -19,6 +19,7 @@ private struct EditorRequests: ViewModifier {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.openURL) private var openURL
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
 
   private var context: BlockContext { BlockContext(model: model, surface: surface, view: view, layout: PageLayout(), isCompact: sizeClass == .compact) }
 
@@ -36,7 +37,7 @@ private struct EditorRequests: ViewModifier {
       .onChange(of: model.request, initial: true) { answer() }
       .onChange(of: model.isEditable) { _, isEditable in if !isEditable { surface.isSelecting = false } }
       .modifier(SurfaceFollower(model: model, surface: surface))
-      .onAppear { surface.connect(services: services, window: window, openURL: openURL, openWindow: openWindow) }
+      .onAppear { surface.connect(services: services, window: window, openURL: openURL, openWindow: openWindow, opensWindows: supportsMultipleWindows) }
   }
 
   private var isActive: Bool { (model.activeView ?? view) == view }
@@ -49,7 +50,7 @@ private struct EditorRequests: ViewModifier {
   private func answer() {
     guard isActive, let request = model.request else { return }
     model.request = nil
-    surface.connect(services: services, window: window, openURL: openURL, openWindow: openWindow)
+    surface.connect(services: services, window: window, openURL: openURL, openWindow: openWindow, opensWindows: supportsMultipleWindows)
     EditorAnswer(context: context, services: services, window: window).take(request)
   }
 
