@@ -18,6 +18,7 @@ struct DatabaseAccessibilityIDTests {
       DatabaseAccessibilityID.option("a"), DatabaseAccessibilityID.optionMenu("a"), DatabaseAccessibilityID.choice("a"), DatabaseAccessibilityID.template("a"),
       DatabaseAccessibilityID.rowPanelMenu("a"), DatabaseAccessibilityID.rowPanelValue("a"), DatabaseAccessibilityID.chipFilter("a"), DatabaseAccessibilityID.chipTrial("a"),
       DatabaseAccessibilityID.chipRemoveFilter("a"), DatabaseAccessibilityID.chipRemoveTrial("a"),
+      DatabaseAccessibilityID.deletedRestore("a"),
     ]
     #expect(Set(rows).count == rows.count)
     #expect(rows.allSatisfy { $0.hasPrefix("folio.database.") && $0.hasSuffix(".row.a") })

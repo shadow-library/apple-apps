@@ -56,6 +56,8 @@ enum FolioRow {
 
   static func breadcrumb(_ page: String) -> String { "folio.page.breadcrumb.page.row.\(page)" }
   static func folderPage(_ page: String) -> String { "folio.page.folder.page.row.\(page)" }
+  /// A page that links to the one on screen.
+  static func linkingPage(_ page: String) -> String { "folio.page.mentions.page.row.\(page)" }
   static let subpages = "folio.page.text.subpage.row."
 
   static func text(_ block: String) -> String { BlocksAccessibilityID.part(.text, block) }

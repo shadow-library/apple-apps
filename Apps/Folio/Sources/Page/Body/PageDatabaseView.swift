@@ -9,14 +9,19 @@ struct PageDatabaseView: View {
   @State private var height: CGFloat = 0
   @State private var headerHeight: CGFloat = 0
 
+  private var header: PageHeader { contents.header }
+
   var body: some View {
     VStack(spacing: Spacing.space2) {
-      // A long summary or many banners never leave the rows without room.
+      // A long summary, many banners or many links never leave the rows without room.
       ScrollView {
-        PageHeaderView(model: model, contents: contents, style: .bar)
-          .padding(.horizontal, Spacing.space5)
-          .padding(.bottom, Spacing.space1)
-          .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headerHeight = $0 })
+        VStack(alignment: .leading, spacing: 0) {
+          PageHeaderView(model: model, contents: contents, style: .bar)
+          if header.standing == .live { BacklinksSection(model: model, title: header.page.title, isBlank: true, isFolded: true) }
+        }
+        .padding(.horizontal, Spacing.space5)
+        .padding(.bottom, Spacing.space1)
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { headerHeight = $0 })
       }
       .scrollBounceBehavior(.basedOnSize)
       .scrollDisabled(model.coverPlace != nil)
@@ -25,7 +30,7 @@ struct PageDatabaseView: View {
     }
     .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { height = $0 })
     .onAppear {
-      if model.title.text.isEmpty, contents.header.isEditable, contents.header.standing == .live { model.titleRequest = .all }
+      if model.title.text.isEmpty, header.isEditable, header.standing == .live { model.titleRequest = .all }
     }
   }
 

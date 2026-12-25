@@ -51,6 +51,7 @@ struct OptionsPage: View {
         PanelLink(title: Text("Row Templates", tableName: "Database"), symbol: "doc.on.doc", identifier: DatabaseAccessibilityID.optionsTemplates) {
           path.push(.templates)
         }
+        PanelLink(title: Text("Recently Deleted", tableName: "Database"), symbol: "trash", identifier: DatabaseAccessibilityID.optionsDeleted) { path.push(.deleted) }
         Toggle(isOn: Binding(get: { model.isLocked }, set: { model.setLocked($0) })) {
           Label {
             Text("Lock Views and Properties", tableName: "Database")

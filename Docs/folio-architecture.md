@@ -96,7 +96,7 @@ What a later version has to keep to in return, or this one cannot read its recor
 | `fo_index_<kind>` (`fo_index_page`, `fo_index_block` …) | The live records of each of the twelve kinds: owner, parent, rank and members |
 | `fo_index_link` | Which page points to which, from text, blocks and relation cells |
 | `fo_index_text`, `fo_index_search` | The words of every title, summary, block and cell, and the trigram index over them |
-| `fo_index_removed` | What each removed record hung from, since the kinds' tables hold live records only and deleting a page for good has to reach what was removed from it before |
+| `fo_index_removed` | What each removed record hung from, since the kinds' tables hold live records only, deleting a page for good has to reach what was removed from it before, and a database lists what can be restored (`DeletedDatabaseParts`) |
 | `fo_index_fault` | The records this build cannot read, each with the reason, so that they can be counted without loading the workspace |
 | `fo_index_layout` | The fingerprint of the layout the tables were made with |
 
@@ -137,6 +137,8 @@ This needs a device that held the edit when the deletion arrived. An edit whose 
 ## Undo
 
 The text of a page has a history of its own, in its `EditorState`. What else is done on a page (its title, a row, a cell, a card that moved) is a step of the window (`PageSteps`), registered with the window's `UndoManager` for the Mac's Edit menu, the shake and the gestures. The Undo and Redo of a page's options menu go through both in the order things were done: a text step carries how many page steps had been made before it (`EditorState.stepMark`), and `UndoTurn` picks the later. The settings of a database's view are not undone.
+
+Deleting a property, an option or a view of a database says so with an Undo of its own, and after that the way back is Recently Deleted in the view's options. `DeletedDatabaseParts` is what that list shows. A removed property, option or view keeps its record until its database is deleted for good, and a removed property its options, its cells and its place in every view, so restoring one takes `removed` off and puts a number after its name if another part has the name by then. When it went is the clock of `removed`; a backup writes it with a clock of its own, and then no day is shown. A relation is listed once: the app brings both sides back (`restoreProperty(_:withOtherSide:)`), as only one of them holds the links, and an option of a deleted property is listed only once that property is back. Where two devices each deleted one of two views, none is left, and the database shows a table of its own until one is restored.
 
 ## Content bundles
 
