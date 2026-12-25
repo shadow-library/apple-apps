@@ -186,14 +186,15 @@ struct BackupsModelTests {
     withExtendedLifetime(bench) {}
   }
 
-  @Test("should clear away the shared file of a backup that is deleted")
-  func shouldClearTheSharedFile() async throws {
+  @Test("should offer no copy of a backup that is deleted, but leave it to whoever still reads it")
+  func shouldLeaveTheSharedFileToItsReader() async throws {
     let (model, entries, bench) = try await listed()
     let entry = try #require(entries.first)
     let shared = model.shared(entry)
     try #require(shared != entry.url && exists(shared))
     model.delete(entry)
-    try await LibraryBench.until { !exists(shared) }
+    #expect(model.shared(entry) == entry.url)
+    #expect(exists(shared))
     withExtendedLifetime(bench) {}
   }
 

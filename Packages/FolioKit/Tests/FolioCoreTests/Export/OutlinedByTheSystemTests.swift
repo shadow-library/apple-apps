@@ -45,6 +45,13 @@
       #expect(CGPDFDocument(url as CFURL)?.outline != nil, end)
     }
 
+    @Test("should name its entry for the system")
+    func shouldNameItsEntry() throws {
+      try addOutline()
+      let outline = CGPDFDocument(url as CFURL)?.outline.map { "\($0 as NSDictionary)" }
+      #expect(outline?.contains("Omega") == true, "\(outline ?? "none"). \(end)")
+    }
+
     @Test("should have its sheets as before")
     func shouldKeepItsSheets() throws {
       try addOutline()

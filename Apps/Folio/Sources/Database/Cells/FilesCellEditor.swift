@@ -96,7 +96,8 @@ struct FilesCellEditor: View {
     .shadowFont(.body)
     .background(isTargeted ? ShadowColor.accentSoft : .clear)
     .onDrop(of: DroppedFiles.types, isTargeted: $isTargeted) { providers in
-      guard let dropped = DroppedFiles(providers) else { return false }
+      // No sheet stands between a drop and the cell, so words that are dragged are not made into a file.
+      guard let dropped = DroppedFiles(providers.filter(ProvidedFile.isFile)) else { return false }
       add(dropped)
       return true
     }

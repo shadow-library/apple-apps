@@ -76,7 +76,9 @@ final class BackupsModel {
   func load() async {
     do {
       let entries = try await backups.entries()
-      copies = await copies(of: entries)
+      let made = await copies(of: entries)
+      for (id, copy) in copies where made[id] == nil { copy.folder?.remain() }
+      copies = made
       self.entries = entries
       listFailure = nil
     } catch {
@@ -106,7 +108,8 @@ final class BackupsModel {
     do {
       try backups.delete(entry)
       entries?.removeAll { $0.id == entry.id }
-      copies[entry.id] = nil
+      // Another app may still be reading it.
+      copies.removeValue(forKey: entry.id)?.folder?.remain()
     } catch {
       failure = TransferErrors.presented(error, during: .backingUp)
     }

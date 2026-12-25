@@ -73,6 +73,7 @@ No run has been recorded yet.
 | 2.32 | On the Mac and on an iPad, open Color and Turn Into in the format bar, the menu of a block, the font of a page, and the templates beside New Row. | Every color shows its swatch, what is chosen its checkmark and the default template its star; the titles of the choices line up. | |
 | 2.33 | On an iPhone or iPad with Apple Intelligence, hold a block’s handle and ask Apple Intelligence from the menu where it is offered. Close it, tap into a text, type, and drag the block. | The page takes the tap and the words at once, and the drag still shows where the block lands. | |
 | 2.34 | On the Mac write in a paragraph near the top of a long page, scroll several screens away and go on typing. Do the same on an iPad with a hardware keyboard. | The page goes back to the caret and the letters arrive in the paragraph. Without a hardware keyboard, the one on screen may go away while scrolling, and a tap in the paragraph brings it back. | |
+| 2.35 | On an iPhone, press Return on the keyboard of the screen at the end of a page’s title, in its middle and after a paste of two lines into it. | The caret goes to the first text, and the title stays one line without a space added at its end. | |
 
 ## 3. Databases and templates
 
@@ -101,7 +102,7 @@ No run has been recorded yet.
 | 3.21 | Once a later version stores something this one does not know (an icon, a cover, a choice in a picker, a cell’s value): look at it here, change it, and undo. | It says “Made by a newer version”; a cell asks “Replace this value?” first; Undo brings the unknown value back. | |
 | 3.22 | Delete a property, an option, a view and a two-way relation, then open View Options > Recently Deleted on an iPhone (a sheet), an iPad and a Mac (a popover) and restore each, with VoiceOver too; use Undo in the message; restore one on a second device while the list is open. | Each row is read as one element, then its Restore button with its name; values, options, columns and filters are back; the list follows the other device; in a locked database Restore is dimmed. | |
 | 3.23 | On an iPhone in both orientations, an iPad and a Mac, open a database that several pages link to, in every layout, and open “Linked from … pages” above its rows; then a folder with nothing in it that a page links to. | The links scroll inside the header, which never takes more than half of the height, and the rows keep scrolling by themselves; the folder shows them below its empty state. | |
-| 3.24 | Drag a picture, a PDF, an archive and several files at once from Files on an iPad and from Finder onto the open panel of a file cell; then a row, a page and a block from another window of the app. | The panel lights up, the files join the cell with their own names and contents, and Undo takes them out; what comes from the app itself is refused. | |
+| 3.24 | Drag a picture, a PDF, an archive and several files at once from Files on an iPad and from Finder onto the open panel of a file cell; then a row, a page and a block from another window of the app, and a sentence selected in another app. | The panel lights up, the files join the cell with their own names and contents, and Undo takes them out; what comes from the app itself and the sentence are refused. | |
 
 ## 4. Finding, moving and accessibility
 

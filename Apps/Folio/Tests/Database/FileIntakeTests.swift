@@ -40,11 +40,12 @@ struct FileIntakeTests {
     #expect(!exists(file.deletingLastPathComponent()))
   }
 
+  /// The panel of a cell says of this error, and of no other, that the files could not be read.
   @Test("should refuse a file that was not handed over")
   func shouldRefuseAFileThatIsNotThere() async throws {
     let bench = try TransferBench()
     let (files, workspace) = (try dropped([nil]), try bench.workspace("Notes"))
-    await #expect(throws: (any Error).self) { try await FileIntake.add(files, to: workspace) }
+    await #expect(throws: CocoaError.self) { try await FileIntake.add(files, to: workspace) }
   }
 
   @Test("should delete the copies also when one of the files was not handed over")

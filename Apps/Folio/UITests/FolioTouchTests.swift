@@ -3,7 +3,8 @@
   import ShadowUITesting
   import XCTest
 
-  /// What nothing but iOS itself can answer, one question to a test. Plain XCTest rather than flows, which run only under `mise run uitest`: CI runs these.
+  /// What nothing but iOS itself can answer, one question to a test. Plain XCTest rather than flows, which run only under `mise run uitest`: CI runs these, on whichever
+  /// iPhone or iPad it has.
   nonisolated final class FolioTouchTests: XCTestCase {
     private static let timeout: TimeInterval = 20
     private static let launchTimeout: TimeInterval = 90
@@ -11,6 +12,11 @@
     @MainActor
     override func setUp() async throws {
       continueAfterFailure = false
+      try UITestEnvironment.current.requireDefaultContentSize()
+      // Held upright an iPad lays its sidebar over the page.
+      guard UITestDevice.current.kind == .pad else { return }
+      addTeardownBlock { @MainActor in XCUIDevice.shared.orientation = .portrait }
+      XCUIDevice.shared.orientation = .landscapeLeft
     }
 
     // A page's title
@@ -47,8 +53,8 @@
       let (trip, shopping) = (FolioRow.outline(Seeded.page("trip-plan")), FolioRow.outline(Seeded.page("shopping-list")))
       let app = try launch(FolioFlows.workspace, showing: shopping)
       drag(shopping, to: .topEdge, of: trip, in: app)
-      let places = seen({ (moved: element(app, shopping).frame, target: element(app, trip).frame) }, until: { $0.moved.minY < $0.target.minY })
-      XCTAssertLessThan(places.moved.minY, places.target.minY, "Shopping List was let go above Trip Plan; \(state(ofRowMenuIn: app))")
+      let (moved, target) = try places(of: shopping, and: trip, in: app) { $0.minY < $1.minY }
+      XCTAssertLessThan(moved.minY, target.minY, "Shopping List was let go above Trip Plan; \(state(ofRowMenuIn: app))")
     }
 
     @MainActor
@@ -56,8 +62,8 @@
       let (trip, shopping) = (FolioRow.outline(Seeded.page("trip-plan")), FolioRow.outline(Seeded.page("shopping-list")))
       let app = try launch(FolioFlows.workspace, showing: shopping)
       drag(shopping, to: .middle, of: trip, in: app)
-      let places = seen({ (moved: element(app, shopping).frame, target: element(app, trip).frame) }, until: { $0.moved.minX > $0.target.minX })
-      XCTAssertGreaterThan(places.moved.minX, places.target.minX, "Shopping List was let go on Trip Plan, which shows it set in; \(state(ofRowMenuIn: app))")
+      let (moved, target) = try places(of: shopping, and: trip, in: app) { $0.minX > $1.minX }
+      XCTAssertGreaterThan(moved.minX, target.minX, "Shopping List was let go on Trip Plan, which shows it set in; \(state(ofRowMenuIn: app))")
     }
 
     /// Favorites are moved by the list itself. When this passes and the two above do not, the gesture is right and the rows get no drop.
@@ -66,16 +72,17 @@
       let (home, garden) = (FolioRow.favorite(Seeded.page("home")), FolioRow.favorite(Seeded.page("garden-redesign")))
       let app = try launch(FolioFlows.workspace, showing: garden)
       drag(garden, to: .topEdge, of: home, in: app)
-      let places = seen({ (moved: element(app, garden).frame, target: element(app, home).frame) }, until: { $0.moved.minY < $0.target.minY })
-      XCTAssertLessThan(places.moved.minY, places.target.minY, "Garden Redesign was let go above Home; \(state(ofRowMenuIn: app))")
+      let (moved, target) = try places(of: garden, and: home, in: app) { $0.minY < $1.minY }
+      XCTAssertLessThan(moved.minY, target.minY, "Garden Redesign was let go above Home; \(state(ofRowMenuIn: app))")
     }
 
     // A long page
 
+    /// The end of the page would stop a scroll to its last heading, wherever it was meant to go. Below this one there is more than a screen.
     @MainActor
-    func testShouldShowAHeadingFarDownThatWasChosenInTheOutline() throws {
+    func testShouldShowAHeadingFarDownAtTheTopWhenItIsChosenInTheOutline() throws {
       let app = try openLongPage()
-      let heading = Self.longPageBlock("repairs")
+      let heading = Self.longPageBlock("roof")
       tap(app, PageAccessibilityID.options)
       // A menu higher than the screen scrolls inside itself.
       for _ in 0..<4 where !seen(timeout: 3, { isOnScreen(app, PageAccessibilityID.optionsOutline) }, until: { $0 }) {
@@ -83,8 +90,9 @@
       }
       tap(app, PageAccessibilityID.optionsOutline)
       tap(app, FolioRow.heading(heading))
-      let isShown = seen({ isOnScreen(app, FolioRow.text(heading)) }, until: { $0 })
-      XCTAssertTrue(isShown, "“Repairs” was chosen; on screen are \(textsOnScreen(of: app))")
+      let top = app.windows.firstMatch.frame.height / 4
+      let isAtTheTop = seen({ isOnScreen(app, FolioRow.text(heading)) && (frame(app, FolioRow.text(heading))?.minY ?? .infinity) < top }, until: { $0 })
+      XCTAssertTrue(isAtTheTop, "“Roof” was chosen and belongs above \(Int(top)); on screen are \(textsOnScreen(of: app))")
     }
 
     @MainActor
@@ -117,16 +125,17 @@
     private func launch(_ launch: UITestLaunch, showing row: String) throws -> XCUIApplication {
       let app = try launch.application(runID: nil)
       app.launch()
-      let sidebar = app.buttons["Show Sidebar"].firstMatch
-      _ = seen(timeout: Self.launchTimeout, { isOnScreen(app, row) || sidebar.exists }, until: { $0 })
+      // iOS may bring back the page the test before ended on.
+      let (sidebar, back) = (app.buttons["Show Sidebar"].firstMatch, app.navigationBars.buttons.matching(identifier: "BackButton").firstMatch)
+      _ = seen(timeout: Self.launchTimeout, { isOnScreen(app, row) || sidebar.exists || back.exists }, until: { $0 })
       if !isOnScreen(app, row), sidebar.exists { sidebar.tap() }
+      if !isOnScreen(app, row), UITestDevice.current.kind == .phone, back.exists { back.tap() }
       XCTAssertTrue(seen({ isOnScreen(app, row) }, until: { $0 }), "the workspace does not list “\(row)”: \(app.debugDescription)")
       return app
     }
 
     @MainActor
     private func openPage(_ page: String, titled title: String, in launch: UITestLaunch) throws -> XCUIApplication {
-      try XCTSkipIf(UITestDevice.current.kind != .phone, "An iPad may lay its sidebar over the page; these go through the iPhone's single column")
       let row = FolioRow.outline(page)
       let app = try self.launch(launch, showing: row)
       element(app, row).tap()
@@ -148,7 +157,7 @@
     private func leaveTheTitleWithReturn() throws -> XCUIApplication {
       let app = try openPage(Seeded.page("trip-plan"), titled: "Trip Plan", in: FolioFlows.workspace)
       placeCaret(atEndOf: element(app, PageAccessibilityID.title))
-      app.typeText(FlowContext.returnKey)
+      try tapReturn(in: app)
       // Until the key has done what it does, the title still reads as it did before.
       pause(1)
       return app
@@ -164,26 +173,34 @@
 
     // Touches
 
-    private enum RowPart {
-      case topEdge
-      case middle
-
-      /// From the middle of a row, which is 44 points high. Its upper quarter puts a page above it.
-      var offset: CGFloat {
-        switch self {
-        case .topEdge: -16
-        case .middle: 0
-        }
+    /// The key on the glass, since that of a hardware keyboard, which `typeText` may stand for, can take another way through a field.
+    @MainActor
+    private func tapReturn(in app: XCUIApplication) throws {
+      guard app.keyboards.firstMatch.waitForExistence(timeout: Self.timeout) else {
+        throw XCTSkip("No keyboard came up on the screen, as with a hardware keyboard connected to the simulator, so its Return stays unanswered")
       }
+      // A title names it Next.
+      let name = NSPredicate(format: "label ==[c] 'next' OR label ==[c] 'return' OR identifier BEGINSWITH[c] 'next' OR identifier ==[c] 'return'")
+      let key = app.keyboards.buttons.matching(name).firstMatch
+      // A new simulator first explains how to slide over the keys.
+      let explained = app.buttons["Continue"].firstMatch
+      if !seen(timeout: 5, { key.exists && key.isHittable }, until: { $0 }), explained.exists { explained.tap() }
+      XCTAssertTrue(seen({ key.exists && key.isHittable }, until: { $0 }), "the keyboard has no Return: \(app.keyboards.firstMatch.debugDescription)")
+      key.tap()
+    }
+
+    /// How far down a row the finger lets go. Its upper quarter puts a page above it.
+    private enum RowPart: CGFloat {
+      case topEdge = 0.14
+      case middle = 0.5
     }
 
     /// A hold that would open the row's menu becomes a drag once the finger moves.
     @MainActor
     private func drag(_ moved: String, to part: RowPart, of target: String, in app: XCUIApplication) {
       XCTAssertTrue(isOnScreen(app, moved) && isOnScreen(app, target), "both rows are on screen")
-      let middle = CGVector(dx: 0.3, dy: 0.5)
-      let end = element(app, target).coordinate(withNormalizedOffset: middle).withOffset(CGVector(dx: 0, dy: part.offset))
-      element(app, moved).coordinate(withNormalizedOffset: middle).press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 1.5)
+      let end = element(app, target).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: part.rawValue))
+      element(app, moved).coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).press(forDuration: 1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 1.5)
     }
 
     @MainActor
@@ -219,6 +236,25 @@
     private func isOnScreen(_ app: XCUIApplication, _ id: String) -> Bool {
       let element = element(app, id)
       return element.exists && element.isHittable
+    }
+
+    /// From one look, since an element that goes between `exists` and `frame` fails the test.
+    @MainActor
+    private func frame(_ app: XCUIApplication, _ id: String) -> CGRect? { try? element(app, id).snapshot().frame }
+
+    /// Where two rows are once they stand as they should, or where they were last.
+    @MainActor
+    private func places(of moved: String, and target: String, in app: XCUIApplication, once isRight: (CGRect, CGRect) -> Bool) throws -> (moved: CGRect, target: CGRect) {
+      let places = seen(
+        { (moved: frame(app, moved), target: frame(app, target)) },
+        until: { places in
+          guard let moved = places.moved, let target = places.target else { return false }
+          return isRight(moved, target)
+        })
+      return (
+        try XCTUnwrap(places.moved, "the row that was dragged is no longer listed; \(state(ofRowMenuIn: app))"),
+        try XCTUnwrap(places.target, "the row it was dragged to is no longer listed; \(state(ofRowMenuIn: app))")
+      )
     }
 
     /// A field's or a text's words, and nothing while it is not there.
