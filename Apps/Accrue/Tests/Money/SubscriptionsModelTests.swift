@@ -108,6 +108,24 @@ struct SubscriptionsModelTests {
     #expect(try await MoneyFixture.expenseEntries(context).count == 1)
   }
 
+  @Test("should take a confirmed charge back, making its cycle due again")
+  func takesACharge() async throws {
+    let context = try await MoneyFixture.context()
+    _ = try await Self.music(context)
+    let model = SubscriptionsModel(context: context)
+    let running = Task { await model.run() }
+    defer { running.cancel() }
+    let due = try #require(try await MoneyFixture.loaded(model.overview, "the subscription") { $0.items.count == 1 }.items.first)
+
+    await model.confirm(due, locale: MoneyFixture.english)
+    #expect(model.canTakeBack)
+    await model.takeBack()
+
+    #expect(model.failure == nil && !model.canTakeBack)
+    _ = try await MoneyFixture.loaded(model.overview, "the cycle due again") { $0.items.first?.nextDue == TestClock.day0 }
+    #expect(try await MoneyFixture.liveExpenses(context).isEmpty)
+  }
+
   @Test("should pause and resume a subscription")
   func pausesAndResumes() async throws {
     let context = try await MoneyFixture.context()
@@ -288,5 +306,24 @@ struct CategoriesModelTests {
 
     #expect(model.failure?.headline == String(localized: "Uncategorized and Subscriptions are always kept, so they can’t be archived.", table: "Writing"))
     #expect(try await Self.records(context).isEmpty)
+  }
+
+  @Test("should add and rename a category, refusing a name another live category shows, whatever its accents or case")
+  func namesCategories() async throws {
+    let context = try await MoneyFixture.context()
+    let model = CategoriesModel(context: context)
+    let running = Task { await model.run() }
+    defer { running.cancel() }
+    _ = try await MoneyFixture.loaded(model.overview, "the categories")
+
+    await model.save("Café", for: .add)
+    #expect(model.failure == nil)
+    let added = try await MoneyFixture.loaded(model.overview, "the new one") { $0.overview.categories.contains { $0.label == "Café" } }
+    let key = try #require(added.overview.categories.first { $0.label == "Café" }?.key)
+
+    await model.save(" cafe ", for: .add)
+    #expect(model.failure?.headline == String(localized: "There’s already a category with that name.", table: "Writing"))
+    await model.save("Coffee", for: .rename(key, from: "Café"))
+    _ = try await MoneyFixture.loaded(model.overview, "the new name") { $0.overview.categories.contains { $0.key == key && $0.label == "Coffee" } }
   }
 }

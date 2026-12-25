@@ -11,14 +11,17 @@ final class SubscriptionsModel {
   private(set) var working: Set<UUID> = []
   private(set) var failure: PresentedError?
   private(set) var notice: String?
+  private var confirmed: CycleConfirmation?
   @ObservationIgnored let context: AccrueScreenContext
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
   }
 
   func run() async {
-    defer { overview.stop() }
+    let run = runs.begin()
+    defer { if runs.isLatest(run) { overview.stop() } }
     var followed: LocalDate?
     do {
       for try await today in context.observeToday() where today.date != followed {
@@ -44,11 +47,22 @@ final class SubscriptionsModel {
       try SubscriptionCycles.confirm(confirmation, loggedAtMillis: moment.instantMillis, in: &transaction) != nil
     }
     guard let wrote else { return }
+    confirmed = wrote ? confirmation : nil
     let day = MoneyDates.text(standing.nextDue, locale: locale)
     notice =
       wrote
       ? String(localized: "\(subscription.name) confirmed for \(day).", table: "Money")
       : String(localized: "Already confirmed for this cycle.", table: "Money")
+  }
+
+  var canTakeBack: Bool { notice != nil && confirmed != nil }
+
+  /// Makes the last confirmed cycle due again; refused once its expense was changed or deleted.
+  func takeBack() async {
+    guard let confirmed else { return }
+    let undone: Void? = await perform(confirmed.subscription) { _, transaction in try SubscriptionCycles.takeBack(confirmed, in: &transaction) }
+    guard undone != nil else { return }
+    notice = String(localized: "The charge is due again.", table: "Money")
   }
 
   func setActive(_ id: UUID, _ active: Bool) async {
@@ -59,6 +73,7 @@ final class SubscriptionsModel {
 
   func dismissNotice() {
     notice = nil
+    confirmed = nil
     failure = nil
   }
 
@@ -67,6 +82,7 @@ final class SubscriptionsModel {
     working.insert(id)
     failure = nil
     notice = nil
+    confirmed = nil
     defer { working.remove(id) }
     do {
       return try await context.writer.write(body)

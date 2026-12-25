@@ -17,7 +17,7 @@ struct SubscriptionsView: View {
       content(overview)
     }
     .navigationTitle(Text(AccrueDestination.subscriptions.title))
-    .navigationSubtitle(subtitle)
+    .shadowSubtitle(subtitle)
     .toolbar {
       ToolbarItem {
         NavigationLink(value: AccrueRoute.money(.newSubscription)) {
@@ -28,16 +28,12 @@ struct SubscriptionsView: View {
       }
     }
     .shadowScreen(.root)
-    .task { await model.run() }
+    .sectionTask { [model] in await model.run() }
   }
 
   private var subtitle: Text {
-    guard let totals = model.overview.state.value?.totals, let first = totals.first else { return Text(verbatim: "") }
-    let active = totals.reduce(0) { $0 + $1.activeCount }
-    let monthly = totals.map { MoneyText.formatted($0.monthlyMinor, $0.currency, locale: locale) }.joined(separator: " + ")
-    guard totals.count == 1 else { return Text("\(active) active · \(monthly) a month", tableName: "Money") }
-    let yearly = MoneyText.formatted(first.yearlyMinor, first.currency, locale: locale)
-    return Text("\(active) active · \(monthly) a month · \(yearly) a year", tableName: "Money")
+    guard let totals = model.overview.state.value?.totals, !totals.isEmpty else { return Text(verbatim: "") }
+    return Text("\(totals.reduce(0) { $0 + $1.activeCount }) active", tableName: "Money")
   }
 
   private func content(_ overview: SubscriptionsOverview) -> some View {
@@ -51,7 +47,9 @@ struct SubscriptionsView: View {
           ShadowCallout(
             Text(verbatim: notice), intent: .success, dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Money")) { model.dismissNotice() },
             identifier: MoneyAccessibilityID.subscriptionsNotice
-          )
+          ) {
+            if model.canTakeBack { TakeBackButton(model: model, identifier: MoneyAccessibilityID.subscriptionsUndo) }
+          }
         }
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           MoneyCard(Text("Recurring charges", tableName: "Money")) {
@@ -59,6 +57,13 @@ struct SubscriptionsView: View {
               MoneyProse(Text("Add one and Shadow Accrue will prepare its expense for you to confirm when the cycle comes due.", tableName: "Money"))
               NavigationLink(value: AccrueRoute.money(.newSubscription)) { Text("Add One", tableName: "Money") }
                 .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsAddEmpty)
+            }
+            ForEach(overview.totals.filter { $0.activeCount > 0 }, id: \.currency) { total in
+              let monthly = MoneyText.formatted(total.monthlyMinor, total.currency, locale: locale)
+              let yearly = MoneyText.formatted(total.yearlyMinor, total.currency, locale: locale)
+              Text("\(monthly) a month · \(yearly) a year", tableName: "Money").shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier(MoneyAccessibilityID.subscriptionsTotal(total.currency.code))
             }
             ForEach(overview.items, id: \.subscription.id) { standing in
               SubscriptionRow(standing: standing, model: model)
@@ -115,6 +120,38 @@ struct UpcomingChargeRow: View {
   }
 }
 
+struct ConfirmChargeButton: View {
+  let standing: SubscriptionStanding
+  let model: SubscriptionsModel
+  let identifier: String
+  @Environment(\.locale) private var locale
+
+  var body: some View {
+    Button {
+      Task { await model.confirm(standing, locale: locale) }
+    } label: {
+      Text("Confirm Charge", tableName: "Money")
+    }
+    .buttonStyle(.shadowBordered)
+    .accessibilityLabel(Text("Confirm the \(standing.subscription.name) charge", tableName: "Money"))
+    .accessibilityIdentifier(identifier)
+  }
+}
+
+struct TakeBackButton: View {
+  let model: SubscriptionsModel
+  let identifier: String
+
+  var body: some View {
+    Button {
+      Task { await model.takeBack() }
+    } label: {
+      Text("Undo", tableName: "Money")
+    }
+    .accessibilityIdentifier(identifier)
+  }
+}
+
 private struct SubscriptionRow: View {
   let standing: SubscriptionStanding
   let model: SubscriptionsModel
@@ -125,15 +162,14 @@ private struct SubscriptionRow: View {
     let subscription = standing.subscription
     VStack(alignment: .leading, spacing: Spacing.space2) {
       NavigationLink(value: AccrueRoute.money(.subscription(subscription.id))) {
-        ShadowListRow(
-          title: Text(verbatim: subscription.name), subtitle: Text(verbatim: meta), caption: badges, accessory: .chevron
-        ) {
-          if !dynamicTypeSize.isAccessibilitySize { ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(subscription.category)) }
-        } trailing: {
-          VStack(alignment: .trailing, spacing: Spacing.space05) {
-            Text(verbatim: MoneyText.formatted(subscription.amountMinor, subscription.currency, locale: locale)).shadowFont(.body).monospacedDigit()
-            Text(verbatim: subscription.frequency.known.map(MoneyLabels.frequency) ?? subscription.frequency.rawValue).shadowFont(.caption)
-              .foregroundStyle(ShadowColor.textSecondary)
+        let title = Text(verbatim: subscription.name)
+        if dynamicTypeSize.isAccessibilitySize {
+          ShadowListRow(title: title, subtitle: Text(verbatim: meta), caption: badges, accessory: .chevron, trailing: price(alignment: .leading))
+        } else {
+          ShadowListRow(title: title, subtitle: Text(verbatim: meta), caption: badges, accessory: .chevron) {
+            ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(subscription.category))
+          } trailing: {
+            price(alignment: .trailing)
           }
         }
       }
@@ -143,13 +179,7 @@ private struct SubscriptionRow: View {
         HStack(spacing: Spacing.space2) {
           Spacer(minLength: 0)
           if isDue {
-            Button {
-              Task { await model.confirm(standing, locale: locale) }
-            } label: {
-              Text("Confirm Charge", tableName: "Money")
-            }
-            .buttonStyle(.bordered)
-            .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))
+            ConfirmChargeButton(standing: standing, model: model, identifier: MoneyAccessibilityID.subscriptionRowConfirm(subscription.id))
           }
           if !subscription.active {
             Button {
@@ -157,7 +187,7 @@ private struct SubscriptionRow: View {
             } label: {
               Text("Resume", tableName: "Money")
             }
-            .buttonStyle(.bordered)
+            .buttonStyle(.shadowBordered)
             .accessibilityIdentifier(MoneyAccessibilityID.subscriptionRowResume(subscription.id))
           }
         }
@@ -166,11 +196,20 @@ private struct SubscriptionRow: View {
     }
   }
 
+  private func price(alignment: HorizontalAlignment) -> some View {
+    let subscription = standing.subscription
+    return VStack(alignment: alignment, spacing: Spacing.space05) {
+      Text(verbatim: MoneyText.formatted(subscription.amountMinor, subscription.currency, locale: locale)).shadowFont(.body).monospacedDigit()
+      Text(verbatim: subscription.frequency.known.map(MoneyLabels.frequency) ?? subscription.frequency.rawValue).shadowFont(.caption)
+        .foregroundStyle(ShadowColor.textSecondary)
+    }
+  }
+
   private var isDue: Bool { standing.dueState == .due || standing.dueState == .overdue }
 
   private var badges: Text? {
-    let labels = [MoneyLabels.dueState(standing.dueState), standing.subscription.active ? nil : String(localized: "Paused", table: "Money")].compactMap(\.self)
-    return labels.isEmpty ? nil : Text(verbatim: labels.joined(separator: " · "))
+    guard standing.subscription.active else { return nil }
+    return MoneyLabels.dueState(standing.dueState).map { Text(verbatim: $0) }
   }
 
   private var meta: String {
