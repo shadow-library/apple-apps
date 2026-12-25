@@ -25,6 +25,7 @@ nonisolated enum FileIntake {
   static func add(_ url: URL, to workspace: FolioWorkspace) async throws -> FileReference {
     let isScoped = url.startAccessingSecurityScopedResource()
     defer { if isScoped { url.stopAccessingSecurityScopedResource() } }
+    _ = try url.checkResourceIsReachable()
     let type = try url.resourceValues(forKeys: [.contentTypeKey]).contentType ?? UTType(filenameExtension: url.pathExtension) ?? .data
     return try await workspace.addFile(contentsOf: url, name: url.lastPathComponent, type: type.identifier, size: size(CGImageSourceCreateWithURL(url as CFURL, nil), type))
   }
