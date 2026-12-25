@@ -1,6 +1,8 @@
 import CoreGraphics
 import FolioCore
 import Foundation
+import OSLog
+import ShadowAppShell
 import ShadowCore
 import ShadowSync
 
@@ -33,6 +35,7 @@ nonisolated struct PDFRenderer: Sendable {
       try? FileManager.default.removeItem(at: url)
       throw error
     }
+    addOutline(of: document, printed, to: url)
     return printed.sheets.count
   }
 
@@ -53,13 +56,20 @@ nonisolated struct PDFRenderer: Sendable {
       autoreleasepool { painter.paint(marks, sheet: index) }
       progress(Double(index + 1) / Double(printed.sheets.count))
     }
-    let outline = PrintOutline.tree(document.contents)
-    if !outline.isEmpty {
-      let root: [CFString: Any] = [kCGPDFOutlineTitle: document.title, kCGPDFOutlineChildren: outline.map { $0.dictionary(printed.places) }]
-      CGPDFContextSetOutline(context, root as CFDictionary)
-    }
     context.closePDF()
     // Drawing never says that a disk is full, so the file is looked at.
     guard CGPDFDocument(url as CFURL)?.numberOfPages == printed.sheets.count else { throw PDFError.unwritable }
+  }
+
+  /// The core writes it, since PDFKit finds none in a file that was given one with `CGPDFContextSetOutline`. A PDF without an outline is still the PDF that was asked for,
+  /// so a failure is only logged.
+  private func addOutline(of document: PrintDocument, _ printed: PrintedSheets, to url: URL) {
+    let entries = PrintOutline.tree(document.contents).map { $0.entry(printed.places, on: setup) }
+    let count = printed.sheets.count
+    do {
+      try PDFOutlineAppender.append(entries, to: url) { CGPDFDocument($0 as CFURL)?.numberOfPages == count }
+    } catch {
+      Logger(subsystem: AppIdentity.folio.id, category: "transfer").error("The PDF got no outline code=\(error.code, privacy: .public)")
+    }
   }
 }

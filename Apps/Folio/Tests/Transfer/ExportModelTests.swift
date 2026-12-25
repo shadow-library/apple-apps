@@ -116,6 +116,18 @@ struct ExportModelTests {
     #expect(exists(outcome.file.url))
   }
 
+  @Test("should tell the size of a PDF as it is with its outline")
+  func shouldTellTheSizeOfAPDF() async throws {
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let page = try await bench.page("Plan", in: workspace)
+    _ = try await bench.page("Appendix", in: workspace, .page(page))
+    let model = await model(.pages([page]), workspace, bench)
+    model.choices.kind = .pdf
+    let file = try await finished(model).file
+    #expect(try Data(contentsOf: file.url).count == file.bytes)
+  }
+
   @Test("should go back to the choices when the owner stops it, and leave nothing")
   func shouldStop() async throws {
     let bench = try TransferBench()

@@ -103,8 +103,7 @@ nonisolated struct SheetPainter {
     case .link(let link): paint(link, in: frame)
     case .place(let place):
       guard places[place] == PrintedSheets.Place(sheet: sheet, y: mark.frame.minY) else { return }
-      // A little of what is above stays in sight.
-      context.addDestination(Self.name(of: place) as CFString, at: CGPoint(x: 0, y: min(frame.maxY + 8, setup.size.height)))
+      context.addDestination(Self.name(of: place) as CFString, at: CGPoint(x: 0, y: setup.top(of: mark.frame.minY)))
     }
   }
 
