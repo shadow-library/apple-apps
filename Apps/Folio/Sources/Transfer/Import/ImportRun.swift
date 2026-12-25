@@ -10,6 +10,8 @@ nonisolated struct ImportResult: Equatable, Sendable {
   /// Every page there was when the files had just been written. Whatever else is among them later is the owner's own.
   var made: Set<PageID> = []
   var templates: [TemplateID] = []
+  /// Those the workspace lacked before.
+  var tags: [TagID] = []
   var totals = ImportTotals()
   /// Attachments whose files could not be read after all.
   var missing: [MissingAttachment] = []
@@ -85,6 +87,7 @@ nonisolated struct ImportRun: Sendable {
     if let plan = draft.plan, !plan.isEmpty {
       let outcome = try await Importer(workspace).apply(plan, into: target, folder: title) { progress(ImportStep($0)) }
       result.missing += outcome.missing
+      result.tags += outcome.tags
       try await add(outcome.roots)
     }
     for package in draft.sources.packages {
@@ -92,6 +95,7 @@ nonisolated struct ImportRun: Sendable {
       let copied = try await BundleArchive(workspace, appVersion: AppVersion().text).bringIn(from: package.url, into: target, source: source) { progress(ImportStep($0)) }
       result.templates += copied.templates
       result.missing += copied.missing
+      result.tags += copied.tags
       try await add(copied.roots)
     }
   }
@@ -113,6 +117,7 @@ nonisolated struct ImportRun: Sendable {
       let whole = try await writes.trash(result.roots, holdingOnly: result.made)
       let parts = try await writes.trash(result.brought, holdingOnly: result.made)
       try await writes.deleteForever(whole + parts)
+      try await TagWrites(workspace).deleteUnused(result.tags)
       let deletable = try await workspace.read { reads in try result.templates.filter { try reads.template($0) != nil } }
       for template in deletable { try await templates.deleteForever(template) }
       return try await workspace.read { reads in try reads.everyPage(inside: Array(result.made)).isEmpty }
@@ -121,8 +126,8 @@ nonisolated struct ImportRun: Sendable {
   }
 }
 
-/// Taking back a finished import: its pages go to the trash, where they can still be fetched from, and its templates are deleted as any other. What the owner has
-/// deleted before is passed over.
+/// Taking back a finished import: its pages go to the trash, where they can still be fetched from, and its templates are deleted as any other. The tags it made stay, or
+/// pages that are taken out of the trash later would be without theirs. What the owner has deleted before is passed over.
 nonisolated struct ImportUndo: Sendable {
   /// What there was to take away, which is what comes back.
   struct Taken: Equatable, Sendable {

@@ -12,6 +12,8 @@ public struct ImportOutcome: Sendable, Equatable {
   public let counts: ImportPlan.Counts
   /// Attachments the pages name whose files could not be read.
   public let missing: [MissingAttachment]
+  /// The tags the workspace lacked.
+  public let tags: [TagID]
 }
 
 extension Importer {
@@ -24,7 +26,7 @@ extension Importer {
     async throws(FolioError) -> ImportOutcome
   {
     try await ImportWork.run {
-      guard !plan.isEmpty else { return ImportOutcome(roots: [], counts: plan.counts, missing: []) }
+      guard !plan.isEmpty else { return ImportOutcome(roots: [], counts: plan.counts, missing: [], tags: []) }
       let moment = workspace.moment()
       // New ids each time, since those of an import that was stopped or deleted are spent.
       let content = plan.bundle.renamed { (moment.newID() as PageID).uuid }
@@ -32,7 +34,7 @@ extension Importer {
       let (files, missing) = try await putFiles(of: plan, progress)
       let tags = try await workspace.store.read { transaction in try TagPairs(bundle.tags, in: transaction) { moment.newID() } }
       try await write(bundle, into: container, files: files, tags: tags, progress)
-      return ImportOutcome(roots: bundle.roots, counts: plan.counts, missing: missing)
+      return ImportOutcome(roots: bundle.roots, counts: plan.counts, missing: missing, tags: tags.added.map(\.id))
     }
   }
 

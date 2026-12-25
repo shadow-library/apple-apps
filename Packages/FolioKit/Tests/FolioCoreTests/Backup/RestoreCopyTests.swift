@@ -295,13 +295,14 @@ struct RestoreCopyTests {
     let url = try await backUp(desk, in: folder)
     let other = try TestDesk(seed: 2)
     let home: TagID = try await other.workspace.write { moment, transaction in
-      let tag = TagRecord(id: moment.newID(), name: "home", color: .blue)
+      let tag = TagRecord(id: moment.newID(), name: "hóme", color: .blue)
       try tag.create(in: &transaction)
       return tag.id
     }
     let copied = try await BackupRestorer(other.workspace).restoreAsCopy(from: url, folder: "Copy")
     let known = try await other.workspace.read { try $0.tags() }
-    #expect(known.map(\.name).sorted() == ["home", "work"])
+    #expect(known.map(\.name).sorted() == ["hóme", "work"], "Names are compared as they are when the owner types one")
+    #expect(copied.tags.count == 1)
     let work = try #require(known.first { $0.name == "work" })
     #expect(work.color == .red && !tags.map(\.id).contains(work.id))
     let views = try await other.workspace.read { try $0.bundle(of: copied.roots) }.pages.values.compactMap(\.database).flatMap(\.views)
