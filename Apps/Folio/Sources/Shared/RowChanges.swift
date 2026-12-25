@@ -16,9 +16,10 @@ final class RowChanges {
 
   var writes: DatabaseWrites { DatabaseWrites(workspace) }
 
-  /// `name` is what the Edit menu adds to Undo. A change that changed nothing leaves no step.
-  func apply(_ name: LocalizedStringResource, _ work: @escaping @MainActor (DatabaseWrites) async throws -> RowPatch) {
-    let turn = window.steps.turn
+  /// `name` is what the Edit menu adds to Undo. A change that changed nothing leaves no step. `turn` is when it was begun, for one that may be made only once its page
+  /// has gone.
+  func apply(_ name: LocalizedStringResource, since turn: PageSteps.Turn? = nil, _ work: @escaping @MainActor (DatabaseWrites) async throws -> RowPatch) {
+    let turn = turn ?? window.steps.turn
     window.perform(DatabaseErrors.headline) { [self] in register(try await work(writes), named: name, since: turn) }
   }
 
