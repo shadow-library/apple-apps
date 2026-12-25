@@ -77,7 +77,7 @@ struct ImageLine: View {
 
   private func percent(_ width: CGFloat) -> String { available > 0 ? (Double(width / available)).formatted(.percent.precision(.fractionLength(0))) : "" }
 
-  private func set(_ permille: Int) { context.model.perform { $0.updateAttributes(of: [id]) { $0.widthPermille = permille } } }
+  private func set(_ permille: Int) { context.perform { $0.updateAttributes(of: [id]) { $0.widthPermille = permille } } }
 }
 
 extension BlockAlignment {

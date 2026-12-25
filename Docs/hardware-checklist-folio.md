@@ -54,7 +54,7 @@ No run has been recorded yet.
 | 2.14 | Tab, arrows and column widths in a table; scroll the page with the pointer over a wide table. | The caret goes from cell to cell; the page scrolls and the table only sideways. | |
 | 2.15 | Open a link to a block far down, go back, then find words with Command-F and step through them. | The page opens at the block, comes back to where it was, and each match is marked and in view. | |
 | 2.16 | A cover from Photos and from Files, moved with Reposition; a picture resized and aligned; Quick Look and Save a Copy. | Nothing jumps; the copy opens elsewhere. | |
-| 2.17 | Open one page in two windows and type in both. Change the icon in one, undo it, and type in the other. | Both show the same text at once, with one undo order for the words. The icon can still be redone, only in its own window. | |
+| 2.17 | Open one page in two windows, on an iPad side by side, and type in both. Change the icon in one, undo it, and type in the other. Then tick a to-do in the window of the icon while the caret is in the other. | Both show the same text at once, with one undo order for the words. The icon can still be redone, only in its own window, until the tick there. | |
 | 2.18 | Close the window, quit, and lock the phone right after typing. | The last words are there after opening again. | |
 | 2.19 | Quit on the Mac, and leave the app on an iPhone, while characters of an input method are still composed. | The composed words are there after opening again. | |
 | 2.20 | With an input method, compose in an empty line while a picture chosen for that line is still loading from iCloud. | The words stay, and the picture comes after them. | |

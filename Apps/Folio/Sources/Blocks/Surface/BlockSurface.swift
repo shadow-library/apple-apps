@@ -131,6 +131,12 @@ struct BlockContext {
   var isEditable: Bool { model.isEditable }
   var tree: BlockTree { model.editor.tree }
 
+  /// A change made in this view without its caret, such as a box that is ticked. The page can be open in another window too, whose step it would be otherwise.
+  func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) {
+    model.activate(view)
+    model.perform(caret: rule, command)
+  }
+
   /// How the words at a place are set. Everything that depends on the page is decided here.
   func style(of block: Block, at place: TextPlace, isHeader: Bool = false, hasCaret: Bool = false) -> BlockTextStyle {
     var style = BlockTextStyle(font: layout.font, isSmall: layout.usesSmallText)

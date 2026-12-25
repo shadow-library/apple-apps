@@ -53,8 +53,8 @@ struct ColumnsLine: View {
       changed: { pulled = ColumnShares.moved(ColumnShares.shares(of: block.id, in: context.tree), divider: index, by: delta($0, free)) },
       ended: { distance in
         pulled = nil
-        context.model.perform { $0.moveDivider(after: column, by: delta(distance, free)) }
-      }, stepped: { step in context.model.perform { $0.moveDivider(after: column, by: step * 50) } })
+        context.perform { $0.moveDivider(after: column, by: delta(distance, free)) }
+      }, stepped: { step in context.perform { $0.moveDivider(after: column, by: step * 50) } })
   }
 
   private func delta(_ distance: CGFloat, _ free: CGFloat) -> Int { free > 0 ? Int((distance / free * CGFloat(ColumnShares.whole)).rounded()) : 0 }

@@ -322,6 +322,31 @@ struct PageHistoryTests {
     #expect(one.value == 0 && words(bench) == "word")
   }
 
+  @Test("should count what is done without the caret to the window it is done in, and not to the one with the caret")
+  func shouldKnowTheWindowWithoutACaret() async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let (one, other) = (Window(bench.model), Window(bench.model))
+    let context = BlockContext(model: bench.model, surface: BlockSurface(), view: other.view, layout: PageLayout(), isCompact: false)
+    let find = FindModel(view: other.view)
+    find.replacement = "Done"
+    one.write("One", in: line.id)
+    find.show(on: bench.model)
+    find.text = "To do"
+    try await bench.until { find.count == 1 }
+    for change in [{ context.perform(caret: .stays) { [todo] in $0.toggleCheck([todo.id]) } }, { #expect(find.replaceAll() == 1) }] {
+      for window in [one, other] {
+        window.set(1)
+        window.steps.undo()
+      }
+      one.write(" more", in: line.id)
+      one.set(2)
+      one.steps.undo()
+      change()
+      #expect(other.steps.next.redo == nil && other.names.done.last == "" && one.steps.next.redo == .page)
+    }
+  }
+
   @Test("should forget words for good that were undone in the only window")
   func shouldForgetForGood() async throws {
     let bench = try await EditorBench([line])
