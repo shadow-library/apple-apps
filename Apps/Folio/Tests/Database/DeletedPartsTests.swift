@@ -100,6 +100,37 @@ struct DeletedPartsTests {
     #expect(try await Self.names(open) == ["Mine"])
   }
 
+  @Test("should leave the view on screen that was opened since when a restored one is taken back")
+  func shouldStayOnTheViewOpenedSince() async throws {
+    let open = try await OpenDatabase()
+    let bench = open.bench
+    let (board, list) = (try await bench.writes.addView("Mine", .board, to: bench.database), try await bench.writes.addView("Other", .list, to: bench.database))
+    try await bench.writes.deleteView(board)
+    try await open.load()
+    try await Self.restore("Mine", open)
+    try await open.load { $0.view.id == board }
+    open.model.show(list)
+    try await open.load { $0.view.id == list }
+    try #require(open.window.toasts.current?.action).perform()
+    try await LibraryBench.until { try await Self.names(open) == ["Mine"] }
+    let loaded = try await open.load { !$0.views.contains { $0.id == board } }
+    #expect(loaded.view.id == list && open.model.query.view == list)
+  }
+
+  @Test("should say so when what the message would bring back is gone")
+  func shouldSayWhenNothingComesBack() async throws {
+    let open = try await OpenDatabase()
+    let bench = open.bench
+    let options = try await bench.workspace.read { [priority = bench.priority] in try $0.options(of: priority) }
+    open.model.deleteOption(options[0])
+    try await LibraryBench.until { open.window.toasts.current != nil }
+    // As when another device deletes the whole property meanwhile.
+    try await bench.writes.deleteProperty(bench.priority)
+    try #require(open.window.toasts.current?.action).perform()
+    try await LibraryBench.until { open.window.failure != nil }
+    #expect(open.window.failure?.headline == "This isn’t in your workspace anymore.")
+  }
+
   @Test("should not offer to delete the only view again")
   func shouldKeepTheOnlyView() async throws {
     let open = try await OpenDatabase()
