@@ -40,7 +40,7 @@ No run has been recorded yet.
 | - | ---- | -------- | ------ |
 | 2.1 | On the Mac, write a page of headings, lists, to-dos, a quote and code without the mouse. | The caret crosses blocks with the arrows and keeps its column; Return, Tab and Backspace do what the block calls for. | |
 | 2.2 | Type Japanese or Chinese with an input method, in a block that starts with "- ". | Composing is never interrupted, and nothing is saved half-composed. | |
-| 2.3 | Undo and redo typing, a format, a block move and a deletion, from the menu, with Command-Z and with the three-finger gesture. | One order across the whole page. | |
+| 2.3 | Undo and redo typing, a format, a block move, a deletion and a new icon, from the options menu, the Edit menu, with Command-Z, the bar above the keyboard and the three-finger gesture, in turns. | One order across the whole page, whichever of them is used, and a gray Edit menu once nothing is left. | |
 | 2.4 | Dictate a paragraph, and rewrite a selection with Writing Tools. | The words land in the block they were meant for, once. | |
 | 2.5 | Drag blocks within a page, beside a block, into a toggle, and to a second window; drop a photo and a PDF from Finder or Files. | The line shows where they will land; nothing is lost, and Undo takes each back. | |
 | 2.6 | Paste from a web page, from Notes, from Numbers and from a Markdown file. | Headings, lists, tables and links arrive as blocks. | |
@@ -54,7 +54,7 @@ No run has been recorded yet.
 | 2.14 | Tab, arrows and column widths in a table; scroll the page with the pointer over a wide table. | The caret goes from cell to cell; the page scrolls and the table only sideways. | |
 | 2.15 | Open a link to a block far down, go back, then find words with Command-F and step through them. | The page opens at the block, comes back to where it was, and each match is marked and in view. | |
 | 2.16 | A cover from Photos and from Files, moved with Reposition; a picture resized and aligned; Quick Look and Save a Copy. | Nothing jumps; the copy opens elsewhere. | |
-| 2.17 | Open one page in two windows and type in both. | Both show the same text at once, with one undo order. | |
+| 2.17 | Open one page in two windows and type in both. Change the icon in one, undo it, and type in the other. | Both show the same text at once, with one undo order for the words. The icon can still be redone, only in its own window. | |
 | 2.18 | Close the window, quit, and lock the phone right after typing. | The last words are there after opening again. | |
 | 2.19 | Quit on the Mac, and leave the app on an iPhone, while characters of an input method are still composed. | The composed words are there after opening again. | |
 | 2.20 | With an input method, compose in an empty line while a picture chosen for that line is still loading from iCloud. | The words stay, and the picture comes after them. | |
@@ -66,6 +66,7 @@ No run has been recorded yet.
 | 2.26 | Rewrite a paragraph with Writing Tools while another device changes the same paragraph. | The other text is offered under Conflicts. | |
 | 2.27 | On an iPhone or iPad copy a PDF, then three files at once in the Files app, and paste them with the caret in a text and with a block selected. | Every file becomes an attachment. | |
 | 2.28 | On the Mac press Command-Q while typing into a table cell, a date, a property’s name, a template’s name and the workspace’s name, without leaving the field; on an iPhone, swipe the app away. | What was typed is there after opening again. | |
+| 2.29 | Change the icon, undo that, type a word, undo it and use Redo as often as it is offered; then the other way round: a word first, then the icon. | Only what was undone last comes back. What was given up for something new does not. | |
 
 ## 3. Databases and templates
 

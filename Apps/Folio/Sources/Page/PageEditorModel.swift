@@ -75,10 +75,8 @@ final class PageEditorModel {
   private(set) var revision = 0
   private(set) var selection = EditorSelection.none
   private(set) var folded: Set<BlockID> = []
-  private(set) var canUndo = false
-  private(set) var canRedo = false
-  /// How many steps had been made around the text when the ones that Undo and Redo take next were.
-  private(set) var steps = UndoTurn.Ends()
+  /// When the text's step to undo next was done, and the one to redo next undone.
+  private var steps = UndoTurn.Ends()
   private(set) var trigger: TypingTrigger?
   private(set) var isEditable = true
   /// The page view with the caret.
@@ -108,6 +106,8 @@ final class PageEditorModel {
   @ObservationIgnored private(set) var isComposing = false
   /// What is selected in the views that are not active.
   @ObservationIgnored private var heldSelections: [UUID: HeldSelection] = [:]
+  /// The history of the window around each view.
+  @ObservationIgnored private var windows: [UUID: Window] = [:]
   /// The text with the keyboard in each view that has one.
   @ObservationIgnored private var writing: [UUID: TextPlace] = [:]
   @ObservationIgnored private var held: StoredBlocks?
@@ -145,10 +145,11 @@ final class PageEditorModel {
   func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) -> Bool {
     let before = HeldSelection(editor)
     guard isEditable, phase == .ready else { return false }
-    editor.stepMark = PageSteps.made
+    let made = beginStep()
     guard command(&editor) != nil else { return false }
     if rule == .stays, let kept = before.selection(in: editor) { editor.select(kept) }
     publish()
+    tellOfSteps(since: made)
     if rule == .enters || rule == .follows && (isWriting || editor.selection != before.selection) { placeCaret() }
     edited()
     return true
@@ -157,7 +158,7 @@ final class PageEditorModel {
   /// Text as the owner left it in a text view, which had `old` before. `typed` is true for one character from the keyboard, which can complete a shortcut.
   func type(_ text: RichText, over old: RichText? = nil, at place: TextPlace, selection range: Range<Int>, typed: Bool) {
     guard isEditable, phase == .ready else { return }
-    editor.stepMark = PageSteps.made
+    let made = beginStep()
     editor.setText(text, of: place, over: old, selection: range, at: .now)
     if typed, editor.applyShortcut() != nil {
       publish()
@@ -166,6 +167,7 @@ final class PageEditorModel {
       if let block = editor.tree[place.block] { models[place.block]?.show(block) }
       publishSelection()
     }
+    tellOfSteps(since: made)
     edited()
   }
 
@@ -212,6 +214,8 @@ final class PageEditorModel {
     guard view != activeView else { return false }
     defer { activeView = view }
     guard let activeView else { return false }
+    // What is typed in two windows is a step of each.
+    editor.endTyping()
     heldSelections[activeView] = HeldSelection(editor)
     editor.select(heldSelections.removeValue(forKey: view)?.selection(in: editor) ?? .none)
     return true
@@ -257,12 +261,55 @@ final class PageEditorModel {
     trigger = editor.trigger
   }
 
+  // The text's part in the history of each window that shows it. `PageSteps` decides whose turn it is.
+
+  private struct Window {
+    weak var steps: PageSteps?
+  }
+
+  /// None while the text cannot be changed.
+  var ends: UndoTurn.Ends { isEditable && phase == .ready ? steps : UndoTurn.Ends() }
+
+  /// How many steps can be undone, or redone of those undone after a moment.
+  func count(isUndo: Bool, since moment: Int) -> Int {
+    guard isEditable, phase == .ready else { return 0 }
+    return isUndo ? editor.undoCount : editor.redoCount(since: moment)
+  }
+
+  func join(_ steps: PageSteps, in view: UUID) { windows[view] = Window(steps: steps) }
+  func part(from view: UUID) { windows[view] = nil }
+
+  /// Something new was done in a window beside the text, which forgets what was undone in it. Another window that shows it can still bring that back.
+  func stepped(beside steps: PageSteps) {
+    let isShared = windows.values.contains { $0.steps != nil && $0.steps !== steps }
+    if isShared { editor.endTyping() } else { editor.forgetUndone() }
+    publishSelection()
+  }
+
+  /// What is typed next is a step of its own.
+  func endTyping() { editor.endTyping() }
+
+  /// What can be undone or redone of the text is another than before.
+  private func tellWindows() { for window in windows.values { window.steps?.textChanged() } }
+
+  private func beginStep() -> Int {
+    editor.stepMark = PageSteps.now()
+    return editor.stepsMade
+  }
+
+  /// Tells the window that has the caret. Undoing and redoing make no steps.
+  private func tellOfSteps(since made: Int) {
+    let window = activeView.flatMap { windows[$0] } ?? (windows.count == 1 ? windows.first?.value : nil)
+    if editor.stepsMade > made { window?.steps?.textStepped(editor.stepsMade - made, at: editor.stepMark) }
+  }
+
   /// False when other devices left nothing of the last steps to take back, which are then forgotten.
   @discardableResult
   func undo() -> Bool { take { $0.undo() } }
 
+  /// Only what was undone after a moment.
   @discardableResult
-  func redo() -> Bool { take { $0.redo() } }
+  func redo(since moment: Int = .min) -> Bool { take { $0.redo(since: moment) } }
 
   private func take(_ step: (inout EditorState) -> EditorSelection?) -> Bool {
     if perform(step) { return true }
@@ -282,6 +329,7 @@ final class PageEditorModel {
   func setEditable(_ editable: Bool) {
     guard editable != isEditable else { return }
     isEditable = editable
+    tellWindows()
     if !editable { Task { await flush() } }
   }
 
@@ -351,6 +399,7 @@ final class PageEditorModel {
   /// Nothing more is taken once the page is gone. What it still held goes where the page goes on.
   private func leaveGonePage() async {
     phase = .gone
+    tellWindows()
     timer?.cancel()
     guard editor.isDirty else { return settled() }
     do {
@@ -456,10 +505,11 @@ final class PageEditorModel {
     }
     if case .blocks(let ids) = new { for id in ids { models[id]?.setSelected(true) } }
     if editor.trigger != trigger { trigger = editor.trigger }
-    if editor.canUndo != canUndo { canUndo = editor.canUndo }
-    if editor.canRedo != canRedo { canRedo = editor.canRedo }
     let ends = UndoTurn.Ends(done: editor.undoMark, undone: editor.redoMark)
-    if ends != steps { steps = ends }
+    if ends != steps {
+      steps = ends
+      tellWindows()
+    }
   }
 
   private func isSelected(_ id: BlockID) -> Bool {

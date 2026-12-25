@@ -28,7 +28,7 @@ private struct OpenPage: View {
       .task(id: model.attempts) { await model.follow() }
       .onChange(of: undoManager, initial: true) { model.window.steps.manager = undoManager }
       .onChange(of: scenePhase) { _, phase in if phase != .active { model.rememberPlace() } }
-      .onAppear { model.window.steps.show(model.view) }
+      .onAppear { model.appear() }
       .onDisappear { model.leave() }
   }
 

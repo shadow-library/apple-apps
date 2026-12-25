@@ -54,7 +54,7 @@ extension EditorState {
       let idle = now.timeIntervalSince(open.at)
       open.hesitated = open.hesitated || idle >= Self.typingHesitation
       if idle < Self.typingPause, !(open.hesitated && old.isWordStart(open.caret)) {
-        past[past.count - 1] = EditStep(patch: last.patch.followed(by: patch), before: last.before, after: .text(target), mark: stepMark)
+        past[past.count - 1] = EditStep(patch: last.patch.followed(by: patch), before: last.before, after: .text(target), mark: last.mark)
         open.caret = target.range.lowerBound
         open.at = now
         return finishTyping(open, at: target)
