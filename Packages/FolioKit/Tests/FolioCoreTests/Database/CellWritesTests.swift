@@ -295,6 +295,37 @@ struct RelationWritesTests {
     #expect(try await pair.links(pair.project, in: pair.tasks)[0] == [projects[0], made])
   }
 
+  @Test func shouldLinkACopiedRowAsItsOriginalIs() async throws {
+    let pair = try await Self.make()
+    let (writes, pages) = (pair.desk.databases, pair.desk.pages)
+    let (projects, tasks) = (pair.projectRows, pair.taskRows)
+    try await writes.set(.relation([projects[0], projects[1]]), of: .property(pair.project), in: [tasks[0], tasks[1], tasks[2]])
+    try await pages.setLocked(true, tasks[2])
+    let copies = try await pages.duplicateRows([projects[0], projects[1]], of: pair.projects, suffix: " copy")
+    let expected = [projects[0], copies[0], projects[1], copies[1]]
+    #expect(try await pair.links(pair.project, in: pair.tasks) == [expected, expected, [projects[0], projects[1]]], "the locked task stays as it is")
+    #expect(try await pair.desk.cell(pair.items, in: copies[0]) == nil, "the far side stores nothing")
+    let task = try await pages.duplicate(tasks[0], suffix: " copy")
+    #expect(try await pair.desk.cell(pair.project, in: task) == .relation(expected))
+    try await FolioReconcilerTests.expectEqualToRebuild(pair.desk.workspace.store)
+  }
+
+  @Test func shouldLeaveTheOnlyLinkToTheOriginalOfACopiedRow() async throws {
+    let pair = try await Self.make(one: true)
+    let (writes, pages) = (pair.desk.databases, pair.desk.pages)
+    let (projects, tasks) = (pair.projectRows, pair.taskRows)
+    try await writes.set(.relation([projects[0]]), of: .property(pair.project), in: [tasks[0]])
+    let project = try await pages.duplicate(projects[0], suffix: " copy")
+    #expect(try await pair.desk.cell(pair.project, in: tasks[0]) == .relation([projects[0]]), "a task has one project")
+    let task = try await pages.duplicate(tasks[0], suffix: " copy")
+    #expect(try await pair.desk.cell(pair.project, in: task) == .relation([projects[0]]), "a project has many tasks")
+    try await writes.configureProperty(pair.items) { $0.limitsToOne = true }
+    try await writes.set(.relation([project]), of: .property(pair.project), in: [tasks[1]])
+    let other = try await pages.duplicate(tasks[1], suffix: " copy")
+    #expect(try await pair.desk.cell(pair.project, in: other) == nil, "nor may a project have two tasks now")
+    #expect(try await pair.desk.cell(pair.project, in: tasks[1]) == .relation([project]))
+  }
+
   @Test func shouldKeepOneLinkWhereOneIsAllowed() async throws {
     let pair = try await Self.make(one: true)
     let writes = pair.desk.databases
