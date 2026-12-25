@@ -189,6 +189,10 @@ private struct AttachedSummary: View {
       if let advice = model.advice {
         Text(verbatim: advice).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
+      if model.sync.refreshesInBackground, phase?.canSync == true {
+        Text("While \(app.displayName) is in the background, the system decides when it syncs. Opening it syncs at once.", tableName: "SyncSettings", bundle: .module)
+          .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      }
       if model.confirmation == nil, model.work == nil, model.connect == nil, let needed = model.signInNeeded { SignInAgainButton(model: model, kind: needed.kind) }
       if !model.sync.canMoveVault {
         Text(verbatim: SyncSettingsErrors(app: app).routedMoveText).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
