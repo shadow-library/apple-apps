@@ -19,7 +19,11 @@ final class TestDesk: Sendable {
     guard let vault = FolioVault(directory: directory) else { throw CocoaError(.fileNoSuchFile) }
     let ids = SharedIDs(seed: seed)
     workspace = FolioWorkspace(
-      try FolioStore.open(vault, wallClock: { time.now }), clock: { beforeWrite(); return time.now }, zone: { .gmt }, makeID: { ids.next() })
+      try FolioStore.open(vault, wallClock: { time.now }),
+      clock: {
+        beforeWrite()
+        return time.now
+      }, zone: { .gmt }, makeID: { ids.next() })
     clock = time
   }
 

@@ -345,16 +345,6 @@
         }
       }
     },
-    "Before a change of storage": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before a change of storage"
-          }
-        }
-      }
-    },
     "Before a restore": {
       "localizations": {
         "en": {

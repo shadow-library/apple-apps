@@ -53,7 +53,7 @@ struct LosslessBackupTests {
     let full = try await FullWorkspace(try TestDesk(), later: true)
     let folder = try ArchiveFolder()
     let backups = SafetyBackups(full.desk.workspace, in: folder.file("Backups"), appVersion: "1")
-    let entry = try await backups.make(.move)
+    let entry = try await backups.make(.restore)
     guard case .usable(let summary) = entry.state else {
       Issue.record("It was just made")
       return

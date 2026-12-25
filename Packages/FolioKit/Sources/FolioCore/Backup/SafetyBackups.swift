@@ -7,8 +7,6 @@ public struct SafetyBackups: Sendable {
     case daily
     case restore
     case importing = "import"
-    /// Before the workspace moves to another storage.
-    case move
   }
 
   public enum State: Sendable, Equatable {

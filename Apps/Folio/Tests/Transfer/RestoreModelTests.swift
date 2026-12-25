@@ -66,7 +66,7 @@ struct RestoreModelTests {
     block.attributes.file = FileReference(blob: try await blobs.put(Data("tower".utf8)), name: "Tower.png", type: "public.png", bytes: 5)
     _ = try await PageWrites(old).createPage(PageDraft(title: "Plan", blocks: [BlockBranch(block)]))
     let backups = bench.backups(of: old)
-    try await backups.make(.move)
+    try await backups.make(.restore)
     let entry = try #require(try await backups.entries().first)
     let sync = Sync()
     let new = try bench.workspace("New")
