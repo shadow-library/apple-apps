@@ -85,7 +85,7 @@ struct LanguageChoices: View {
 
   private func choice(_ language: String?) -> some View {
     ShadowMenuChoice(isSelected: (self.language?.lowercased() ?? "") == (language ?? ""), identifier: BlocksAccessibilityID.menu("language-\(language ?? "plain")")) {
-      context.model.perform { $0.updateAttributes(of: [id]) { $0.language = language } }
+      context.perform { $0.updateAttributes(of: [id]) { $0.language = language } }
     } title: {
       Text(verbatim: CodeLanguages.name(of: language))
     }

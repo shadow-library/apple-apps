@@ -167,7 +167,7 @@ struct DatabaseLine: View {
         Menu {
           ForEach(views) { view in
             ShadowMenuChoice(isSelected: view.id == shownView(views), identifier: BlocksAccessibilityID.menu("view-\(RowKey.make(view.id.uuid))")) {
-              context.model.perform { $0.updateAttributes(of: [block.id]) { $0.view = view.id } }
+              context.perform { $0.updateAttributes(of: [block.id]) { $0.view = view.id } }
             } title: {
               Text(verbatim: view.name)
             }

@@ -156,7 +156,7 @@ struct TableLine: View {
             changed: { pulled = Pull(column: column.id, width: CGFloat($0)) }
           ) { width in
             pulled = nil
-            context.model.perform { $0.setWidth(width, ofColumn: column.id, of: block.id) }
+            context.perform { $0.setWidth(width, ofColumn: column.id, of: block.id) }
           }
           .offset(x: edges[index + 1] - side / 2)
         }

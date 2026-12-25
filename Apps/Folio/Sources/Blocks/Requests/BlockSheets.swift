@@ -90,7 +90,7 @@ private struct AddressSheet: View {
       attributes.linkSummary = summary.isEmpty ? nil : summary
     }
     if let block {
-      context.model.perform { $0.updateAttributes(of: [block], fill) }
+      context.perform { $0.updateAttributes(of: [block], fill) }
     } else {
       var new = Block(.bookmark)
       fill(&new.attributes)
@@ -170,7 +170,7 @@ private struct CalloutIconSheet: View {
         Text("Icon", tableName: "Blocks"), contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.iconCancel) { dismiss() },
         confirm: ShadowSheetConfirm(Text("Save", tableName: "Blocks"), submitShortcut: true, identifier: BlocksAccessibilityID.iconSave) {
-          context.model.perform { [icon] editor in editor.updateAttributes(of: [block]) { $0.take(icon) } }
+          context.perform { [icon] editor in editor.updateAttributes(of: [block]) { $0.take(icon) } }
           dismiss()
         }
       )
@@ -217,11 +217,11 @@ private struct ConditionSheet: View {
 
   private func save() {
     if let block {
-      context.model.perform { [condition] editor in editor.updateAttributes(of: [block]) { $0.take(condition) } }
+      context.perform { [condition] editor in editor.updateAttributes(of: [block]) { $0.take(condition) } }
     } else {
       var section = Block(.conditional)
       section.attributes.take(condition)
-      context.model.perform { $0.insertBlock(BlockBranch(section, [BlockBranch(Block())])) }
+      context.perform { $0.insertBlock(BlockBranch(section, [BlockBranch(Block())])) }
     }
     dismiss()
   }
