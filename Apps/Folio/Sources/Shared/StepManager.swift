@@ -20,8 +20,9 @@ extension StepManager {
 
 extension UndoManager: StepManager {
   func register(_ name: String, for target: AnyObject, _ takeBack: @escaping @MainActor () -> Void) {
-    // It makes one step of everything registered during one event, such as a sign that is typed and the shortcut it completes.
-    let isAlone = !isUndoing && !isRedoing
+    // It makes one step of everything registered during one event, such as a sign that is typed and the shortcut it completes. A step made while the words of a field
+    // hold the event's group open joins them, since a group within it would not be undone by itself either.
+    let isAlone = groupingLevel == 0 && !isUndoing && !isRedoing
     let groups = groupsByEvent
     if isAlone {
       groupsByEvent = false

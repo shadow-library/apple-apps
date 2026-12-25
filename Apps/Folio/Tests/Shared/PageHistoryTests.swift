@@ -189,6 +189,49 @@ struct PageHistoryTests {
     #expect(words(bench) == "one" && window.steps.next.redo == nil)
   }
 
+  @Test(
+    "should go on with what was done before a step of the text that another device left nothing of, not with older words",
+    arguments: await StepManagers.present, [false, true])
+  func shouldKeepTheOrderPastAStepThatIsGone(_ kind: StepManagers, _ usesMenu: Bool) async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let window = Window(bench.model, kind)
+    let undo = { usesMenu ? window.undoFromMenu() : window.steps.undo() }
+    let redo = { usesMenu ? window.redoFromMenu() : window.steps.redo() }
+    window.write("one", in: line.id)
+    window.set(1)
+    window.tick(todo.id)
+    await bench.model.flush()
+    try await bench.elsewhere { [todo] in $0.delete([todo.id]) }
+    try await bench.until { !bench.model.editor.tree.contains(todo.id) }
+    undo()
+    #expect(window.value == 0 && words(bench) == "one" && window.steps.next.undo == .text)
+    undo()
+    #expect(words(bench) == "" && window.steps.next.undo == nil && window.manager?.canUndo != true)
+    redo()
+    redo()
+    #expect(words(bench) == "one" && window.value == 1 && window.steps.next.redo == nil && window.manager?.canRedo != true)
+  }
+
+  @Test(
+    "should go on with what was undone before a step of the text that another device left nothing of", arguments: await StepManagers.present, [false, true])
+  func shouldRedoInOrderPastAStepThatIsGone(_ kind: StepManagers, _ usesMenu: Bool) async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let window = Window(bench.model, kind)
+    window.tick(todo.id)
+    window.set(1)
+    window.write("one", in: line.id)
+    for _ in 0..<3 { window.steps.undo() }
+    await bench.model.flush()
+    try await bench.elsewhere { [todo] in $0.delete([todo.id]) }
+    try await bench.until { !bench.model.editor.tree.contains(todo.id) }
+    if usesMenu { window.redoFromMenu() } else { window.steps.redo() }
+    #expect(window.value == 1 && words(bench) == "" && window.steps.next.redo == .text && window.steps.next.undo == .page)
+    if usesMenu { window.redoFromMenu() } else { window.steps.redo() }
+    #expect(words(bench) == "one" && window.steps.next.redo == nil && window.manager?.canRedo != true)
+  }
+
   @Test("should offer the steps of a text only while it can be changed")
   func shouldLeaveALockedTextAlone() async throws {
     let bench = try await EditorBench([line])
@@ -263,6 +306,20 @@ struct PageHistoryTests {
     one.steps.undo()
     one.steps.undo()
     #expect(one.value == 0 && one.steps.next.undo == nil && words(bench) == "")
+  }
+
+  @Test("should not go from the Edit menu past what was done in the window to older words of the other one")
+  func shouldKeepTheOrderAfterTheOtherWindow() async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let (one, other) = (Window(bench.model), Window(bench.model))
+    other.write("word", in: line.id)
+    one.set(1)
+    one.tick(todo.id)
+    other.steps.undo()
+    #expect(bench.model.editor.tree[todo.id]?.isChecked == false && one.steps.next.undo == .page)
+    one.undoFromMenu()
+    #expect(one.value == 0 && words(bench) == "word")
   }
 
   @Test("should forget words for good that were undone in the only window")

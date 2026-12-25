@@ -102,9 +102,11 @@ public struct EditorState: Sendable {
 
   // Undoing
 
+  /// Nil when nothing is left of what was done after a mark.
   @discardableResult
-  public mutating func undo() -> EditorSelection? {
-    while let step = past.popLast() {
+  public mutating func undo(since mark: Int = .min) -> EditorSelection? {
+    while let step = past.last, step.mark > mark {
+      past.removeLast()
       guard let taken = apply(step.patch.inverse) else { continue }
       future.append(EditStep(patch: taken.inverse, before: step.before, after: step.after, mark: stepMark))
       return arrive(step.before)
