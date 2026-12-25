@@ -21,6 +21,8 @@ private final class FakeRefreshScheduler: BackgroundRefreshScheduler {
   private(set) var calls: [Call] = []
   private(set) var earliest: Date?
   var refusal: BackgroundRefreshRefusal?
+  /// What answering a request takes.
+  var answering: @MainActor () async -> Void = {}
   private var launch: (@MainActor (any BackgroundRefreshTask) -> Void)?
 
   func register(_ identifier: String, launch: @escaping @MainActor (any BackgroundRefreshTask) -> Void) {
@@ -31,6 +33,7 @@ private final class FakeRefreshScheduler: BackgroundRefreshScheduler {
   func submit(_ identifier: String, notBefore date: Date) async throws(BackgroundRefreshRefusal) {
     calls.append(.submit)
     earliest = date
+    await answering()
     if let refusal { throw refusal }
   }
 
@@ -215,6 +218,44 @@ struct SyncBackgroundRefreshTests {
     try await Task.sleep(for: .milliseconds(400))
     #expect(device.world.provider.listings == listed, "neither a timer nor the pass that was cut short goes on")
     #expect(task.completions == [false])
+    await device.close()
+  }
+
+  @Test func shouldEndACutRefreshOnlyOnceAndAsCutThoughItsWorkStopsAtOnce() async throws {
+    let device = try await Device()
+    try await device.leave()
+    var isSettling = false
+    device.settle = {
+      isSettling = true
+      try? await Task.sleep(for: .seconds(60))
+    }
+    let task = device.scheduler.start()
+    try await SyncWorld.until("the refresh settles") { isSettling }
+
+    task.expire()
+    try await Self.ended(task)
+
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(task.completions == [false])
+    await device.close()
+  }
+
+  @Test func shouldNotBeginToLookOnceItsTimeIsOver() async throws {
+    let device = try await Device(policy: SyncSchedulePolicy(pollInterval: .milliseconds(100)))
+    try await device.leave()
+    let gate = Gate()
+    device.scheduler.answering = { await gate.hold() }
+    let task = device.scheduler.start()
+    try await SyncWorld.until("the next refresh is asked for") { gate.isReached }
+
+    task.expire()
+    try await Self.ended(task)
+    let listed = device.world.provider.listings
+    gate.open()
+    try await Task.sleep(for: .milliseconds(400))
+
+    #expect(task.completions == [false] && device.opened == 0)
+    #expect(device.world.provider.listings == listed)
     await device.close()
   }
 

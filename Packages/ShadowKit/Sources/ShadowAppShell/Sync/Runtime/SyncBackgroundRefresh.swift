@@ -51,7 +51,10 @@ final class SyncBackgroundRefresh {
     run.work = Task {
       // First, since this one can be ended before it is over.
       await ask()
+      guard !Task.isCancelled else { return }
       await pass()
+      // Whoever cut it short ends it, once the runtimes are back in the background.
+      guard !Task.isCancelled else { return }
       run.end(success: true)
     }
     run.limit = Task { [deadline] in
