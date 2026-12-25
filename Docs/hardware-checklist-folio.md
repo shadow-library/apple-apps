@@ -31,7 +31,7 @@ No run has been recorded yet.
 | 1.4 | `mise run uitest -- --app Folio`. | All flows pass on iPhone, iPad and Mac. They have never run before, so expect to correct some. Look first at the Cancel of the save panel, the button that shows the sidebar on an upright iPad, and choices in pickers. | |
 | 1.5 | `mise run icons`, `mise run lint`, `mise run lint:graph`, `mise run check:build-options`. | Icons redraw with at most invisible differences; the rest passes. | |
 | 1.6 | With `TUIST_DEVELOPMENT_TEAM` set, install on each device. | Signs and installs without manual entitlement edits; the name is Shadow Folio Dev. | |
-| 1.7 | Look first at the tests that never ran anywhere: `BlockTextControllerTests`, `BlockTextViewTests`, `BlockTextThemeTests` and `TextPartsTests`, which need real text views, `PDFRendererTests`, which needs Core Graphics, and in ShadowKit `DiagnosticsTests`, `ShellEntryButtonTests`, `SyncKeysTests` and `SyncSettingsTests`. | All pass. | |
+| 1.7 | Look first at the tests that never ran against the real frameworks and that the stand-ins cannot answer for: `BlockTextViewTests` and `BlockTextThemeTests`, which need real text views, `PDFRendererTests`, which needs Core Graphics, and in ShadowKit `DiagnosticsTests`, `ShellEntryButtonTests`, `SyncKeysTests` and `SyncSettingsTests`. | All pass. | |
 | 1.8 | Open Accrue, Reader and Novel Forge with data made by a build from before Shadow Folio. | Each opens as before. Opening adds a column to its store, so do not go back to the older build with the same data. | |
 
 ## 2. Writing
