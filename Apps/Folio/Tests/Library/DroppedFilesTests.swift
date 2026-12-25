@@ -1,6 +1,7 @@
 import FolioCore
 import Foundation
 import Testing
+import UniformTypeIdentifiers
 
 @testable import Folio
 
@@ -8,6 +9,10 @@ import Testing
 struct DroppedFilesTests {
   private nonisolated final class DraggedBlock: NSItemProvider {
     override var registeredTypeIdentifiers: [String] { [BlockClipboard.format, "public.html"] }
+  }
+
+  private nonisolated final class DraggedRow: NSItemProvider {
+    override var registeredTypeIdentifiers: [String] { ["public.utf8-plain-text", UTType.folioRows.identifier] }
   }
 
   @Test func shouldAskForEveryFileBeforeTheDropIsAnswered() async throws {
@@ -32,5 +37,15 @@ struct DroppedFilesTests {
   @Test func shouldLeaveBlocksAndPagesOfTheAppAlone() {
     #expect(DroppedFiles([DraggedBlock()]) { _, _ in Issue.record("It is no file.") } == nil)
     #expect(DroppedFiles([]) == nil)
+  }
+
+  @Test("should leave rows of a database alone, although they offer their titles as text")
+  func shouldLeaveRowsAlone() {
+    #expect(DroppedFiles([DraggedRow()]) { _, _ in Issue.record("It is no file.") } == nil)
+  }
+
+  @Test("should count the files of a drop and nothing else")
+  func shouldCountFiles() {
+    #expect(DroppedFiles([NSItemProvider(), DraggedRow(), NSItemProvider()]) { _, answer in answer(nil) }?.count == 2)
   }
 }

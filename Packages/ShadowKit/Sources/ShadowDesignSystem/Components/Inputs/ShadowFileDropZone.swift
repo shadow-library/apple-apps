@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 extension EnvironmentValues {
   @Entry var shadowPreviewDropTarget: Bool?
@@ -11,7 +12,7 @@ extension View {
 }
 
 public struct ShadowFileDropZone<Content: View>: View {
-  private let onDrop: ([URL]) -> Bool
+  private let drop: ShadowFileDrop
   private let content: (Bool) -> Content
 
   @State private var isDropTargeted = false
@@ -20,7 +21,13 @@ public struct ShadowFileDropZone<Content: View>: View {
   @Environment(\.colorSchemeContrast) private var contrast
 
   public init(onDrop: @escaping ([URL]) -> Bool, @ViewBuilder content: @escaping (_ isTargeted: Bool) -> Content) {
-    self.onDrop = onDrop
+    drop = .addresses(onDrop)
+    self.content = content
+  }
+
+  /// For files that another app hands over by what is in them, as on iPhone and iPad. A provider loads only what is asked of it before `onDrop` returns.
+  public init(of types: [UTType], onDrop: @escaping ([NSItemProvider]) -> Bool, @ViewBuilder content: @escaping (_ isTargeted: Bool) -> Content) {
+    drop = .contents(types, onDrop)
     self.content = content
   }
 
@@ -40,12 +47,30 @@ public struct ShadowFileDropZone<Content: View>: View {
         )
       }
       .contentShape(shape)
-      .dropDestination(for: URL.self) { urls, _ in
-        onDrop(urls)
-      } isTargeted: {
-        isDropTargeted = $0
-      }
+      .modifier(ShadowFileDropModifier(drop: drop, isTargeted: $isDropTargeted))
       .opacity(isEnabled ? 1 : ShadowOpacity.disabled)
       .shadowAnimation(.fast, value: isTargeted)
+  }
+}
+
+private enum ShadowFileDrop {
+  case addresses(([URL]) -> Bool)
+  case contents([UTType], ([NSItemProvider]) -> Bool)
+}
+
+private struct ShadowFileDropModifier: ViewModifier {
+  let drop: ShadowFileDrop
+  @Binding var isTargeted: Bool
+
+  func body(content: Content) -> some View {
+    switch drop {
+    case .addresses(let perform):
+      content.dropDestination(for: URL.self) { urls, _ in
+        perform(urls)
+      } isTargeted: {
+        isTargeted = $0
+      }
+    case .contents(let types, let perform): content.onDrop(of: types, isTargeted: $isTargeted, perform: perform)
+    }
   }
 }

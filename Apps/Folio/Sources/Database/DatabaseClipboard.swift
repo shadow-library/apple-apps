@@ -9,6 +9,14 @@ import Foundation
 
 /// Tables going to the clipboard and coming from it.
 enum DatabaseClipboard {
+  /// What a look at the clipboard brought.
+  enum Contents: Equatable {
+    case table(cells: [[GridCell]], locale: Locale)
+    /// It holds text, and the app was given none.
+    case refused
+    case nothing
+  }
+
   /// The last cells copied in this app and the text that stood for them.
   private static var copied: (text: String, cells: [[GridCell]])?
   private static let posix = Locale(identifier: "en_US_POSIX")
@@ -35,12 +43,22 @@ enum DatabaseClipboard {
 
   /// What there is to paste, with the language its words are in.
   static var table: (cells: [[GridCell]], locale: Locale)? {
+    guard case .table(let cells, let locale) = contents else { return nil }
+    return (cells, locale)
+  }
+
+  /// Reading what another app copied makes an iPhone or an iPad ask the owner, who can say no.
+  static var contents: Contents {
     #if os(macOS)
-      let text = NSPasteboard.general.string(forType: .string)
+      contents(of: NSPasteboard.general.string(forType: .string), holdsText: false)
     #else
-      let text = UIPasteboard.general.string
+      contents(of: UIPasteboard.general.string, holdsText: UIPasteboard.general.hasStrings)
     #endif
-    return text.flatMap(table)
+  }
+
+  static func contents(of text: String?, holdsText: Bool) -> Contents {
+    guard let text else { return holdsText ? .refused : .nothing }
+    return table(in: text).map { .table(cells: $0.cells, locale: $0.locale) } ?? .nothing
   }
 
   /// Cells copied in this app come back as they were. A table from elsewhere is written the way the owner writes.

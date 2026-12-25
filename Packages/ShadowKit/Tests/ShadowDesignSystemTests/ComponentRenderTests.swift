@@ -2,6 +2,7 @@
   import AppKit
   import SwiftUI
   import Testing
+  import UniformTypeIdentifiers
 
   @testable import ShadowDesignSystem
 
@@ -77,6 +78,7 @@
       ("timeline", { AnyView(ShadowTimeline([Item(id: 1, date: date)]) { _ in words }) }),
       ("fileRow", { AnyView(ShadowFileRow(title: words, detail: words, systemImage: "doc", state: .uploading(progress: 0.5)) { words }) }),
       ("fileDropZone", { AnyView(ShadowFileDropZone(onDrop: { _ in true }) { _ in words }) }),
+      ("fileContentDropZone", { AnyView(ShadowFileDropZone(of: [.image], onDrop: { _ in true }) { _ in words }) }),
       ("oneTimeCode", { AnyView(ShadowOneTimeCodeField("Code", code: .constant("12"), value: { _ in words }, onComplete: { _ in })) }),
       ("passwordField", { AnyView(ShadowPasswordField("Key", text: .constant("secret"), showLabel: "Show", hideLabel: "Hide")) }),
       ("ratingInput", { AnyView(ShadowRating("Rating", value: .constant(3)) { _ in words }) }),

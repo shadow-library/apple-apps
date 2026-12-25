@@ -29,6 +29,16 @@ nonisolated enum FileIntake {
     return try await workspace.addFile(contentsOf: url, name: url.lastPathComponent, type: type.identifier, size: size(CGImageSourceCreateWithURL(url as CFURL, nil), type))
   }
 
+  /// Files dropped by another app. Their copies are deleted once they are in the workspace, or when one of them could not be read.
+  @concurrent
+  static func add(_ dropped: DroppedFiles, to workspace: FolioWorkspace) async throws -> [FileReference] {
+    let files = ImportFiles(await dropped.urls())
+    defer { withExtendedLifetime(files) {} }
+    var added = [FileReference]()
+    for url in files.urls { added.append(try await add(url, to: workspace)) }
+    return added
+  }
+
   @concurrent
   static func add(_ photo: PhotosPickerItem, to workspace: FolioWorkspace) async throws -> FileReference? {
     if photo.supportedContentTypes.contains(where: { $0.conforms(to: .movie) }), let movie = try await photo.loadTransferable(type: PickedMovie.self) {
