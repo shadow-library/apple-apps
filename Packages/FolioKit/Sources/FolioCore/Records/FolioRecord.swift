@@ -183,11 +183,11 @@ extension FolioRecord {
     }
   }
 
-  /// Writes a record that several devices each make under one stamp: only what nobody has written since, and not what is there already. Nothing for one that was
-  /// deleted for good.
-  func fill(removed: JSONValue?, as stamp: WriteStamp, in transaction: inout WriteTransaction) throws(FolioError) {
+  /// Writes a record that several devices each make anew: only what nobody has written since, and not what is there already. Nothing for one that was deleted for good.
+  func fill(removed: JSONValue?, in transaction: inout WriteTransaction) throws(FolioError) {
     var fields = members.values.merging(identityMembers) { $1 }
     fields[CommonField.removed.rawValue] = removed
+    let stamp = WriteStamp.recovered(ref, saying: fields)
     do throws(StoreError) {
       switch try transaction.state(of: ref) {
       case .record(let held):
