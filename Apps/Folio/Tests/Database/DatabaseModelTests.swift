@@ -48,6 +48,23 @@ struct OpenDatabase {
 struct DatabaseModelTests {
   private static let today = LayoutBench.today
 
+  @Test("should not type what an edit began with over the value again when its cell comes back into sight")
+  func shouldBeginAnEditOnce() async throws {
+    let open = try await OpenDatabase()
+    let rows = [try await open.bench.add("A"), try await open.bench.add("B")]
+    let snapshot = try await open.load()
+    let state = GridState()
+    _ = state.map(snapshot, [])
+    let places = rows.map { CellPlace(row: $0, field: .title) }
+    state.edit(places[0], open.model, typed: "W")
+    #expect(open.model.editing == places[0] && state.typed == "W")
+    state.editorHasGone(from: places[0], open.model)
+    #expect(open.model.editing == places[0] && state.typed == nil, "what was typed is stored by now")
+    state.edit(places[1], open.model, typed: "X")
+    state.editorHasGone(from: places[0], open.model)
+    #expect(state.typed == "X", "the editor that opened meanwhile begins with its own")
+  }
+
   @Test("should paste what was copied here as it was, and other tables as the owner writes")
   func shouldKnowItsOwnCopies() async throws {
     let open = try await OpenDatabase()
