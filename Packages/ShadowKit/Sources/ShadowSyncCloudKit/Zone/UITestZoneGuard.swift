@@ -33,8 +33,8 @@
 
     /// The sync engine fetches whatever its scope names, so in UI-test mode it names the admitted zones alone, never every other zone of the account.
     func fetchScope(excluding zoneIDs: Set<CKRecordZone.ID>) -> CKSyncEngine.FetchChangesOptions.Scope {
-      guard isEnforced else { return .allExcluding(.init(zoneIDs)) }
-      return .zoneIDs(.init(zoneIDs.filter { admits($0.zoneName) }))
+      guard isEnforced else { return .allExcluding(Array(zoneIDs)) }
+      return .zoneIDs(zoneIDs.filter { admits($0.zoneName) })
     }
   }
 

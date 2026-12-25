@@ -64,7 +64,7 @@ final class CKSyncEngineBridge: CKSyncEngineDelegate {
     #if DEBUG
       UITestZoneGuard.current.fetchScope(excluding: zoneIDs)
     #else
-      .allExcluding(.init(zoneIDs))
+      .allExcluding(Array(zoneIDs))
     #endif
   }
 
