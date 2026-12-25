@@ -40,7 +40,7 @@ public struct DeletedDatabaseParts: Sendable, Equatable {
     public let part: Part
     /// Nil where only a backup knows of the deletion, which does not say when it was.
     public let deletedAt: Date?
-    /// How many rows outside the trash hold a value for it. Nil for a view and for a property that is worked out.
+    /// How many rows outside the trash show something for it once it is back. Nil for a view and for a property that is worked out.
     public let rows: Int?
     public let otherSide: OtherSide?
 
@@ -149,14 +149,24 @@ extension IndexReads {
     return Set(try run { connection in try String.fetchAll(connection, sql: sql, arguments: [ContainerKey.text(.database(database))]) }.compactMap { PageID($0) })
   }
 
-  /// The rows that show something for a deleted property once it is back, together with its other side when that is deleted too.
+  /// The rows that show something for a deleted property once it is back, together with its other side when that is deleted too. A link to a page that is gone or in the
+  /// trash shows nothing.
   fileprivate func rows(holding property: PropertyRecord, beside other: PropertyRecord?, among live: Set<PageID>) throws(FolioError) -> Int? {
     guard property.type.known?.isComputed != true else { return nil }
     if let near = try nearSide(of: property) ?? other.flatMap({ $0.holdsLinks(of: property) ? $0 : nil }) {
-      return try links(from: near).count { live.contains($0.key) }
+      let links = try links(from: near).filter { live.contains($0.key) }
+      let shown = try labels(of: links.values.joined(), in: property.database)
+      return links.values.count { $0.contains { shown[$0] != nil } }
     }
-    let options = property.type.known.map { $0.hasOptions } == true ? OptionList(try self.options(of: property.id)) : .empty
-    return try cells(of: property).count { row, value in live.contains(row) && value.says(as: property.type.known, options) }
+    let cells = try cells(of: property).filter { live.contains($0.row) }.map(\.value)
+    let shown = try labels(of: cells.flatMap(\.pages), in: property.database)
+    if property.type == .relation {
+      let related = property.config.relatedDatabase.map { ContainerKey.text(.database($0)) }
+      return cells.count { $0.pages.contains { shown[$0].map { related == nil || $0.container == related } ?? false } }
+    }
+    // Read for every type, since a text that was a select shows the names of its choices.
+    let options = OptionList(try self.options(of: property.id))
+    return cells.count { $0.says(as: property.type.known, options) { property.type == .text ? shown[$0]?.label.title : nil } }
   }
 
   fileprivate func rows(holdingOptionsOf property: PropertyRecord, and removed: [OptionRecord], among live: Set<PageID>) throws(FolioError) -> [OptionID: Int] {
@@ -183,10 +193,12 @@ extension PropertyRecord {
 }
 
 extension CellValue {
+  fileprivate var pages: [PageID] { if case .relation(let pages) = self { pages } else { [] } }
+
   /// Whether a cell shows something as a type, or at all for a type this build does not know. A box that is not checked says nothing.
-  fileprivate func says(as type: PropertyType?, _ options: OptionList) -> Bool {
+  fileprivate func says(as type: PropertyType?, _ options: OptionList, title: (PageID) -> String?) -> Bool {
     guard let type else { return !isEmpty }
-    let value = CellConversion.value(of: self, as: type, options: options)
+    let value = CellConversion.value(of: self, as: type, options: options, pageTitle: title)
     return value != .flag(false) && !value.isEmpty
   }
 }

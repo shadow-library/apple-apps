@@ -59,6 +59,18 @@ struct DeletedDatabasePartsTests {
     #expect(try await desk.deleted(tasks.id).map(\.part.name) == ["Sum", "Due", "Urgent", "Points", "Low"])
   }
 
+  @Test func shouldCountTheNamesThatATextMadeOfASelectShows() async throws {
+    let tasks = try await TaskDatabase.make()
+    let (desk, writes, priority) = (tasks.desk, tasks.desk.databases, FieldKey.property(tasks.priority))
+    for option in tasks.priorities.prefix(2) { try await tasks.add("Row", [tasks.priority: .option(option)]) }
+    try await writes.deleteOption(tasks.priorities[1])
+    try await writes.changeType(of: tasks.priority, to: .text)
+    try await writes.deleteProperty(tasks.priority)
+    #expect(try await desk.deleted(tasks.id).map(\.rows) == [1])
+    try await writes.restoreProperty(tasks.priority)
+    #expect(try await desk.snapshot(tasks.id).rows.map { $0[priority] } == [.text("Low"), .empty])
+  }
+
   @Test func shouldCountWordsThatNameADeletedOptionOnlyWhileNoOtherHasTheName() async throws {
     let tasks = try await TaskDatabase.make()
     let writes = tasks.desk.databases
@@ -194,6 +206,34 @@ struct DeletedRelationsTests {
     #expect(try await pair.desk.deleted(pair.tasks).map(\.rows) == [2], "counted from the side that holds the links now")
     #expect(try await pair.writes.restoreProperty(pair.project, withOtherSide: true).map(\.id) == [pair.project])
     #expect(try await pair.isTwoWay())
+  }
+
+  @Test func shouldCountOnlyLinksThatShowOnceTheyAreBack() async throws {
+    let pair = try await Self.make()
+    let (target, sources) = (try await pair.desk.snapshot(pair.projects).rows.map(\.id), try await pair.desk.snapshot(pair.tasks).rows.map(\.id))
+    try await pair.writes.deleteProperty(pair.project, withOtherSide: true)
+    func rows(_ database: PageID) async throws -> [Int?] { try await pair.desk.deleted(database).map(\.rows) }
+    try await pair.desk.pages.trash(target)
+    #expect(try await rows(pair.tasks) == [0], "both link to a page in the trash")
+    try await pair.desk.pages.restore(target)
+    try await pair.desk.pages.trash([sources[0]])
+    #expect(try await rows(pair.tasks) == [1])
+    #expect(try await rows(pair.projects) == [1])
+    try await pair.desk.pages.trash([sources[1]])
+    #expect(try await rows(pair.projects) == [0], "only rows in the trash link to it")
+  }
+
+  @Test func shouldCountTheNamesThatATextMadeOfARelationShows() async throws {
+    let pair = try await Self.make()
+    let target = try await pair.desk.snapshot(pair.projects).rows.map(\.id)
+    try await pair.writes.changeType(of: pair.project, to: .text)
+    try await pair.writes.deleteProperty(pair.project)
+    #expect(try await pair.desk.deleted(pair.tasks).map(\.rows) == [2])
+    try await pair.desk.pages.trash(target)
+    #expect(try await pair.desk.deleted(pair.tasks).map(\.rows) == [0])
+    try await pair.desk.pages.restore(target)
+    try await pair.writes.restoreProperty(pair.project)
+    #expect(try await pair.desk.snapshot(pair.tasks).rows.map { $0[.property(pair.project)] } == [.text("P"), .text("P")])
   }
 
   @Test func shouldLeaveASideThatWasDeletedBeforeAloneUnlessAsked() async throws {
