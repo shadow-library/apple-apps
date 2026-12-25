@@ -53,6 +53,31 @@ struct LibraryModelTests {
     #expect(try await model.loadNotes(novel: id) == "Notes about ash.")
   }
 
+  @Test("should delete an archived novel after stopping its work, close it, and refuse one that is not archived")
+  func deleteArchived() async throws {
+    let model = try makeModel()
+    let task = observing(model)
+    defer { task.cancel() }
+    let id = try await model.create(title: "Ashfall", notes: "")
+    try await waitUntil { model.state.value?.novels.map(\.novel.id) == [id] }
+    model.reconcileSelection()
+
+    await model.delete(id) {}
+    #expect(model.failure?.error.headline == LibraryErrors.headline(for: .novelNotArchived(id)))
+    model.failure = nil
+
+    await model.archive(id)
+    try await waitUntil { model.state.value?.archived.map(\.novel.id) == [id] }
+    var archivedWhenStopped = false
+    await model.delete(id) { archivedWhenStopped = (try? await model.loadNotes(novel: id)) != nil }
+    try await waitUntil { model.state.value?.archived.isEmpty == true }
+    model.reconcileSelection()
+
+    #expect(archivedWhenStopped, "its work stops before the novel goes")
+    #expect(model.failure == nil && model.selection == nil)
+    #expect(model.state.value?.novels.isEmpty == true)
+  }
+
   @Test("should move a novel to the archived section and back")
   func archiveAndRestore() async throws {
     let model = try makeModel()

@@ -358,39 +358,6 @@
         }
       }
     },
-    "Clone": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone"
-          }
-        }
-      }
-    },
-    "Clone Novel": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone Novel"
-          }
-        }
-      }
-    },
-    "Clone…": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clone…"
-          }
-        }
-      }
-    },
     "Connect a Provider": {
       "extractionState": "manual",
       "localizations": {
@@ -409,17 +376,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Create"
-          }
-        }
-      }
-    },
-    "Creates a fresh copy you can experiment with.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Creates a fresh copy you can experiment with."
           }
         }
       }
@@ -1457,6 +1413,105 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue"
+          }
+        }
+      }
+    },
+    "New Novel from This Story Bible…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Novel from This Story Bible…"
+          }
+        }
+      }
+    },
+    "New from Story Bible": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New from Story Bible"
+          }
+        }
+      }
+    },
+    "Copies the Story Bible, the volumes and the writing settings. Chapters, plans, milestones, promises, secrets, the Notebook, images and chats stay with the original.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies the Story Bible, the volumes and the writing settings. Chapters, plans, milestones, promises, secrets, the Notebook, images and chats stay with the original."
+          }
+        }
+      }
+    },
+    "Settings": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Delete…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete…"
+          }
+        }
+      }
+    },
+    "Delete this novel?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this novel?"
+          }
+        }
+      }
+    },
+    "Delete Novel": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Novel"
+          }
+        }
+      }
+    },
+    "“%@” is deleted with its chapters, Story Bible, chats and images, on every device that syncs this library. You can’t undo this or import an exported project of it into this library again.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” is deleted with its chapters, Story Bible, chats and images, on every device that syncs this library. You can’t undo this or import an exported project of it into this library again."
+          }
+        }
+      }
+    },
+    "Archive this novel before you delete it.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archive this novel before you delete it."
           }
         }
       }

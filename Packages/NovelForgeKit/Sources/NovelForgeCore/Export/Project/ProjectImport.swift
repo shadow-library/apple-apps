@@ -17,6 +17,27 @@ public struct ProjectArchiveContents: Sendable {
     entities.count { $0.ref.kind == kind.entityKind && !ProjectArchiveContents.isRemoved($0) }
   }
 
+  /// Chapters with a draft in progress: a draft that holds text and has no final chapter.
+  public var draftChapters: Int {
+    let finals = Set(entities.filter { $0.ref.kind == NovelForgeKind.finalChapter.entityKind && !Self.isRemoved($0) }.compactMap(Self.chapter))
+    return entities.count { entity in
+      guard entity.ref.kind == NovelForgeKind.draft.entityKind, !Self.isRemoved(entity), let chapter = Self.chapter(of: entity) else { return false }
+      return !finals.contains(chapter) && Self.holdsText(entity)
+    }
+  }
+
+  private static func chapter(of entity: ImportedEntity) -> Int64? {
+    switch entity {
+    case .record(_, let fields), .revisioned(_, let fields, _, _): fields[CommonField.naturalKey.rawValue]?.objectValue?["chapter"]?.intValue
+    case .appended: nil
+    }
+  }
+
+  private static func holdsText(_ entity: ImportedEntity) -> Bool {
+    guard case .revisioned(_, _, let head, let revisions) = entity, let body = revisions.first(where: { $0.id == head })?.body.objectValue else { return false }
+    return !(body[DraftContentMember.body.rawValue]?.stringValue ?? "").allSatisfy(\.isWhitespace)
+  }
+
   private static func isRemoved(_ entity: ImportedEntity) -> Bool {
     switch entity {
     case .record(_, let fields), .revisioned(_, let fields, _, _): fields[CommonField.removed.rawValue] == .bool(true)
@@ -125,17 +146,20 @@ public enum ProjectArchiveReader {
 }
 
 extension VaultStore {
-  public func importProject(_ contents: ProjectArchiveContents) async throws(ProjectArchiveError) {
-    let present: Bool
+  public func requireNoProject(_ novel: UUID) async throws(ProjectArchiveError) {
+    let state: EntityState?
     do {
-      present = try await read { transaction in
-        if case .absent = try NovelRecord.read(id: contents.novel, in: transaction) { return false }
-        return true
-      }
+      state = try await read { transaction in try transaction.state(of: NovelForgeKey.novel(novel)) }
     } catch {
       throw .store(error)
     }
-    if present { throw .novelAlreadyHere(contents.novel) }
+    guard let state else { return }
+    if case .purged = state { throw .novelDeletedHere(novel) }
+    throw .novelAlreadyHere(novel)
+  }
+
+  public func importProject(_ contents: ProjectArchiveContents) async throws(ProjectArchiveError) {
+    try await requireNoProject(contents.novel)
 
     var staged = [StagedBlob]()
     var vault: VaultBlobs?

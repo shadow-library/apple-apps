@@ -24,12 +24,12 @@ struct StatTile: View {
   let identifier: String
   let reading: Reading
   let opening: Opening?
-  @Environment(NovelNavigator.self) private var navigator: NovelNavigator?
+  @Environment(NovelNavigator.self) private var navigator
 
   var body: some View {
     if let opening {
       Button {
-        if let navigator { opening.perform(navigator) }
+        opening.perform(navigator)
       } label: {
         tile
       }

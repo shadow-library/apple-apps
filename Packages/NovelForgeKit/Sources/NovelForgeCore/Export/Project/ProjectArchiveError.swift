@@ -12,6 +12,8 @@ public enum ProjectArchiveError: ShadowError, Equatable {
   case malformed(String)
   case tooLarge
   case novelAlreadyHere(UUID)
+  /// A deleted project's ids are dead for good in the library it was deleted from.
+  case novelDeletedHere(UUID)
   case entity(EntityArchiveError)
   case blob(BlobError)
   case zip(ZipArchiveError)
@@ -28,6 +30,7 @@ public enum ProjectArchiveError: ShadowError, Equatable {
     case .malformed: "project_archive.malformed"
     case .tooLarge: "project_archive.too_large"
     case .novelAlreadyHere: "project_archive.novel_already_here"
+    case .novelDeletedHere: "project_archive.novel_deleted_here"
     case .entity(let error): error.code
     case .blob(let error): error.code
     case .zip(let error): error.code
@@ -45,6 +48,7 @@ public enum ProjectArchiveError: ShadowError, Equatable {
     case .newerRecords(let version): "The archive's records were written by a newer version of the app (schema \(version)); update the app to import it."
     case .tooLarge: "The archive is larger than an import takes."
     case .novelAlreadyHere: "This project is already in the library."
+    case .novelDeletedHere: "This project was deleted from this library, which cannot take it back."
     case .entity(let error): error.errorDescription
     case .blob(let error): error.errorDescription
     case .zip(let error): error.errorDescription

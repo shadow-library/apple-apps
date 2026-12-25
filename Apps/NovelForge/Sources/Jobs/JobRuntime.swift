@@ -225,6 +225,22 @@ final class JobRuntime {
     power.release()
   }
 
+  /// Before the novel is deleted; a run that cannot be stopped finds its attempt gone and ends.
+  func stopWork(on novel: UUID) async {
+    do throws(JobEngineError) {
+      try await engine?.stopWork(on: novel)
+    } catch {
+      Self.logger.error("A novel's jobs could not be stopped code=\(error.code, privacy: .public)")
+    }
+  }
+
+  /// Forgets the stopped runs whose jobs went with their novel.
+  func novelDeleted() async {
+    guard let engine else { return }
+    await settle(engine)
+    await listResumable(engine)
+  }
+
   func sceneEnteredBackground() {
     host.sceneEnteredBackground()
   }

@@ -152,6 +152,8 @@ struct ChecklistCardView: View {
     } label: {
       Label(title: { Text("Actions for \(String(localized: item.key.title))", tableName: "Library") }, icon: { Image(systemName: "ellipsis.circle") })
         .labelStyle(.iconOnly)
+        .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+        .contentShape(Rectangle())
     }
     .menuStyle(.borderlessButton)
     .fixedSize()

@@ -53,6 +53,7 @@ struct NovelForgeShell: View {
           readers.prune(keeping: keeping)
         }
       }
+      .modifier(DeleteNovelAlert(library: library))
       .sheet(item: $library.presenting) { sheet in sheetContent(sheet) }
       .shadowAlert(
         Text("Something went wrong", tableName: "Navigation"), isPresented: Binding(get: { library.failure != nil }, set: { if !$0 { library.failure = nil } }),

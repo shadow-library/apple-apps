@@ -92,6 +92,7 @@ final class NovelForgeAppDelegate: NSObject {
       await ai.loadOpenRouterModelsIfChosen()
       await jobs.launch(store, services: ai, trustedClock: vault.trustedClock)
       await retrieval.launch(store, embedders: ai.embedders)
+      await vault.sweepDeletedNovels()
     }
 
     /// The job runtime starts nothing more, and a run going here ends as a crash would but releases its lease first; the upload after it tells other

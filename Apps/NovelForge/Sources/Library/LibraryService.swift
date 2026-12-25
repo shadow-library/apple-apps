@@ -38,6 +38,10 @@ nonisolated struct LibraryService: Sendable {
     }
   }
 
+  func delete(novel: UUID) async throws(DomainError) {
+    try await store.deleteNovel(novel)
+  }
+
   func notes(novel: UUID) async throws(DomainError) -> String {
     do {
       return try await store.read { transaction in try Library.notes(novel: novel, in: transaction) }

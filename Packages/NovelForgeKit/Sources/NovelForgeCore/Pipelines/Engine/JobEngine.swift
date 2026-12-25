@@ -219,6 +219,16 @@ public final class JobEngine: Sendable {
     return answer
   }
 
+  /// Before the novel is deleted: ends every run of its jobs here, as `interrupt` does, so none writes for it afterwards.
+  @concurrent
+  public func stopWork(on novel: UUID) async throws(JobEngineError) {
+    let jobs = Set(handles.withLock { $0.values.map(\.job) }).union(starting.withLock { $0.keys })
+    let own = try await engineRead { transaction in
+      try jobs.filter { job in try JobRecords.read(job, in: transaction).record.flatMap { NovelJobAddress.novel(ofScope: $0.request.key.scope) } == novel }
+    }
+    for job in own { _ = try await interrupt(job: job, releasingLease: false) }
+  }
+
   /// Resume: continues this device's interrupted attempt of the job from its checkpoint. The resumed attempt keeps its start, so beside another device's
   /// live attempt it is refused (`runningElsewhere`) unless that attempt would stand down for it (`AttemptRecord.yields(to:)`): an automatic one, beside a
   /// run started by hand or one started later. A run of the job going here is answered as it is.

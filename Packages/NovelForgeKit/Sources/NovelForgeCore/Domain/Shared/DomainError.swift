@@ -23,6 +23,7 @@ public enum PromiseRef: Hashable, Sendable {
 public enum DomainError: DomainFailure, Equatable {
   case novelNotFound(UUID)
   case novelExists(UUID)
+  case novelNotArchived(UUID)
   case wordTargetInverted
   case notesTooLong(words: Int, maximum: Int)
   case unreadableRecords(kind: String, count: Int)
@@ -91,6 +92,7 @@ public enum DomainError: DomainFailure, Equatable {
     switch self {
     case .novelNotFound: "PRJ_001"
     case .novelExists: "library.novel_exists"
+    case .novelNotArchived: "library.novel_not_archived"
     case .wordTargetInverted: "PRJ_010"
     case .notesTooLong: "PRJ_012"
     case .unreadableRecords: "library.unreadable_records"
@@ -160,6 +162,7 @@ public enum DomainError: DomainFailure, Equatable {
     switch self {
     case .novelNotFound(let novel): "Project \(novel.uuidString) not found"
     case .novelExists(let novel): "A novel with the id \(novel.uuidString) already exists"
+    case .novelNotArchived(let novel): "Project \(novel.uuidString) is not archived, so it cannot be deleted"
     case .wordTargetInverted: "wordTarget.max must be greater than wordTarget.min"
     case .notesTooLong(let words, let maximum): "The notes are \(words) words; keep them to \(maximum) words or fewer"
     case .unreadableRecords(let kind, let count): "\(count) \(kind) records are stored in a form this version cannot read, so the novel cannot be copied faithfully"

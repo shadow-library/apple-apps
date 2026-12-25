@@ -66,8 +66,10 @@ public struct WriteTransaction: ~Copyable {
     return try commit(record(.set, ref, fields))
   }
 
+  /// Another replica's purge leaves this replica's own writes, which it keeps sending, so an entity already purged can be purged again while those remain.
   public mutating func purge(_ ref: EntityRef) throws(StoreError) -> ChangeRecord {
-    _ = try schema(of: ref)
+    let own = try state(of: ref, scope: .own)
+    if own == nil || own?.isPurged == true { _ = try schema(of: ref) }
     return try commit(record(.purge, ref, [:]))
   }
 

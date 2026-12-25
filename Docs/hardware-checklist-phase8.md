@@ -41,6 +41,7 @@ iPhone run through section 4 once per version).
 | 1.4 | Enter the AI provider key on the Mac; wait a minute and open AI settings on the iPhone. | The key reaches the iPhone through iCloud Keychain; if not, enter it there and note it. | |
 | 1.5 | Give AI consent for the test novel on the Mac. | Consent syncs; the iPhone does not ask again for that novel. | |
 | 1.6 | On the Mac, open Settings, Devices and Worker. | Every device is listed by its name, this Mac first; No Mac runs jobs. | |
+| 1.7 | With a second novel on both devices, put the iPhone offline and add a Story Bible entry to it; on the Mac archive and delete that novel; put the iPhone online and open it. | The novel goes from the iPhone too, with the entry; the other novel is untouched on both. | |
 
 ## 2. Mac worker mode and login item
 

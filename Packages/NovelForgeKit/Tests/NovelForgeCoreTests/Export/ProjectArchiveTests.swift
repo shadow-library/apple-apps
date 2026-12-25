@@ -98,8 +98,8 @@ struct ProjectArchiveTests {
     let contents = try ProjectArchiveReader.read(try write(archive, in: source.directory), extractingInto: target.directory.appending(path: "work"))
     try await target.store.importProject(contents)
 
-    let before = try await source.store.exportPackage(novel: rich, at: date)
-    let after = try await target.store.exportPackage(novel: rich, at: date)
+    let before = try await source.store.exportPackage(novel: rich, includingDrafts: true, at: date)
+    let after = try await target.store.exportPackage(novel: rich, includingDrafts: true, at: date)
     #expect(try ZipReading.entries(after.bytes).map(\.data) == ZipReading.entries(before.bytes).map(\.data))
     #expect(after.missingImages == 0)
   }
@@ -124,7 +124,7 @@ struct ProjectArchiveTests {
       return
     }
     #expect(overview.chapters.value?.finals == 2)
-    #expect(try await target.store.exportManuscript(novel: novel) == "# Ember\n\nOne two three.\n\n---\n\n# Ash\n\nFour five.")
+    #expect(try await target.store.exportManuscript(novel: novel, includingDrafts: true) == "# Ember\n\nOne two three.\n\n---\n\n# Ash\n\nFour five.")
   }
 
   @Test func shouldKeepTheProjectsOwnRecordsOnly() async throws {
@@ -141,6 +141,22 @@ struct ProjectArchiveTests {
     }
     #expect(file.kinds.first { $0.kind == NovelForgeKind.novel.rawValue }?.entries.count == 1)
     #expect(file.kinds.first { $0.kind == NovelForgeKind.chatSession.rawValue }?.entries.count == 1)
+  }
+
+  @Test func shouldCountTheWrittenDraftsOfAnArchive() async throws {
+    let vault = try Vault()
+    defer { vault.remove() }
+    try await seed(novel, name: "Ember", in: vault.store)
+    let id = novel
+    _ = try await vault.store.write { transaction in
+      for (chapter, body) in [(2, "An older draft."), (3, "Three."), (4, " \n")] {
+        _ = try DraftRecord(novel: id, chapter: chapter, content: DraftContent(body: body, source: .known(.handEdited))).create(in: &transaction)
+      }
+    }
+    let archive = try await vault.store.exportProject(novel: novel, appVersion: "1.0", at: date)
+    let contents = try ProjectArchiveReader.read(try write(archive, in: vault.directory), extractingInto: vault.directory.appending(path: "work"))
+    #expect(contents.count(of: .finalChapter) == 2)
+    #expect(contents.draftChapters == 1)
   }
 
   @Test func shouldRefuseAProjectThatIsAlreadyInTheLibrary() async throws {

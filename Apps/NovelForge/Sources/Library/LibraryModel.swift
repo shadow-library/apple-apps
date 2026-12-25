@@ -17,6 +17,7 @@ final class LibraryModel {
   let projectImport: ProjectImportModel
   var selection: UUID?
   var presenting: NovelSheet?
+  var deleting: NovelRecord?
   var failure: ActionFailure?
   private(set) var generation = 0
   private let service: LibraryService
@@ -92,6 +93,17 @@ final class LibraryModel {
 
   func restore(_ novel: UUID) async {
     await setArchived(false, novel: novel)
+  }
+
+  /// Edits still waiting to be saved go first, since one written afterwards would arrive for a novel that is gone.
+  func delete(_ novel: UUID, stoppingWork stopWork: () async -> Void) async {
+    await UnsavedWork.shared.flushAll(within: .seconds(3))
+    await stopWork()
+    do {
+      try await service.delete(novel: novel)
+    } catch {
+      failure = ActionFailure(error: PresentedError(error, known: LibraryErrors.headline))
+    }
   }
 
   private func select(created id: UUID) {

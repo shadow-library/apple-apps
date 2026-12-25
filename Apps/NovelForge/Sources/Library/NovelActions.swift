@@ -21,7 +21,7 @@ struct NovelActions: View {
     Button {
       library.present(.clone(novel))
     } label: {
-      Label(title: { Text("Clone…", tableName: "Library") }, icon: { Image(systemName: "doc.on.doc") })
+      Label(title: { Text("New Novel from This Story Bible…", tableName: "Library") }, icon: { Image(systemName: "books.vertical") })
     }
     .accessibilityIdentifier(identifier(.clone))
     if placement == .contextMenu { Divider() }
@@ -32,6 +32,12 @@ struct NovelActions: View {
         Label(title: { Text("Restore", tableName: "Library") }, icon: { Image(systemName: "tray.and.arrow.up") })
       }
       .accessibilityIdentifier(identifier(.restore))
+      Button(role: .destructive) {
+        library.deleting = novel
+      } label: {
+        Label(title: { Text("Delete…", tableName: "Library") }, icon: { Image(systemName: "trash") })
+      }
+      .accessibilityIdentifier(identifier(.delete))
     } else {
       Button {
         Task { await library.archive(novel.id) }

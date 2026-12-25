@@ -104,12 +104,20 @@ struct OverviewView: View {
 
   private func archivedBanner(_ novel: NovelRecord) -> some View {
     ShadowCallout(Text("This novel is archived", tableName: "Library"), intent: .info, systemImage: "archivebox") {
-      Button {
-        Task { await library.restore(novel.id) }
-      } label: {
-        Text("Restore", tableName: "Library")
+      ShadowButtonRow(spacing: Spacing.space2) {
+        Button {
+          Task { await library.restore(novel.id) }
+        } label: {
+          Text("Restore", tableName: "Library")
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.overviewRestore)
+        Button(role: .destructive) {
+          library.deleting = novel
+        } label: {
+          Text("Delete…", tableName: "Library")
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.overviewDelete)
       }
-      .accessibilityIdentifier(LibraryAccessibilityID.overviewRestore)
     }
   }
 

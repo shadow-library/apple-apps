@@ -4,15 +4,16 @@ import SwiftUI
 
 struct NovelRow: View {
   let entry: LibraryEntry
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space05) {
       Text(verbatim: entry.novel.displayTitle)
         .shadowFont(.body)
         .shadowSidebarRowForeground(.textPrimary)
-        .lineLimit(2)
+        .lineLimit(typeSize.isAccessibilitySize ? nil : 2)
       if entry.novel.hasDistinctName {
-        Text(verbatim: entry.novel.name).shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary).lineLimit(1)
+        Text(verbatim: entry.novel.name).shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary).lineLimit(typeSize.isAccessibilitySize ? nil : 1)
       }
       progress.shadowFont(.footnote).shadowSidebarRowForeground(.textSecondary)
     }

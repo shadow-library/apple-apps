@@ -131,4 +131,24 @@ struct StoreRefusalTests {
     let next = try await store.write { transaction in try transaction.set(note, ["title": "next"]) }
     #expect(try await store.allPending.last == LoggedChange(sequence: Int64(before.pending.count) + 1, line: next.canonicalBytes()))
   }
+
+  @Test("should purge an entity another replica purged once more, to clear this replica's own writes, and then refuse")
+  func shouldPurgeAgainWhileOwnWritesRemain() async throws {
+    let (here, there) = (try StoreFixture.open(), try StoreFixture.open())
+    let ref = EntityRef(kind: Fixture.note, key: Fixture.key("k1"))
+    _ = try await here.write { transaction in try transaction.set(ref, ["title": "a"]) }
+    _ = try await there.applyRemote(try await here.pendingChanges(limit: 10).map(\.line))
+    let purge = try await there.write { transaction in try transaction.purge(ref) }
+    _ = try await here.applyRemote([purge.canonicalBytes()])
+    #expect(try await here.read { try $0.state(of: ref, scope: .own) }?.isPurged == false)
+
+    let again = try await here.write { transaction in try transaction.purge(ref) }
+    #expect(try await here.read { try $0.state(of: ref, scope: .own) }?.isPurged == true)
+    let refused = await #expect(throws: StoreError.self) { try await here.write { transaction in try transaction.purge(ref) } }
+    #expect(refused?.code == "store.entity_purged")
+
+    _ = try await there.applyRemote([again.canonicalBytes()])
+    let states = (try await here.read { try $0.state(of: ref) }, try await there.read { try $0.state(of: ref) })
+    #expect(states.0 == states.1)
+  }
 }

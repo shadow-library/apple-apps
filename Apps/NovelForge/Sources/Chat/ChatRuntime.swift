@@ -39,6 +39,10 @@ final class ChatRuntimes {
   /// The store the current runtime serves.
   var store: VaultStore? { current?.runtime.store }
 
+  func stopWork(on novel: UUID) async {
+    await current?.runtime.stopWork(on: novel)
+  }
+
   /// Interrupts the turns running on the current vault and returns once they ended, before its library closes.
   func stopRunning() async {
     await current?.runtime.engine.stopRunning()
@@ -87,6 +91,16 @@ final class ChatRuntime {
 
   func shutDown() {
     settler?.shutDown()
+  }
+
+  /// Before the novel is deleted; a turn that cannot be stopped finds its chat gone and writes nothing.
+  func stopWork(on novel: UUID) async {
+    do throws(StoreError) {
+      try await engine.cancel(novel: novel)
+    } catch {
+      Self.logger.error("A novel's chat turns could not be stopped code=\(error.code, privacy: .public)")
+    }
+    novels[novel] = nil
   }
 
   func ageConfirmationChanged(confirmed: Bool) {

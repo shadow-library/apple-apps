@@ -18,6 +18,13 @@ struct NovelFormSheet: View {
     @Bindable var form = form
     VStack(alignment: .leading, spacing: Spacing.space4) {
       if let error = form.issues.form { ShadowValidationMessage(error.text, identifier: LibraryAccessibilityID.novelFormFailure) }
+      if case .clone = form.mode {
+        Text(
+          "Copies the Story Bible, the volumes and the writing settings. Chapters, plans, milestones, promises, secrets, the Notebook, images and chats stay with the original.",
+          tableName: "Library"
+        )
+        .shadowFont(.body).foregroundStyle(ShadowColor.textSecondary).accessibilityIdentifier(LibraryAccessibilityID.novelFormCopied)
+      }
       titleField($form.title)
       if form.showsNotes { notesField($form.notes) }
     }
@@ -45,7 +52,7 @@ struct NovelFormSheet: View {
   private func titleField(_ text: Binding<String>) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       fieldLabel(titleLabel)
-      TextField(text: text, prompt: titlePlaceholder) { titleLabel }
+      TextField(text: text, prompt: titlePlaceholder.shadowPrompt()) { titleLabel }
         .shadowField(identifier: LibraryAccessibilityID.novelFormTitle)
         .shadowValidation(form.titleIssue.map { Text(verbatim: $0) }, identifier: LibraryAccessibilityID.novelFormTitleIssue)
         .onSubmit { Task { await submit() } }
@@ -120,23 +127,21 @@ struct NovelFormSheet: View {
     switch form.mode {
     case .create: LocalizedStringResource("Start a New Novel", table: "Library")
     case .edit: LocalizedStringResource("Edit Novel", table: "Library")
-    case .clone: LocalizedStringResource("Clone Novel", table: "Library")
+    case .clone: LocalizedStringResource("New from Story Bible", table: "Library")
     }
   }
 
   private var subtitle: LocalizedStringResource? {
     switch form.mode {
     case .create: LocalizedStringResource("Give it a working title. Paste any notes you already have.", table: "Library")
-    case .edit: nil
-    case .clone: LocalizedStringResource("Creates a fresh copy you can experiment with.", table: "Library")
+    case .edit, .clone: nil
     }
   }
 
   private var confirmTitle: Text {
     switch form.mode {
-    case .create: Text("Create", tableName: "Library")
+    case .create, .clone: Text("Create", tableName: "Library")
     case .edit: Text("Save", tableName: "Library")
-    case .clone: Text("Clone", tableName: "Library")
     }
   }
 

@@ -386,6 +386,15 @@ public final class ChatTurnEngine: Sendable {
     cancel(turn: turn)
   }
 
+  /// Before the novel is deleted: every turn running here in one of its chats stops as `cancel(turn:)` stops it.
+  public func cancel(novel: UUID) async throws(StoreError) {
+    let sessions = running.withLock { Set($0.values.map(\.session)) }
+    let own = try await store.read { transaction in
+      try sessions.filter { session in try ChatSessionRecord.read(id: session, in: transaction).entry?.record.novel == novel }
+    }
+    for session in own { cancel(session: session) }
+  }
+
   /// Interrupts every turn running here and returns once each run and every naming beside them has ended, so nothing writes once the library closes;
   /// the turns stay pending to resume. A turn still being prepared is waited for and stopped as its run starts.
   public func stopRunning() async {

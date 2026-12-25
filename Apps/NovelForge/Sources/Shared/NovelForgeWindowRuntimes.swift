@@ -21,6 +21,7 @@ struct NovelForgeRuntimeSet {
     async let indexing: Void = retrieval.launch(store, embedders: ai.embedders)
     async let syncing: Void = sync.launch(store, trustedClock: clock)
     _ = await (chatting, running, indexing, syncing)
+    await vault.sweepDeletedNovels()
   }
 
   func phaseChanged(_ phase: ScenePhase) async {
@@ -28,6 +29,7 @@ struct NovelForgeRuntimeSet {
     async let syncing: Void = sync.phaseChanged(phase)
     async let running: Void = jobs.phaseChanged(phase)
     _ = await (indexing, syncing, running)
+    if phase == .active { await vault.sweepDeletedNovels() }
   }
 }
 
