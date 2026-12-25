@@ -118,7 +118,7 @@ private struct RestoreContent: View {
     case .unusable: nil
     case .done(let outcome):
       if case .copied(let content) = outcome, let folder = content.roots.first, canOpen {
-        ShadowSheetConfirm(Text("Open", tableName: "Transfer"), systemImage: "arrow.right", identifier: TransferAccessibilityID.restoreOpen) { open(folder) }
+        ShadowSheetConfirm(Text("Open", tableName: "Transfer"), systemImage: "arrow.forward", identifier: TransferAccessibilityID.restoreOpen) { open(folder) }
       } else {
         nil
       }
@@ -223,6 +223,22 @@ private struct RestoreForm: View {
           intent: .warning, systemImage: "paperclip", identifier: TransferAccessibilityID.restoreListed)
       }
     }
+    NewerChangesNote(summary: summary)
+    if !summary.missing.isEmpty {
+      Section {
+        LeftOutNames(
+          Text("\(summary.missing.count) attachments were missing when it was made", tableName: "Transfer"), names: summary.missing.map(\.name),
+          identifier: TransferAccessibilityID.restoreMissing)
+      }
+    }
+  }
+}
+
+/// Says that a backup is not all that the workspace held when it was made.
+private struct NewerChangesNote: View {
+  let summary: BackupSummary
+
+  var body: some View {
     if summary.newerChanges > 0 {
       Section {
         ShadowCallout(
@@ -230,13 +246,6 @@ private struct RestoreForm: View {
           message: Text(
             "When this backup was made, the workspace held \(summary.newerChanges) changes from a newer version of Shadow Folio, which it could not read.", tableName: "Transfer"),
           intent: .warning, identifier: TransferAccessibilityID.restoreNewer)
-      }
-    }
-    if !summary.missing.isEmpty {
-      Section {
-        LeftOutNames(
-          Text("\(summary.missing.count) attachments were missing when it was made", tableName: "Transfer"), names: summary.missing.map(\.name),
-          identifier: TransferAccessibilityID.restoreMissing)
       }
     }
   }
@@ -301,6 +310,7 @@ private struct RestoredView: View {
         .accessibilityIdentifier(TransferAccessibilityID.restoreOutcome(outcome.key))
         if case .copied(let content) = outcome { CountRow(content.pages, Text("Pages", tableName: "Transfer")) }
       }
+      if let summary { NewerChangesNote(summary: summary) }
       if !missing.isEmpty {
         Section {
           LeftOutNames(
@@ -334,8 +344,7 @@ private struct RestoredView: View {
 
   private var message: Text {
     switch outcome {
-    case .exactly(let restored):
-      Text("Everything is as it was on \(restored.summary.created.formatted(.dateTime.day().month(.wide).year())).", tableName: "Transfer")
+    case .exactly(let restored): Text(verbatim: BackupWords.restored(restored))
     case .copied: Text("“\(folder)” is the last one in your workspace.", tableName: "Transfer")
     }
   }

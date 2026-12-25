@@ -16,9 +16,22 @@ public struct DatabaseContent: Equatable, Sendable {
   }
 }
 
+/// What a newer build says of a block's text and place, which a `Block` has no room for.
+struct BlockRest: Equatable, Sendable {
+  var text: StoredRest
+  var place: StoredRest
+
+  var isEmpty: Bool { text.isEmpty && place.isEmpty }
+  var stored: [JSONValue] { [.object(text.completing([:])), .object(place.completing([:]))] }
+
+  func mapping(_ transform: (JSONValue) -> JSONValue) -> BlockRest { BlockRest(text: text.mapping(transform), place: place.mapping(transform)) }
+}
+
 public struct PageContent: Equatable, Sendable {
   public var page: PageRecord
   public var blocks: BlockTree
+  /// Only of the blocks that have any.
+  var blockRests: [BlockID: BlockRest] = [:]
   public var tags: [TagID]
   /// A row's values.
   public var cells: [PropertyID: CellValue]
@@ -96,7 +109,13 @@ extension IndexReads {
     }
     while let page = queue.popLast() {
       guard bundle.pages[page.id] == nil else { continue }
-      var content = PageContent(page, blocks: try blocks(of: page.id), tags: try pageTags(of: page.id).map(\.tag))
+      let blocks = try records(BlockRecord.self, owner: page.id.text)
+      var content = PageContent(
+        page, blocks: BlockTree(records: blocks, of: page.id), tags: try pageTags(of: page.id).sorted { ($0.addedAt, $0.tag) < ($1.addedAt, $1.tag) }.map(\.tag))
+      for block in blocks {
+        let rest = BlockRest(text: block.text?.rest ?? StoredRest(), place: block.place.rest)
+        if !rest.isEmpty { content.blockRests[block.id] = rest }
+      }
       tagIDs.formUnion(content.tags)
       switch page.place.container {
       // A template that makes a database's rows keeps the values they start with as cells of its own page.
@@ -115,7 +134,8 @@ extension IndexReads {
   public func databaseContent(of database: PageID) throws(FolioError) -> DatabaseContent {
     let properties = try properties(of: database)
     var options = [OptionRecord]()
-    for property in properties where property.type.known?.hasOptions ?? false { options += try self.options(of: property.id) }
+    // A property that was a select before still has its choices, which are the words of the cells that name them.
+    for property in properties { options += try self.options(of: property.id) }
     return DatabaseContent(properties: properties, options: options, views: try views(of: database))
   }
 }

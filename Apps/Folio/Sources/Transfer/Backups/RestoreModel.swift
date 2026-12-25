@@ -91,7 +91,8 @@ final class RestoreModel {
   private let file: URL
   private let workspace: FolioWorkspace
   private let backups: AutomaticBackups
-  private let source: AttachmentSource?
+  /// Asked for when it is needed, since sync may start only after the sheet has come up.
+  private let source: @MainActor () -> AttachmentSource?
   private let standing: @MainActor () async -> SyncStanding
   @ObservationIgnored private var folder: TransferFolder?
   @ObservationIgnored private var copy: URL?
@@ -99,11 +100,14 @@ final class RestoreModel {
 
   convenience init(file: URL, services: FolioServices) {
     let sync = services.sync
-    self.init(file: file, workspace: services.workspace, backups: services.backups, source: services.attachmentSource) { await SyncStanding.now(of: sync) }
+    self.init(
+      file: file, workspace: services.workspace, backups: services.backups, source: { [weak services] in services?.attachmentSource },
+      standing: { await SyncStanding.now(of: sync) })
   }
 
   init(
-    file: URL, workspace: FolioWorkspace, backups: AutomaticBackups, source: AttachmentSource? = nil, standing: @escaping @MainActor () async -> SyncStanding = { .settled }
+    file: URL, workspace: FolioWorkspace, backups: AutomaticBackups, source: @escaping @MainActor () -> AttachmentSource? = { nil },
+    standing: @escaping @MainActor () async -> SyncStanding = { .settled }
   ) {
     self.file = file
     self.workspace = workspace
@@ -192,7 +196,7 @@ final class RestoreModel {
       try Task.checkCancellation()
       let restorer = BackupRestorer(workspace)
       let title = folderTitle
-      let source = source
+      let source = source()
       let outcome = try await TransferWork.run(
         showing: { [weak self] in self?.show($0) },
         work: { report in

@@ -38,6 +38,18 @@ extension FolioError {
     }
   }
 
+  /// A full disk found while writing the database, whose own words, in English everywhere, are all that is left of the reason by the time it gets here.
+  fileprivate static func isOutOfSpace(_ error: any Error) -> Bool {
+    switch error {
+    case let error as FolioError: error.cause.map(isOutOfSpace) ?? false
+    case BlobError.store(let inner): isOutOfSpace(inner)
+    case StoreError.aborted(let inner), StoreError.reconcilerFailed(let inner): isOutOfSpace(inner)
+    case StoreError.database(let text): text.contains("database or disk is full")
+    case is any ShadowError: false
+    default: isOutOfSpace(error as NSError)
+    }
+  }
+
   private static func isOutOfSpace(_ error: NSError) -> Bool {
     if error.domain == NSCocoaErrorDomain, error.code == CocoaError.fileWriteOutOfSpace.rawValue { return true }
     if error.domain == NSPOSIXErrorDomain, error.code == Int(ENOSPC) || error.code == Int(EDQUOT) { return true }
@@ -78,7 +90,21 @@ enum BackupWork {
       return try await body()
     } catch {
       if Task.isCancelled { throw .backupCancelled }
-      throw error is any ShadowError ? .wrapping(error) : .file(error)
+      let wrapped = error is any ShadowError ? FolioError.wrapping(error) : .file(error)
+      throw FolioError.isOutOfSpace(error) ? FolioError(.backupNoSpace, wrapped.detail, cause: error) : wrapped
+    }
+  }
+}
+
+extension VaultBlobs {
+  /// `stage` says only in words what went wrong. A write of the same size to `spare` then says whether it was the full disk.
+  func stage(contentsOf source: URL, as id: BlobID, spare: URL) async throws -> StagedBlob {
+    do {
+      return try await stage(contentsOf: source, as: id)
+    } catch BlobError.file(let reason) {
+      defer { try? FileManager.default.removeItem(at: spare) }
+      try Data(contentsOf: source, options: .alwaysMapped).write(to: spare)
+      throw BlobError.file(reason)
     }
   }
 }

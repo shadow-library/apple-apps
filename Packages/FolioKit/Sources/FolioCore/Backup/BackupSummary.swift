@@ -25,8 +25,11 @@ public struct BackupCounts: Sendable, Equatable {
     ("versions", \.versions), ("conflicts", \.conflicts),
   ]
 
+  /// The counts are only what a file says, and sums of them are shown, so they stay far from where adding them up would overflow.
+  static let maximum = 1_000_000_000
+
   init(stored: JSONValue) {
-    for (name, path) in Self.members { self[keyPath: path] = max(stored[name].flatMap(Int.init(stored:)) ?? 0, 0) }
+    for (name, path) in Self.members { self[keyPath: path] = min(max(stored[name].flatMap(Int.init(stored:)) ?? 0, 0), Self.maximum) }
   }
 
   var stored: JSONValue { .object(Dictionary(uniqueKeysWithValues: Self.members.map { ($0.name, self[keyPath: $0.path].stored) })) }

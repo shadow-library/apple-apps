@@ -1,6 +1,7 @@
 import FolioCore
 import Foundation
 import ShadowAppShell
+import ShadowSync
 import ShadowSyncRuntime
 import Testing
 
@@ -12,6 +13,7 @@ struct RestoreModelTests {
   @MainActor
   private final class Sync {
     var standing = SyncStanding.looking
+    var source: AttachmentSource?
   }
 
   @Test("should make an empty workspace exactly what the backup holds")
@@ -34,6 +36,51 @@ struct RestoreModelTests {
     #expect(found == "Plan")
     let kept = try await bench.backups(of: new).entries()
     #expect(kept.isEmpty)
+  }
+
+  @Test("should not say that everything is back when an attachment is not")
+  func shouldNameWhatDidNotComeBack() async throws {
+    func everything(_ restored: RestoredBackup) -> String {
+      let day = restored.summary.created.formatted(.dateTime.day().month(.wide).year())
+      return String(localized: "Everything is as it was on \(day).", table: "Transfer")
+    }
+    let bench = try TransferBench()
+    let old = try bench.workspace("Old")
+    _ = try await bench.page("Plan", in: old)
+    let whole = try await BackupRestorer(try bench.workspace("Whole")).restoreExactly(from: try await bench.backup(of: old))
+    #expect(BackupWords.restored(whole) == everything(whole))
+    var block = Block(.image)
+    block.attributes.file = FileReference(blob: BlobID.random(), name: "Tower.png", type: "public.png", bytes: 5)
+    _ = try await PageWrites(old).createPage(PageDraft(title: "Gone", blocks: [BlockBranch(block)]))
+    let part = try await BackupRestorer(try bench.workspace("Part")).restoreExactly(from: try await bench.backup(of: old, named: "Later.foliobackup"))
+    #expect(part.missing.map(\.name) == ["Tower.png"])
+    #expect(BackupWords.restored(part) != everything(part))
+  }
+
+  @Test("should fetch attachments from a sync that began after the sheet came up")
+  func shouldAskSyncOnlyWhenItRestores() async throws {
+    let bench = try TransferBench()
+    let old = try bench.workspace("Old")
+    let blobs = try #require(old.blobs)
+    var block = Block(.image)
+    block.attributes.file = FileReference(blob: try await blobs.put(Data("tower".utf8)), name: "Tower.png", type: "public.png", bytes: 5)
+    _ = try await PageWrites(old).createPage(PageDraft(title: "Plan", blocks: [BlockBranch(block)]))
+    let backups = bench.backups(of: old)
+    try await backups.make(.move)
+    let entry = try #require(try await backups.entries().first)
+    let sync = Sync()
+    let new = try bench.workspace("New")
+    let model = RestoreModel(file: entry.url, workspace: new, backups: bench.backups(of: new), source: { sync.source })
+    await model.check()
+    #expect(model.summary?.listed == 1)
+    sync.source = { blob in try await blobs.localURL(of: blob) }
+    model.restore()
+    try await LibraryBench.until { !model.isBusy }
+    guard case .done(.exactly(let restored)) = model.phase else {
+      Issue.record("The backup was not restored.")
+      return
+    }
+    #expect(restored.missing.isEmpty)
   }
 
   @Test("should bring a backup into a workspace in use as a copy, after a backup of what is there")

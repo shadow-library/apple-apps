@@ -38,6 +38,7 @@ private struct BackupsContent: View {
     .shadowScreen(.pushed)
     .task(id: [services.backups.revision, model.attempt]) { await model.load() }
     .onDisappear { model.leave() }
+    .interactiveDismissDisabled(model.making == .working)
     .picksBackup(isPresented: $isPicking) {
       restoring = $0
     } onFailure: {
@@ -141,7 +142,7 @@ private struct BackupsContent: View {
       Text("Automatic backups", tableName: "Transfer")
     } footer: {
       Text(
-        "This device keeps the last \(SafetyBackups.days) daily backups, one for each of the \(SafetyBackups.weeks) weeks before, and those made before a restore or a large import. They hold every page, but only list attachments without containing them, and they are lost if you lose this device. For real safety, also keep a backup you saved yourself.",
+        "This device keeps the last \(SafetyBackups.days) daily backups, one for each of the \(SafetyBackups.weeks) weeks before, and the last \(SafetyBackups.requested) made before a restore and before a large import. They hold every page, but only name the attachments, so one comes back only while your workspace still holds it. They are lost if you lose this device. For real safety, also keep a backup you saved yourself.",
         tableName: "Transfer")
     }
   }
@@ -312,6 +313,15 @@ nonisolated enum BackupWords {
     case .importing: String(localized: "Before an import", table: "Transfer")
     case .move: String(localized: "Before a change of storage", table: "Transfer")
     }
+  }
+
+  /// Leaves nothing out that the screen lists below it.
+  static func restored(_ restored: RestoredBackup) -> String {
+    let day = restored.summary.created.formatted(.dateTime.day().month(.wide).year())
+    guard restored.missing.isEmpty, restored.summary.newerChanges == 0 else {
+      return String(localized: "Everything is as it was on \(day), except for what is listed below.", table: "Transfer")
+    }
+    return String(localized: "Everything is as it was on \(day).", table: "Transfer")
   }
 
   static func unusable(_ error: FolioError) -> String {
