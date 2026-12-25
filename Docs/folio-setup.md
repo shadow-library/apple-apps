@@ -95,9 +95,9 @@ Tokens never do: they stay in this device's keychain, and storage keys and the e
 
 ## 6. What still needs a Mac, a device or an account
 
-Shadow Folio was written on Linux. Its core and the shared sync modules were built and tested there; the app was only type-checked against hand-written stand-ins for
-SwiftUI, UIKit and AppKit, which cannot show that a call exists in Apple's SDK, how a screen looks or how text input behaves. `hardware-checklist-folio.md` lists the
-checks, in the order in which a failure would cost most:
+Shadow Folio was written on Linux. Its core and the shared sync modules were built and tested there. The app and its hosted tests were compiled for both platforms and
+run there as well, but against hand-written stand-ins for SwiftUI, UIKit and AppKit. Those cannot show that a call exists in Apple's SDK, how a screen looks or how text
+input behaves. The UI-test flows were compiled and have never run. `hardware-checklist-folio.md` lists the checks, in the order in which a failure would cost most:
 
 1. The first Xcode build of both platforms, then the hosted app tests.
 2. The block editor with a real keyboard, an input method (Japanese or Chinese), VoiceOver and undo.
