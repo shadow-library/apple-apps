@@ -232,6 +232,32 @@ struct PageHistoryTests {
     #expect(window.value == 1)
   }
 
+  @Test("should leave the words of a field that are redone together with a step that is gone")
+  func shouldLeaveRedoneWordsBesideAStepThatIsGone() async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let window = Window(bench.model)
+    let field = NSObject()
+    var isTyped = true
+    func change(to new: Bool) {
+      isTyped = new
+      window.manager?.register("Typing", for: field) { change(to: !new) }
+    }
+    change(to: true)
+    (window.manager as? OpenUndoManager)?.isHeldOpen = true
+    window.tick(todo.id)
+    (window.manager as? OpenUndoManager)?.isHeldOpen = false
+    window.undoFromMenu()
+    #expect(!isTyped)
+    await bench.model.flush()
+    try await bench.elsewhere { [todo] in $0.delete([todo.id]) }
+    try await bench.until { !bench.model.editor.tree.contains(todo.id) }
+    window.redoFromMenu()
+    // What is gone is swept on the next turn.
+    try await Task.sleep(for: .milliseconds(20))
+    #expect(isTyped)
+  }
+
   @Test("should leave nothing in the menu once the words of a field are gone that lay over a step already taken back")
   func shouldTidyUpAfterAField() async throws {
     let bench = try await EditorBench([line])
