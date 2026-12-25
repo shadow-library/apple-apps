@@ -109,8 +109,19 @@ final class FolioAppDelegate: NSObject {
         await vault.protectedDataBecameAvailable()
         await workspaceOpened()
       }
+      observers.append(
+        NotificationCenter.default.addObserver(forName: UIScene.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] notification in
+          guard let scene = notification.object as? UIScene else { return }
+          Task { @MainActor in await self?.left(scene) }
+        })
       if SyncCapabilities.current.registersForRemoteNotifications { application.registerForRemoteNotifications() }
       return true
+    }
+
+    /// On an iPad a window can go while another one stays in front. The app has not left then, and what was typed there would wait until it does.
+    private func left(_ scene: UIScene) async {
+      Compositions.shared.endAll { ($0 as? UIView)?.window?.windowScene === scene }
+      await UnsavedWork.shared.flushBeforeSuspending()
     }
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
