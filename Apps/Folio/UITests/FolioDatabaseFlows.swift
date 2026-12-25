@@ -160,6 +160,88 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
   }
 
   @MainActor
+  func testShouldBringBackWhatWasDeleted() throws {
+    let status = Seeded.property("tasks", "status")
+    let card = FolioRow.card("order-plants")
+    try Flow(
+      id: "folio.database.deleted", title: "A deleted property and a deleted view come back from the settings of the database", app: FolioFlows.app, tags: ["database"],
+      launch: FolioFlows.workspace, coverageExemptions: .folio,
+      steps: [
+        // The message with Undo goes by itself after a while, so a step waits for that before it is captured and audited.
+        Step("Delete a property", expected: "It leaves the list of properties, and Recently Deleted has it.") { context in
+          try context.waitForLaunch()
+          try context.openTasks()
+          try context.tap(DatabaseAccessibilityID.barOptions)
+          try context.press(DatabaseAccessibilityID.optionsDeleted)
+          try context.waitFor(DatabaseAccessibilityID.deletedEmpty)
+          try context.tap(DatabaseAccessibilityID.panelBack)
+          try context.press(DatabaseAccessibilityID.optionsProperties)
+          try context.press(DatabaseAccessibilityID.property(status))
+          try context.press(DatabaseAccessibilityID.propertyDelete)
+          try context.waitFor(DatabaseAccessibilityID.property(Seeded.property("tasks", "due")))
+          try context.waitForAbsence(DatabaseAccessibilityID.property(status))
+          try context.tap(DatabaseAccessibilityID.panelBack)
+          try context.press(DatabaseAccessibilityID.optionsDeleted)
+          try context.waitForAbsence(DatabaseAccessibilityID.undo)
+        } assertions: { context in
+          try context.requirePresent(DatabaseAccessibilityID.deletedRestore(status), because: "a deleted property can be brought back")
+        },
+        Step("Restore it", expected: "Its values are in the table again.") { context in
+          try context.press(DatabaseAccessibilityID.deletedRestore(status))
+          try context.waitFor(DatabaseAccessibilityID.deletedEmpty)
+          try context.closePanel(DatabaseAccessibilityID.panelDone, holding: DatabaseAccessibilityID.deletedEmpty)
+          try context.waitForAbsence(DatabaseAccessibilityID.undo)
+        } assertions: { context in
+          try context.requireValue(FolioRow.cell("dig-beds", "status"), "To do", because: "a deleted property keeps its options and values")
+        },
+        Step("Delete the gallery and restore it", expected: "The view that comes back is shown.") { context in
+          try context.showView("tasks", "gallery")
+          try context.waitFor(card)
+          try context.tap(DatabaseAccessibilityID.barOptions)
+          try context.press(DatabaseAccessibilityID.optionsDeleteView)
+          try context.waitForAbsence(card)
+          try context.press(DatabaseAccessibilityID.optionsDeleted)
+          try context.press(DatabaseAccessibilityID.deletedRestore(Seeded.view("tasks", "gallery")))
+          try context.waitFor(DatabaseAccessibilityID.deletedEmpty)
+          try context.closePanel(DatabaseAccessibilityID.panelDone, holding: DatabaseAccessibilityID.deletedEmpty)
+          try context.waitForAbsence(DatabaseAccessibilityID.undo)
+        } assertions: { context in
+          try context.requirePresent(card, because: "the gallery is on screen again")
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
+  func testShouldShowWhereADatabaseIsLinkedFrom() throws {
+    let home = FolioRow.linkingPage(Seeded.page("home"))
+    try Flow(
+      id: "folio.database.backlinks", title: "A database says which pages link to it, and leads to them", app: FolioFlows.app, tags: ["database", "pages"],
+      launch: FolioFlows.workspace, coverageExemptions: .folio,
+      steps: [
+        Step("Open a database that a page mentions", expected: "A closed heading says so, and leaves the room to the rows.") { context in
+          try context.waitForLaunch()
+          try context.openTasks()
+        } assertions: { context in
+          try context.requirePresent(PageAccessibilityID.backlinks, because: "Home mentions Tasks")
+          try context.requireAbsent(home, because: "the links show once they are asked for")
+          try context.requirePresent(FolioRow.cell("order-plants"), because: "the rows are on screen below")
+        },
+        Step("Open the heading", expected: "Home stands there with the words around its link.") { context in
+          try context.press(PageAccessibilityID.backlinks)
+        } assertions: { context in
+          try context.requirePresent(home, because: "the page that links here is listed")
+        },
+        Step("Go to the page", expected: "Home opens.") { context in
+          try context.press(home)
+        } assertions: { context in
+          try context.requireValue(PageAccessibilityID.title, "Home", because: "a page in the list leads to it")
+        },
+      ]
+    ).run(in: self)
+  }
+
+  @MainActor
   func testShouldMoveACardOnTheBoard() throws {
     try Flow(
       id: "folio.database.board", title: "A card moved to another column changes its status", app: FolioFlows.app, tags: ["database"], launch: FolioFlows.workspace,
