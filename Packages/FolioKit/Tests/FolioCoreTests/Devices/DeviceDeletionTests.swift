@@ -463,6 +463,17 @@ struct DeviceDeletionTests {
     await world.end()
   }
 
+  /// What waits for the deletion of a page has nothing left to wait for once this device deletes it.
+  @Test func shouldForgetWhatWaitedForAPageThatIsDeletedHereToo() async throws {
+    let (world, page) = try await Self.shared()
+    let lines = try await world[1].workspace.read { try $0.blocks(of: page).ordered }
+    try await world[0].deletePart(of: page, lines[...0])
+    for device in [0, 1] { try await world[device].sync() }
+    #expect(try await world[1].workspace.read { reads in try reads.run { try LostRecordTable.waitingPages(in: $0) } } == [page])
+    try await world[1].pages.deleteForever([page])
+    try await Self.expect([], in: world)
+  }
+
   /// Deleting a long page takes several writes, and others can hear of the first of them alone.
   @Test(arguments: [true, false]) func shouldKeepAPageWhoseDeletionArrivesInParts(_ isEdited: Bool) async throws {
     let world = try DeviceWorld()
