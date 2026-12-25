@@ -47,14 +47,7 @@ struct PageRecovery {
   /// For what still names records by the ids they had, those of the ones that were made anew.
   static func ids(in snapshot: PageSnapshot, _ reads: IndexReads) throws(FolioError) -> BundleIDs {
     let cells = (snapshot.cells ?? [:])
-    var refs = snapshot.blocks.placed.keys.map(\.ref) + cells.keys.map(\.ref)
-    for value in cells.values {
-      switch value {
-      case .option(let id): refs.append(id.ref)
-      case .options(let ids): refs += ids.map(\.ref)
-      default: break
-      }
-    }
+    var refs = snapshot.blocks.placed.keys.map(\.ref) + cells.keys.map(\.ref) + cells.values.flatMap(\.choices)
     if let database = snapshot.database { refs += database.properties.map(\.ref) + database.options.map(\.ref) + database.views.map(\.ref) }
     return try reads.run { database in
       let transaction = ReadTransaction(database: database, registry: FolioSchema.registry)
@@ -160,8 +153,9 @@ struct PageRecovery {
   private static func placed(_ page: PageRecord, from holder: EntityRef?, _ ids: BundleIDs, in transaction: borrowing WriteTransaction) throws(FolioError) -> PageRecord {
     var page = page
     let isThere: Bool
-    if let holder, let old = UUID(uuidString: holder.key.rawValue), ids[old] != nil {
-      isThere = true
+    if let holder, let old = UUID(uuidString: holder.key.rawValue), let new = ids[old] {
+      // The owner can have deleted the new one for good already.
+      isThere = try !isPurged(EntityRef(kind: holder.kind, key: EntityKey(uuid: new)), in: transaction)
     } else {
       switch page.place.container {
       case .workspace: isThere = true
