@@ -55,6 +55,20 @@ struct BacklinksTests {
     #expect(try await Self.load(desk, target).pageCount == 0)
   }
 
+  @Test func shouldFindLinksToADatabaseAndToAnEmptyFolder() async throws {
+    let desk = try TestDesk()
+    let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Tasks")).page
+    let folder = try await desk.pages.createFolder(titled: "Archive")
+    let shown = BlockBranch(PageLinks.block(showing: database, variant: .known(.database), id: .new()))
+    let source = try await desk.addPage("Source", [shown, Self.mention(database, "see ", "Tasks"), Self.mention(folder, "in ", "Archive")])
+    let row = try await desk.pages.createRow(in: database, titled: "Row")
+    try await desk.edit(row) { $0.insert([Self.mention(database)], at: BlockPosition(index: 0)) }
+    let links = try await Self.load(desk, database)
+    #expect(links.pageCount == 2 && Set(links.groups.map(\.id)) == [source, row], "a row is a page of its own")
+    #expect(links.groups.first { $0.id == source }.map { Set($0.links.flatMap(\.kinds)) } == [.embed, .mention])
+    #expect(try await Self.load(desk, folder).groups.map(\.links).map { $0.compactMap(\.snippet?.text) } == [["in Archive there"]])
+  }
+
   @Test func shouldFindTheTitleWhereNoLinkIs() async throws {
     let desk = try TestDesk()
     let target = try await desk.addPage("Red Panda", [BlockBranch(Block(.paragraph, "A red panda is red"))])
