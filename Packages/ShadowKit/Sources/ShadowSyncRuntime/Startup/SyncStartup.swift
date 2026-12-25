@@ -236,6 +236,7 @@ public actor SyncStartup {
   }
 
   /// Turns sync off: forgets the location and keeps the automatic provider from attaching again. The vault's files and keys stay where they are.
+  /// A move begun from that location goes with it, since its journal would hold back sync wherever the database is attached next.
   public func detach() async throws(SyncStartupError) {
     guard environment.route == nil else { throw .notAttached }
     await acquire()
@@ -244,6 +245,11 @@ public actor SyncStartup {
       try environment.locationStore.turnOff()
     } catch {
       throw await locationFailure(error)
+    }
+    do throws(SyncMoveError) {
+      try SyncMoveJournalStore(beside: environment.locationStore).clear()
+    } catch {
+      Self.logger.warning("An unfinished move was not forgotten code=\(error.code, privacy: .public)")
     }
     cachedRing = nil
     cachedKeyServices = SyncKeyServices()

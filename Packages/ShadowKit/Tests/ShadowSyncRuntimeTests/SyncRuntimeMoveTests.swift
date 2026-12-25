@@ -102,6 +102,24 @@ struct SyncRuntimeMoveTests {
 }
 
 extension SyncRuntimeMoveTests {
+  /// As when the workspace is deleted, or its storage disconnected, while a move of it is unfinished.
+  @Test
+  func shouldForgetAnUnfinishedMoveWithTheLocationWhenSyncIsTurnedOff() async throws {
+    let pair = try await Pair.synced()
+    pair.new.failPuts(with: .unavailable("offline"))
+    await #expect(throws: SyncMoveError.self) { _ = try await pair.phone.runtime.moveVault(to: Pair.newSettings) }
+    try await pair.phone.runtime.detach()
+    #expect(try SyncMoveJournalStore(beside: try pair.phone.directory.locationStore()).load() == nil)
+    guard case .found(let vault) = try await pair.phone.runtime.discover(RuntimeFixture.iCloud) else { throw RuntimeFixtureFailure("the vault is gone") }
+    _ = try await pair.phone.runtime.attach(RuntimeFixture.iCloud, choice: .join(vault))
+    try await pair.phone.write("phone-again")
+    await pair.phone.advance(by: .seconds(60))
+    #expect(pair.phone.runtime.status == .upToDate)
+    await pair.tablet.advance(by: .seconds(60))
+    #expect(try await pair.tablet.titles()["phone-again"] == "phone-again")
+    await pair.shutdown()
+  }
+
   @Test
   func shouldDiscardAnUnreadableMoveJournalWhenAskedToAbandonIt() async throws {
     let pair = try await Pair.synced()
