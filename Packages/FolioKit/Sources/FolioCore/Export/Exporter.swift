@@ -130,6 +130,7 @@ extension ExportContent {
       if hasProperties {
         files.want(icon: page.record.icon)
         if case .image(let file, _) = page.record.cover { files.want(file) }
+        if medium == .markdown { for view in tables[id]?.database.views ?? [] { files.want(icon: view.options.icon) } }
       }
       shown(on: id).branches.visit { block in
         switch block.type.known {

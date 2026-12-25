@@ -140,8 +140,8 @@ extension ContentBundle {
 
 extension PageRecord {
   fileprivate var asPage: PageRecord {
-    var page = PageRecord(id: id, createdAt: createdAt, title: title, icon: icon, cover: cover, place: place, summary: summary, editedAt: editedAt, layout: layout)
-    page.isLocked = isLocked
+    var page = self
+    page.variant = .known(.page)
     return page
   }
 }

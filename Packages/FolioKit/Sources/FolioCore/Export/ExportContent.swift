@@ -103,6 +103,7 @@ struct ExportContent: Sendable {
       distantTables[database] = try ExportTable(database, .some(rows, includingTrashed: true), context, reads)
     }
     let properties = Set(tables.values.flatMap { $0.database.properties.map(\.id) })
+    for id in tables.keys { try tables[id]?.keepLinks(without: properties, reads) }
     guard !properties.isEmpty else { return }
     let others = try reads.fetch(CellRecord.self, "WHERE owner IN (SELECT value FROM json_each(?))", [KeyList.text(order.filter { table(of: $0) == nil })])
     for cell in others + tables.values.flatMap(\.others) + distantTables.values.flatMap(\.others) where properties.contains(cell.property) {
@@ -249,13 +250,13 @@ struct ExportSelection {
 
 /// All rows of a database, or some, with every value they have.
 struct ExportTable: Sendable {
-  let database: DatabaseContent
+  private(set) var database: DatabaseContent
   /// The properties in the owner's order, then the tags and the times every row has.
   let fields: [DatabaseField]
   let rows: [PageID]
   let lookup: DatabaseLookup
   /// The values as they are stored, those that are worked out left out.
-  let cells: [PageID: [PropertyID: CellValue]]
+  private(set) var cells: [PageID: [PropertyID: CellValue]]
   /// What its rows have of other databases, and of properties that were deleted.
   let others: [CellRecord]
   private let positions: [PageID: Int]
@@ -283,6 +284,16 @@ struct ExportTable: Sendable {
     let known = Set(database.properties.map(\.id))
     cells = found.reduce(into: [:]) { cells, cell in if let value = cell.value, known.contains(cell.property) { cells[cell.row, default: [:]][cell.property] = value } }
     others = found.filter { !known.contains($0.property) }
+  }
+
+  /// The far side of a two-way relation holds its links itself where the export does not have the other one.
+  fileprivate mutating func keepLinks(without exported: Set<PropertyID>, _ reads: IndexReads) throws(FolioError) {
+    for (index, property) in database.properties.enumerated() {
+      guard let near = try reads.nearSide(of: property), !exported.contains(near.id) else { continue }
+      let links = try reads.links(from: near)
+      database.properties[index].config.mirrors = nil
+      for row in rows { cells[row, default: [:]][property.id] = links[row].map { .relation($0) } }
+    }
   }
 
   var properties: ArraySlice<DatabaseField> { fields.dropLast(3) }

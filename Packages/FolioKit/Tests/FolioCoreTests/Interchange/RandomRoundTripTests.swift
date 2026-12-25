@@ -65,6 +65,21 @@ struct RandomRoundTripTests {
     expectNone(Self.compared(wanted).differences(to: Self.compared(text)))
   }
 
+  /// A synced block comes back as a copy, and a database without the templates of its rows.
+  @Test(arguments: 200..<208) func shouldBringBackWhatBelongsToThePages(seed: UInt64) async throws {
+    let desk = try await Self.grown(seed)
+    var generator = SeededGenerator(seed: seed)
+    try await CarriedContentTests.addBelongings(to: desk, using: &generator)
+    let trip = try await Trip(desk)
+    let (content, text) = try await trip.bring()
+    #expect(Self.unexpected(content) == [])
+    let templates = try await desk.workspace.read { reads in try reads.templates() + DeletedTemplates.load(in: reads).templates.map(\.template) }
+    for template in templates where template.variant == .block { try await desk.templates.deleteForever(template.id) }
+    var wanted = try await WorkspaceText(desk, trip.export.sidecar().roots)
+    wanted.edit { $1.replacing(#/"layout":\{"default_template":"[^"]*"\},/#, with: "") }
+    expectNone(Self.compared(wanted).differences(to: Self.compared(text)))
+  }
+
   /// The file of every page gets a line at its end, so that all that comes back is put together from the file and the record.
   @Test(arguments: 100..<112) func shouldKeepEverythingBesideNewWords(seed: UInt64) async throws {
     var trip = try await Trip(try await Self.grown(seed))

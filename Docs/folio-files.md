@@ -19,6 +19,10 @@ backups by itself once a day and before a restore, a large import or a move; **t
 workspace as long as it is there. Seven days, four weeks and three of each other kind are kept. They lie beside the workspace on the same device, so they help against
 a mistake and not against a lost device.
 
+A pages file holds the pages with what is inside them, the templates of their databases' rows and the tags their views name. Where a page shows a reusable block, the
+file has a copy of what it says, as any copy has of a reusable block that was deleted. A two-way relation whose other database stays behind goes along as a relation
+of its own, with the links it showed.
+
 ## Import
 
 Files or a folder are chosen, dropped on the window or opened from another app. They are read first and shown as a list of pages, counts and warnings; nothing is

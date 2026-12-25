@@ -8,6 +8,7 @@ import ShadowSync
 public struct CopiedContent: Sendable, Equatable {
   /// The new outermost pages, in order: the one new folder for a backup, the pages themselves for a file of pages.
   public let roots: [PageID]
+  /// The new templates without those of the rows of new databases, which go where their databases go.
   public let templates: [TemplateID]
   /// How many pages, folders, databases and rows were made, templates' own pages not counted.
   public let pages: Int
@@ -202,6 +203,7 @@ struct ContentCopier {
         if !isLast { for head in heads { bundle.pages[head]?.page.trashedAt = moment.millis } }
         let copy = bundle
         try await target.write { moment, transaction in
+          try copy.checkParents(in: IndexReads(transaction))
           try BundleWriter.write(copy, at: moment, in: &transaction)
           if index == 0 { try UnfinishedCopies.note(notes, in: transaction.database) }
           guard isLast else { return }
@@ -221,7 +223,7 @@ struct ContentCopier {
     leftOut.conflicts = archive.manifest.counts.conflicts
     leftOut.trashed = plan.trashed
     return CopiedContent(
-      roots: heads, templates: templates.map { plan.ids($0.id) }, pages: plan.pages, missing: missing.sorted { $0.id < $1.id }, leftOut: leftOut,
+      roots: heads, templates: templates.filter { $0.database == nil }.map { plan.ids($0.id) }, pages: plan.pages, missing: missing.sorted { $0.id < $1.id }, leftOut: leftOut,
       tags: tags.added.keys.filter(usedTags.contains).sorted())
   }
 
@@ -305,8 +307,7 @@ private struct TagMatch: Sendable {
     return tags.compactMap { ids[$0] }.filter { seen.insert($0).inserted }
   }
 
-  /// Follows tags in what a newer build wrote.
-  func callAsFunction(_ json: JSONValue) -> JSONValue { json.mappingStrings { text in TagID(text).flatMap { ids[$0]?.text } ?? text } }
+  subscript(tag: TagID) -> TagID? { ids[tag] }
 
   private static func folded(_ name: String) -> String { TagName.folded(name.trimmingCharacters(in: .whitespacesAndNewlines)) }
 }
@@ -321,7 +322,7 @@ extension ContentBundle {
       if let place = places[content.page.id] { content.page.place = place }
       content.page.favorite = nil
       content.tags = tags(content.tags)
-      if let views = content.database?.views { content.database?.views = views.map { $0.mappingTags(tags) } }
+      if let views = content.database?.views { content.database?.views = views.map { $0.mappingTags { tags[$0] } } }
       return content
     }
     return bundle
@@ -330,38 +331,7 @@ extension ContentBundle {
   fileprivate var namedTags: Set<TagID> {
     pages.values.reduce(into: []) { named, content in
       named.formUnion(content.tags)
-      for view in content.database?.views ?? [] { named.formUnion(view.filter?.tags ?? []) }
-    }
-  }
-}
-
-extension ViewRecord {
-  fileprivate func mappingTags(_ tags: TagMatch) -> ViewRecord {
-    guard let filter else { return self }
-    var view = self
-    view.filter = filter.mappingTags(tags)
-    return view
-  }
-}
-
-extension FilterNode {
-  fileprivate func mappingTags(_ match: TagMatch) -> FilterNode {
-    switch self {
-    case .all(let nodes): return .all(nodes.map { $0.mappingTags(match) })
-    case .any(let nodes): return .any(nodes.map { $0.mappingTags(match) })
-    case .unknown(let json): return .unknown(match(json))
-    case .condition(var condition):
-      guard case .tags(let tags) = condition.operand else { return self }
-      condition.operand = .tags(match(tags))
-      return .condition(condition)
-    }
-  }
-
-  fileprivate var tags: [TagID] {
-    switch self {
-    case .all(let nodes), .any(let nodes): nodes.flatMap(\.tags)
-    case .condition(let condition): if case .tags(let tags) = condition.operand { tags } else { [] }
-    case .unknown(let json): json.strings.compactMap { TagID($0) }
+      for view in content.database?.views ?? [] { named.formUnion(view.namedTags) }
     }
   }
 }
