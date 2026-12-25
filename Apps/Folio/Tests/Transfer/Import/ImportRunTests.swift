@@ -125,6 +125,26 @@ struct ImportRunTests {
     #expect(try await bench.templates() == 1)
   }
 
+  @Test("should leave the templates of a database's rows with the database when an import is undone")
+  func shouldKeepRowTemplatesWithTheirDatabase() async throws {
+    let bench = try ImportBench()
+    let other = try ImportBench()
+    let writes = PageWrites(other.workspace)
+    let database = try await writes.createDatabase(DatabaseDraft(title: "Tasks", viewName: "Table"), in: .workspace).page
+    _ = try await TemplateWrites(other.workspace).create(from: try await writes.createRow(in: database, titled: "Bug"), named: "Bug")
+    let url = bench.folder.appending(path: "Tasks.foliopages", directoryHint: .notDirectory)
+    _ = try await BundleArchive(other.workspace, appVersion: "1.0").save([database], to: url)
+
+    let result = try await bench.run(try await bench.draft(url)).start { _ in }
+    #expect(try await bench.templates() == 1)
+    #expect(result.templates.isEmpty)
+    let taken = try await ImportUndo(workspace: bench.workspace, result: result).undo()
+    try await PageWrites(bench.workspace).restore(taken.pages)
+    #expect(try await bench.templates() == 1)
+    #expect(await ImportRun.takeBack(result, from: bench.workspace))
+    #expect(try await bench.templates() == 0)
+  }
+
   @Test("should undo what is still there, and bring back only what that took away")
   func shouldUndoAfterTheOwnerWentOn() async throws {
     let bench = try ImportBench()
