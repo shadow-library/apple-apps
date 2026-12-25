@@ -2,7 +2,8 @@ import ShadowDesignSystem
 import SwiftUI
 
 extension View {
-  /// Says how a deletion ended, in the window it was asked for in: on the Mac that is the settings. The screen that asked is gone by then.
+  /// Says how a deletion ended: on the Mac in the settings, where it was asked for, and on an iPad in every window, since each of them begins again and none is left of the
+  /// screen that asked. OK in one of them is enough.
   func deletionNotice(_ deletion: WorkspaceDeletion) -> some View { modifier(DeletionNotice(deletion: deletion)) }
 }
 

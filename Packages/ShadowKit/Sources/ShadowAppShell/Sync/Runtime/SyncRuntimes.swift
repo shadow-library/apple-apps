@@ -11,8 +11,8 @@ import SwiftUI
 /// worst of them winning. Launch starts the primary; its routes start once it attaches a location and follow the app's `SyncedVault.routes` for that
 /// location's class policy. The scene phase and, on the Mac, the app or a window becoming active bring them to the front, as worker mode keeps them on a
 /// Mac with no window; the background sends what is left inside a background task; every committed local write is handed to its store's runtime; a silent
-/// push asks them to look for changes. A vault opened in place of another shuts the other's runtimes down first; launches, reroutes and shutdowns apply
-/// one at a time, in order.
+/// push asks them to look for changes, and so does each background refresh of an app that asked for those. A vault opened in place of another shuts the
+/// other's runtimes down first; launches, reroutes and shutdowns apply one at a time, in order.
 @MainActor
 @Observable
 public final class SyncRuntimes {
@@ -57,6 +57,9 @@ public final class SyncRuntimes {
   @ObservationIgnored private var sceneInFront = false
   @ObservationIgnored private var keptInFront = false
   @ObservationIgnored private var lastForeground: ContinuousClock.Instant?
+  @ObservationIgnored private var refresh: SyncBackgroundRefresh?
+  /// While a background refresh looks at the storage, the runtimes are in front although the app is not.
+  @ObservationIgnored private var isRefreshing = false
 
   /// A nil factory syncs nothing, as while XCTest hosts the app.
   init(
@@ -202,6 +205,29 @@ public final class SyncRuntimes {
     return true
   }
 
+  /// Whether iOS is asked to start the app now and then to sync, as the sync settings then say.
+  var refreshesInBackground: Bool { refresh != nil }
+
+  #if os(iOS)
+    /// From now on the vault also syncs now and then while the app is in the background, when iOS grants it a moment, with whatever storage it has. Call it before the
+    /// app has finished launching. `open` opens the vault and launches its sync, as for a silent push; `settle` does what the app has to do with what arrived, before
+    /// what is unsent goes up. Nothing happens in a build without `AppCapability.backgroundRefresh`, or where sync never runs.
+    public func refreshInBackground(opening open: @escaping @MainActor () async -> Void, settling settle: @escaping @MainActor () async -> Void = {}) {
+      guard let identifier = BackgroundRefreshIdentifier.permitted(in: Bundle.main.infoDictionary) else { return }
+      refreshInBackground(identifier, through: SystemBackgroundRefreshScheduler.shared, opening: open, settling: settle)
+    }
+  #endif
+
+  func refreshInBackground(
+    _ identifier: String, through scheduler: any BackgroundRefreshScheduler, deadline: Duration = SyncBackgroundRefresh.deadline,
+    opening open: @escaping @MainActor () async -> Void, settling settle: @escaping @MainActor () async -> Void
+  ) {
+    guard !isInert else { return }
+    refresh = SyncBackgroundRefresh(
+      identifier, scheduler: scheduler, deadline: deadline, pass: { [weak self] in await self?.look(opening: open, settling: settle) },
+      cutShort: { [weak self] in await self?.endLook() })
+  }
+
   /// Before the Mac app quits: what is unsent goes up, for at most `timeout`.
   public func uploadBeforeQuitting(within timeout: Duration) async {
     let runtimes = runtimes
@@ -217,11 +243,45 @@ public final class SyncRuntimes {
     inFront = false
     let runtimes = runtimes
     guard !runtimes.isEmpty else { return }
-    await background("sync-final-upload") { await Self.each(runtimes) { await $0.background() } }
+    await background("sync-final-upload") {
+      // Beside the upload, not before it: the app may be back in front by then.
+      async let asked: Void = self.askForRefresh()
+      await Self.each(runtimes) { await $0.background() }
+      await asked
+    }
+  }
+
+  /// Before the launch run has ended nothing is known of a storage, and what was asked for earlier stands.
+  private func askForRefresh() async {
+    guard let refresh, hasStarted, let runtime else { return }
+    if runtime.status == .off { refresh.withdraw() } else { await refresh.ask() }
+  }
+
+  /// One look from the background. The runtimes take it for a foreground, which skips a wait this device chose, asks iCloud and looks for keys, and are put back at
+  /// its end. An app that comes to the front meanwhile takes over, and one whose task is cancelled leaves the rest to whoever cancelled it.
+  private func look(opening open: () async -> Void, settling settle: () async -> Void) async {
+    guard !inFront else { return }
+    isRefreshing = true
+    let known = runtime
+    await open()
+    guard isRefreshing, !Task.isCancelled else { return }
+    // A runtime that was launched just now has looked already.
+    if let known, known === runtime { await Self.each(runtimes) { await $0.foreground() } }
+    guard isRefreshing, !Task.isCancelled else { return }
+    await settle()
+    guard !Task.isCancelled else { return }
+    await endLook()
+  }
+
+  private func endLook() async {
+    guard isRefreshing else { return }
+    isRefreshing = false
+    await Self.each(runtimes) { await $0.background() }
   }
 
   private func foreground(at now: ContinuousClock.Instant) async {
     inFront = true
+    isRefreshing = false
     lastForeground = now
     await Self.each(runtimes) { await $0.foreground() }
   }
@@ -262,9 +322,12 @@ public final class SyncRuntimes {
     canMoveVault = vault.declaredRoutes.isEmpty
     self.trustedClock = trustedClock
     watchers = [follow(made, of: vault.primary), forwardWrites(of: vault.primary, to: made)]
-    if inFront { await made.foreground() }
+    if inFront || isRefreshing { await made.foreground() }
     await made.start()
-    if runtime === made { hasStarted = true }
+    if runtime === made {
+      hasStarted = true
+      if !inFront { await askForRefresh() }
+    }
     await applyRoutes()
   }
 
@@ -300,7 +363,7 @@ public final class SyncRuntimes {
       guard let synced = wanted[route], let made = factory?(synced, trustedClock) else { continue }
       let running = RoutedRuntime(synced: synced, location: location, runtime: made)
       routed[route] = running
-      running.watchers = [follow(made, route: route, of: synced.store), forwardWrites(of: synced.store, to: made), Self.launch(made, inFront: inFront)]
+      running.watchers = [follow(made, route: route, of: synced.store), forwardWrites(of: synced.store, to: made), Self.launch(made, inFront: inFront || isRefreshing)]
       Self.logger.info("Started syncing a routed store route=\(route.name, privacy: .public)")
     }
   }

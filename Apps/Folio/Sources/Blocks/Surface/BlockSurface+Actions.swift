@@ -26,8 +26,6 @@ extension BlockSurface {
     if let address = block.attributes.url { openAddress(address) } else { sheet = .address(block.id) }
   }
 
-  func openInNewWindow(_ page: PageID) { openWindow?(id: FolioApp.pageWindow, value: FolioPlace.page(page)) }
-
   /// Return or a double click on a block without text.
   func open(_ id: BlockID, in model: PageEditorModel, view: UUID) {
     guard let block = model.editor.tree[id] else { return }

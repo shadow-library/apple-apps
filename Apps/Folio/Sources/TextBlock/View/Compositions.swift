@@ -3,11 +3,19 @@
 final class Compositions {
   static let shared = Compositions()
 
-  private var open: [ObjectIdentifier: () -> Void] = [:]
+  private struct Open {
+    weak var controller: BlockTextController?
+  }
 
-  func begin(_ controller: BlockTextController) { open[ObjectIdentifier(controller)] = { [weak controller] in controller?.endComposing() } }
+  private var open: [ObjectIdentifier: Open] = [:]
+
+  func begin(_ controller: BlockTextController) { open[ObjectIdentifier(controller)] = Open(controller: controller) }
   func end(_ controller: BlockTextController) { open[ObjectIdentifier(controller)] = nil }
 
-  /// Takes the words as they are. It is asked before the app stops, so that they are unsaved work like all others.
-  func endAll() { for end in Array(open.values) { end() } }
+  /// Takes the words as they are. It is asked before the app stops, so that they are unsaved work like all others, and for the texts of one window before that goes.
+  func endAll(where isMeant: (any BlockTextSurface) -> Bool = { _ in true }) {
+    for controller in open.values.compactMap(\.controller) {
+      if let surface = controller.surface, isMeant(surface) { controller.endComposing() }
+    }
+  }
 }

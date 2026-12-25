@@ -33,7 +33,8 @@ final class BlockSurface {
   @ObservationIgnored var window: FolioWindowModel?
   @ObservationIgnored private(set) var services: FolioServices?
   @ObservationIgnored private(set) var openURL: OpenURLAction?
-  @ObservationIgnored private(set) var openWindow: OpenWindowAction?
+  /// Opens a place in a window of its own. Nil where there is only ever one window, as on an iPhone.
+  @ObservationIgnored var openWindow: ((FolioPlace) -> Void)?
 
   enum FileChoice: Identifiable, Hashable {
     case images, files
@@ -50,11 +51,11 @@ final class BlockSurface {
     let url: URL
   }
 
-  func connect(services: FolioServices, window: FolioWindowModel, openURL: OpenURLAction, openWindow: OpenWindowAction) {
+  func connect(services: FolioServices, window: FolioWindowModel, openURL: OpenURLAction, openWindow: OpenWindowAction, opensWindows: Bool) {
     self.services = services
     self.window = window
     self.openURL = openURL
-    self.openWindow = openWindow
+    self.openWindow = opensWindows ? { place in openWindow(id: FolioApp.pageWindow, value: place) } : nil
   }
 
   func show(drop new: DropIndicator?) { if new != drop { drop = new } }

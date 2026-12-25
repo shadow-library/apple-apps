@@ -33,6 +33,7 @@ struct WorkspaceDeletionTests {
     try await deletion.delete()
 
     #expect(deletion.notice == .deleted && !deletion.isRunning && world.reopenings == 1)
+    #expect(deletion.deletions == 1, "a window that was opened on one of its pages has to leave it")
     let reopened = try #require(world.vault.opened)
     #expect(reopened.store !== workspace.store && world.holder.services?.workspace.store === reopened.store)
     #expect(try await reopened.read { try $0.page(page) } == nil)
@@ -100,7 +101,7 @@ struct WorkspaceDeletionTests {
     let deletion = world.deletion { _ in throw CocoaError(.fileWriteNoPermission) }
     try await deletion.delete()
 
-    #expect(deletion.notice == .kept(wasSyncing: false))
+    #expect(deletion.notice == .kept(wasSyncing: false) && deletion.deletions == 0)
     let reopened = try #require(world.vault.opened)
     #expect(try await WorkspaceWorld.pages(reopened) == ["Diary"])
     #expect(world.defaults.string(forKey: OnboardingAnswer.key) == "synced")

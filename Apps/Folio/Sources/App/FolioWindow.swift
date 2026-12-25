@@ -34,6 +34,8 @@ struct FolioWindow: View {
       restore()
       arrive()
     }
+    // It changes only when the workspace it was in has gone, which a window in the background may hear of after it has the new one.
+    .onChange(of: place) { restore() }
     .onChange(of: services.arrival) { arrive() }
     .onChange(of: navigator.place) { _, place in if self.place == nil { stored = place.text } }
     .onChange(of: scenePhase, initial: true) { _, phase in
@@ -43,8 +45,6 @@ struct FolioWindow: View {
       services.backups.runIfDue()
     }
     .onChange(of: services.day.today) { services.backups.runIfDue() }
-    // Another window may have closed without taking its own.
-    .onChange(of: scenePhase) { _, phase in if phase == .active { takeFiles() } }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }

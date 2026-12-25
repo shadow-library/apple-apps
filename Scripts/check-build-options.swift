@@ -106,13 +106,22 @@ struct App {
   let pushes: Bool
   let accentColor: Bool
   var separatesDevelopment = true
+  var multipleWindows = false
+  var backgroundModes: [String]?
+  /// Each after the running bundle id.
+  var backgroundTasks: [String]?
 }
 
 let apps = [
-  App(name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true),
-  App(name: "Accrue", displayName: "Shadow Accrue", category: "public.app-category.finance", pushes: true, accentColor: true),
-  App(name: "Reader", displayName: "Shadow Reader", category: "public.app-category.books", pushes: true, accentColor: true),
-  App(name: "Folio", displayName: "Shadow Folio", category: "public.app-category.productivity", pushes: true, accentColor: true),
+  App(
+    name: "NovelForge", displayName: "Novel Forge", category: "public.app-category.productivity", pushes: true, accentColor: true, backgroundModes: ["remote-notification"],
+    backgroundTasks: [".job.*"]),
+  App(
+    name: "Accrue", displayName: "Shadow Accrue", category: "public.app-category.finance", pushes: true, accentColor: true, backgroundModes: ["remote-notification"]),
+  App(name: "Reader", displayName: "Shadow Reader", category: "public.app-category.books", pushes: true, accentColor: true, backgroundModes: ["remote-notification"]),
+  App(
+    name: "Folio", displayName: "Shadow Folio", category: "public.app-category.productivity", pushes: true, accentColor: true, multipleWindows: true,
+    backgroundModes: ["remote-notification", "fetch"], backgroundTasks: [".refresh"]),
   App(name: "Catalog", displayName: "Catalog", category: nil, pushes: false, accentColor: true, separatesDevelopment: false),
 ]
 
@@ -155,6 +164,12 @@ for app in apps {
     checker.expectEqual(info["CFBundleDisplayName"].value, "$(SHADOW_DISPLAY_NAME)", "\(context) CFBundleDisplayName")
     checker.expectEqual(info["CFBundleName"].value, "$(SHADOW_DISPLAY_NAME)", "\(context) CFBundleName")
     checker.expectEqual(info["LSApplicationCategoryType"].value, app.category, "\(context) LSApplicationCategoryType")
+    checker.expectEqual(info["UIBackgroundModes"].value, app.backgroundModes.map { $0 as NSArray }, "\(context) UIBackgroundModes")
+    checker.expectEqual(
+      info["BGTaskSchedulerPermittedIdentifiers"].value, app.backgroundTasks.map { $0.map { "$(PRODUCT_BUNDLE_IDENTIFIER)" + $0 } as NSArray },
+      "\(context) BGTaskSchedulerPermittedIdentifiers")
+    let supportsScenes = (info["UIApplicationSceneManifest"].value as? [String: Any])?["UIApplicationSupportsMultipleScenes"]
+    checker.expectEqual(supportsScenes, app.multipleWindows ? true : nil, "\(context) UIApplicationSupportsMultipleScenes")
     checker.expectEqual(info["ITSAppUsesNonExemptEncryption"].value, signed ? false : nil, "\(context) ITSAppUsesNonExemptEncryption")
     checker.expectEqual(base["MARKETING_VERSION"].value, signed ? "1.2.3" : "1.0.0", "\(context) MARKETING_VERSION")
     checker.expectEqual(base["CURRENT_PROJECT_VERSION"].value, signed ? "42" : "1", "\(context) CURRENT_PROJECT_VERSION")

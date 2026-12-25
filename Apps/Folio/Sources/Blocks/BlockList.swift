@@ -19,6 +19,7 @@ struct BlockList: View {
   @Environment(\.horizontalSizeClass) private var sizeClass
   @Environment(\.openURL) private var openURL
   @Environment(\.openWindow) private var openWindow
+  @Environment(\.supportsMultipleWindows) private var supportsMultipleWindows
   @State private var own = BlockSurface()
 
   var body: some View {
@@ -28,7 +29,10 @@ struct BlockList: View {
     let context = BlockContext(model: model, surface: shared ?? own, view: view, layout: layout, isCompact: isCompact)
     let column = BlockColumn(isCompact: isCompact, isFullWidth: layout.isFullWidth)
     BlockLines(context: context, rows: model.rows, column: column)
-      .onAppear { if shared == nil, own.window == nil { own.connect(services: services, window: window, openURL: openURL, openWindow: openWindow) } }
+      .onAppear {
+        guard shared == nil, own.window == nil else { return }
+        own.connect(services: services, window: window, openURL: openURL, openWindow: openWindow, opensWindows: supportsMultipleWindows)
+      }
     if model.isEditable, !model.rows.isEmpty { InsertLine(context: context, column: column, place: .end) }
   }
 }

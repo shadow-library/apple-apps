@@ -76,6 +76,8 @@ final class FolioAppDelegate: NSObject {
   extension FolioAppDelegate: NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
       launched()
+      // With every window closed the app is still running, and an iCloud push is all that would bring it anything.
+      Task { await sync.keepInFront(true) }
       observe(NSWindow.willCloseNotification) { await UnsavedWork.shared.finishAll(within: Self.quitDeadline) }
       observe(NSApplication.didBecomeActiveNotification) { [sync] in await sync.activated() }
       observe(NSWindow.didBecomeMainNotification) { [sync] in await sync.activated() }
@@ -101,13 +103,26 @@ final class FolioAppDelegate: NSObject {
   extension FolioAppDelegate: UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
       launched()
+      sync.refreshInBackground(opening: { [weak self] in await self?.openAndSync() }, settling: { [weak self] in await self?.holder.services?.upkeep.settle() })
       observe(UIApplication.protectedDataDidBecomeAvailableNotification) { [weak self] in
         guard let self else { return }
         await vault.protectedDataBecameAvailable()
         await workspaceOpened()
       }
+      observers.append(
+        NotificationCenter.default.addObserver(forName: UIScene.didEnterBackgroundNotification, object: nil, queue: .main) { [weak self] notification in
+          guard let scene = notification.object as? UIScene else { return }
+          // Not a moment later: a window that is closed is taken apart right after this.
+          MainActor.assumeIsolated { self?.left(scene) }
+        })
       if SyncCapabilities.current.registersForRemoteNotifications { application.registerForRemoteNotifications() }
       return true
+    }
+
+    /// On an iPad a window can go while another one stays in front. The app has not left then, and what was typed there would wait until it does.
+    private func left(_ scene: UIScene) {
+      Compositions.shared.endAll { ($0 as? UIView)?.window?.windowScene === scene }
+      Task { await UnsavedWork.shared.flushBeforeSuspending() }
     }
 
     func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {

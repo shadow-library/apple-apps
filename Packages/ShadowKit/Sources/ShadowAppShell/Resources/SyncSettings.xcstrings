@@ -1571,6 +1571,16 @@
         }
       }
     },
+    "While %@ is in the background, the system decides when it syncs. Opening it syncs at once.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "While %@ is in the background, the system decides when it syncs. Opening it syncs at once."
+          }
+        }
+      }
+    },
     "Sync is off on this device. Your %@ is still here.": {
       "localizations": {
         "en": {
