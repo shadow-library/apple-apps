@@ -297,6 +297,43 @@ struct SyncMoveBackTests {
     await world.shutdown()
   }
 
+  /// As a device restored from its backup, whose marker is not in it.
+  @Test func shouldSendAgainWhatTheDeviceSentAsAnEarlierReplica() async throws {
+    let world = try await MoveBackWorld.synced(at: Self.zones[0])
+    let drive = world.storages.folder(Self.folders[0])
+    drive.holdNext(.replicaPut)
+    let move = Task { try await world.phone.runtime.moveVault(to: Self.folders[0]) }
+    await drive.waitUntilHeld()
+    try await world.tablet.write("tablet-sent")
+    await world.tablet.advance(by: .seconds(60))
+    #expect(try await !world.tablet.hasPendingChanges())
+    drive.releaseHeld()
+    _ = try await move.value
+    let vault = try #require(await world.tablet.runtime.attachedLocation?.location.vault)
+    await world.tablet.runtime.shutdown()
+    try DeviceMarker(store: RuntimeFixture.stores(world.tablet.keychain).marker).clear(vault: vault)
+    let reach = DeviceReach(world.storages)
+    let restored = try RuntimeHarness(
+      world.tablet.keychain, makeProvider: { reach.provider($0) }, directory: world.tablet.directory, store: world.tablet.store, automatic: Self.zones[0])
+    let earlier = restored.store.replica
+    await restored.runtime.start()
+    await restored.runtime.foreground()
+    #expect(restored.store.replica != earlier)
+    guard case .vaultMoved = await restored.runtime.currentPhase else { throw RuntimeFixtureFailure("the tablet did not see the move") }
+    let back = try await world.move(world.phone, into: Self.zones)
+    try await world.deleteFolder(Self.folders[0])
+
+    try await restored.runtime.detach()
+    #expect(try await world.join(restored, among: Self.zones) == back)
+    await restored.advance(by: .seconds(60))
+    await world.phone.advance(by: .seconds(60))
+
+    #expect(try await world.phone.titles().keys.sorted() == ["phone-early", "tablet-early", "tablet-sent"])
+    #expect(try await restored.titles().keys.sorted() == ["phone-early", "tablet-early", "tablet-sent"])
+    await restored.runtime.shutdown()
+    await world.shutdown()
+  }
+
   @Test func shouldBringEverythingToAnOlderCopyTheOwnerConnectsAgainByHand() async throws {
     let world = try await MoveBackWorld.synced(at: Self.zones[0])
     try await world.move(world.phone, into: Self.folders)

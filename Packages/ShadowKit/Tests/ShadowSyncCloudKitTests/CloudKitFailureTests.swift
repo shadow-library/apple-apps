@@ -284,6 +284,43 @@ struct CloudKitFailureTests {
     #expect(try await CloudKitFixture.keys(provider) == ["theirs"])
   }
 
+  @Test("should look again at a zone that was lost before a launch, and make it anew when asked")
+  func shouldLookAgainAtAZoneLostBeforeALaunch() async throws {
+    let fake = FakeCloudKitZone()
+    let store = InMemoryCloudKitStateStore()
+    let lost = CloudKitFixture.provider(fake, store: store)
+    _ = try await lost.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    fake.deleteZone(.purged, notify: false)
+    await #expect(throws: StorageError.self) { try await lost.listAll(prefix: "") }
+
+    let provider = CloudKitFixture.provider(fake, store: store)
+    #expect(try await provider.condition() == .zoneLost(.purged))
+    #expect(try await provider.lookAgain() == .purged)
+    try await provider.recreateZone()
+    _ = try await provider.put(try CloudKitFixture.key("b"), data: Data([1]), condition: .ifAbsent)
+    #expect(try await CloudKitFixture.keys(provider) == ["b"])
+  }
+
+  @Test("should take the account signed in now when it changed while the app was not running and its owner looks again", arguments: [false, true])
+  func shouldLookAgainAfterAnAccountChangeBetweenLaunches(lostTheZone: Bool) async throws {
+    let fake = FakeCloudKitZone()
+    let store = InMemoryCloudKitStateStore()
+    let earlier = CloudKitFixture.provider(fake, store: store)
+    _ = try await earlier.put(try CloudKitFixture.key("a"), data: Data([1]), condition: .overwrite)
+    if lostTheZone {
+      fake.deleteZone(.purged, notify: false)
+      await #expect(throws: StorageError.self) { try await earlier.listAll(prefix: "") }
+    }
+    fake.signIn("user-2", notify: false)
+
+    let provider = CloudKitFixture.provider(fake, store: store)
+    #expect(try await provider.lookAgain() == nil)
+    #expect(try await provider.condition() == nil)
+    #expect(try await CloudKitFixture.keys(provider).isEmpty)
+    _ = try await provider.put(try CloudKitFixture.key("b"), data: Data([1]), condition: .ifAbsent)
+    #expect(try await CloudKitFixture.keys(provider) == ["b"])
+  }
+
   @Test("should go on in the account signed in now only when its owner looks again, and never with another account's index")
   func shouldLookAgainAfterAnAccountChange() async throws {
     let fake = FakeCloudKitZone()

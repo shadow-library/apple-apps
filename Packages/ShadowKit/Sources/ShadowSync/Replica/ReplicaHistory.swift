@@ -118,6 +118,21 @@ public enum ReplicaHistory {
     return ReplicaUploadHistory(segments: Set(kept.filter { !$0.isBase }.map(\.point)), bases: Set(kept.filter(\.isBase).map(\.point)))
   }
 
+  /// The replica that tells whether a storage has all this database sent: `replica`, the one it is now, or while that one sent nothing yet, as after the device was
+  /// restored from a backup, the last one that did.
+  static func sender(of replica: ReplicaID, in database: Database) throws -> ReplicaID {
+    let last = try String.fetchOne(
+      database,
+      sql: """
+        SELECT replica FROM sync_replica_upload WHERE deleted IS NULL AND (role = '\(segment)' OR completed IS NOT NULL)
+        ORDER BY replica = ? DESC, uploaded DESC, replica DESC LIMIT 1
+        """,
+      arguments: [replica.description])
+    guard let last else { return replica }
+    guard let sender = ReplicaID(last) else { throw ReplicaLifecycleError.corruptState("a recorded upload has a malformed replica") }
+    return sender
+  }
+
   public static func head(of replica: ReplicaID, in database: Database) throws -> StreamPoint? {
     let row = try Row.fetchOne(
       database, sql: "SELECT last, tag FROM sync_replica_upload WHERE replica = ? AND role = ? ORDER BY last DESC, tag DESC LIMIT 1",

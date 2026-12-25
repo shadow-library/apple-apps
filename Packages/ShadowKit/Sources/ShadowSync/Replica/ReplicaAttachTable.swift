@@ -2,7 +2,7 @@ import GRDB
 import ShadowCore
 import ShadowStore
 
-/// The replica the database was when the owner attached it to a storage, until the listing there shows whether it holds what that replica sent. A vault can have more
+/// The replica the database last sent as when the owner attached it to a storage, until the listing there shows whether it holds what that replica sent. A vault can have more
 /// than one copy, as after a move, and only in the one that has all of it is it enough to send what is new. The replica attached need not be the one that goes on:
 /// a detached database continues as a new one.
 enum ReplicaAttachTable {
