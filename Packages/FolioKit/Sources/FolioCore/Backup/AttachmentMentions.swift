@@ -75,6 +75,7 @@ extension PageContent {
   fileprivate var attachmentHolders: [JSONValue] {
     [page.keptIcon.stored, page.keptCover.stored].compactMap(\.self) + blocks.placed.values.map(\.block.attributes.stored) + cells.values.map(\.stored)
       + blocks.placed.values.flatMap { $0.block.text.spans.filter { !$0.style.rest.isEmpty }.map(\.stored) } + blockRests.values.flatMap(\.stored)
+      + (database?.views ?? []).map(\.options.stored)
   }
 
   fileprivate func replacing(_ blobs: [BlobID: BlobID]) -> PageContent {
@@ -91,6 +92,7 @@ extension PageContent {
     }
     content.blockRests = blockRests.mapValues { rest in rest.mapping { $0.replacing(blobs) } }
     content.cells = cells.mapValues { $0.replacing(blobs) }
+    for (index, view) in (database?.views ?? []).enumerated() { content.database?.views[index].options = view.options.replacing(blobs) }
     return content
   }
 }

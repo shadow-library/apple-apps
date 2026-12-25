@@ -100,10 +100,10 @@ extension ContentBundle {
 }
 
 extension PageContent {
-  /// Every attachment the page shows, holds as a value, or has as its icon or cover.
+  /// Every attachment the page shows, holds as a value, or has as its icon, its cover or the icon of a view.
   var fileNames: [(blob: BlobID, name: String)] {
     var names = [(blob: BlobID, name: String)]()
-    if case .image(let blob) = page.icon { names.append((blob, "")) }
+    for icon in [page.icon] + (database?.views ?? []).map(\.options.icon) { if case .image(let blob) = icon { names.append((blob, "")) } }
     if case .image(let file, _) = page.cover { names.append((file.blob, file.name)) }
     for entry in blocks.placed.values where !entry.block.attributes.isEmpty {
       if let file = entry.block.attributes.file { names.append((file.blob, file.name)) }
@@ -130,6 +130,7 @@ extension PageContent {
         if attributes.icon != nil { block.attributes.icon = icon(attributes.icon) }
       }
     }
+    for (index, view) in (database?.views ?? []).enumerated() where view.options.icon != nil { content.database?.views[index].options.icon = icon(view.options.icon) }
     content.cells = cells.mapValues { value in if case .files(let files) = value { .files(files.map(file)) } else { value } }
     return content
   }

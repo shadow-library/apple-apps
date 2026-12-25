@@ -203,6 +203,17 @@ struct ImportWriterTests {
     #expect(try await Self.pages(desk.desk).isEmpty)
   }
 
+  /// A page cannot hold a folder, which becomes a page there with all that a newer version says of it.
+  @Test func shouldKeepWhatItDoesNotKnowOfAFolderMadeAPage() async throws {
+    let desk = try TestDesk()
+    let folder = try await desk.addPage("Folder", variant: .folder)
+    try await desk.addPage("Inside", in: .page(folder))
+    try await desk.workspace.store.write { transaction in _ = try transaction.set(folder.ref, ["icon": ["shape": "star"], "cover": ["film": "a"]]) }
+    let bundle = try await desk.workspace.read { reads in try reads.bundle(of: [folder]) }
+    let page = try #require(bundle.settlingFolders(allowed: false, desk.workspace.moment()).pages[folder]?.page)
+    #expect(page.variant == .page && page.keptIcon.stored == ["shape": "star"] && page.keptCover.stored == ["film": "a"])
+  }
+
   @Test func shouldStopWhenTheFilesAreGone() async throws {
     let desk = try ImportDesk()
     let folder = try desk.place(["A.md": "a ![](one.png) ![](two.png)", "one.png": "1", "two.png": "2"], in: "Files")

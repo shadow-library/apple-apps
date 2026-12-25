@@ -52,7 +52,7 @@ extension SetImport {
     }
   }
 
-  /// Every attachment a page shows, holds as a value, or has as its icon or cover.
+  /// Every attachment a page shows, holds as a value, or has as its icon, its cover or the icon of a view.
   private var namedFiles: Set<BlobID> {
     var named = Set<BlobID>()
     func add(_ icon: PageIcon?) { if case .image(let blob) = icon { named.insert(blob) } }
@@ -64,7 +64,7 @@ extension SetImport {
       }
     }
     for node in nodes {
-      add(node.content.icon)
+      for icon in [node.content.icon] + (node.database?.views ?? []).map(\.options.icon) { add(icon) }
       if case .image(let file, _) = node.content.cover { named.insert(file.blob) }
       add(node.content.branches)
       for value in node.cells.values { if case .files(let files) = value { named.formUnion(files.map(\.blob)) } }
