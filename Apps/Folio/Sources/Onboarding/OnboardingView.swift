@@ -33,9 +33,10 @@ struct OnboardingView: View {
     .onChange(of: model.stage) { AccessibilityNotification.ScreenChanged().post() }
     .onChange(of: model.arrival) { AccessibilityNotification.ScreenChanged().post() }
     .hostsWindow(window, services: services) { place in if let page = place.page { model.land(on: page) } }
+    // What a window kept from an earlier workspace names pages that are not in this one. The first window to finish takes the others along, so it goes at once.
+    .onAppear { place = nil }
     .onChange(of: model.outcome, initial: true) { _, outcome in
       guard let outcome else { return }
-      // What a window kept from an earlier workspace names pages that are not in this one.
       place = outcome.landing.map { FolioPlace.page($0).text }
       finish(outcome.answer)
     }

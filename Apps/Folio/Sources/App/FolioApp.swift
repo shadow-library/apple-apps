@@ -50,6 +50,9 @@ struct FolioApp: App {
       root(opening: place ?? .home)
         #if os(macOS)
           .frame(minWidth: 480, minHeight: 400)
+        #else
+          // Only the Mac closes these windows with the workspace. Here one may be the only one, so it goes home instead of to a page that is gone.
+          .onChange(of: delegate.deletion.deletions) { place = .home }
         #endif
     }
     #if os(macOS)

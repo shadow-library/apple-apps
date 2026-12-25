@@ -58,6 +58,8 @@ final class WorkspaceDeletion {
   var notice: Notice?
   /// While it runs nobody else may follow the open workspace.
   private(set) var isRunning = false
+  /// Rises when the workspace has gone, for the windows that were opened on something in it.
+  private(set) var deletions = 0
   @ObservationIgnored private let vault: FolioVaultModel
   @ObservationIgnored private let sync: SyncRuntimes
   @ObservationIgnored private let holder: FolioServicesHolder
@@ -134,6 +136,7 @@ final class WorkspaceDeletion {
         notice = .kept(wasSyncing: wasSyncing)
         return
       }
+      deletions += 1
       DeviceChoices.forget(in: defaults)
       notice = await Self.clearAway(folders, with: clearTemporaryFiles) ? .deleted : .leftovers
     }
