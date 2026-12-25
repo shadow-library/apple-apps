@@ -72,6 +72,7 @@ No run has been recorded yet.
 | 2.31 | On an iPad with a hardware keyboard, press Shift-Command-Up and Shift-Command-Down with the caret in a text, in the middle of a page and in its first block. | The block moves, as from the Format menu. In the first block Shift-Command-Up selects text instead. | |
 | 2.32 | On the Mac and on an iPad, open Color and Turn Into in the format bar, the menu of a block, the font of a page, and the templates beside New Row. | Every color shows its swatch, what is chosen its checkmark and the default template its star; the titles of the choices line up. | |
 | 2.33 | On an iPhone or iPad with Apple Intelligence, hold a block’s handle and ask Apple Intelligence from the menu where it is offered. Close it, tap into a text, type, and drag the block. | The page takes the tap and the words at once, and the drag still shows where the block lands. | |
+| 2.34 | On the Mac write in a paragraph near the top of a long page, scroll several screens away and go on typing. Do the same on an iPad with a hardware keyboard. | The page goes back to the caret and the letters arrive in the paragraph. Without a hardware keyboard, the one on screen may go away while scrolling, and a tap in the paragraph brings it back. | |
 
 ## 3. Databases and templates
 
@@ -126,6 +127,7 @@ No run has been recorded yet.
 | 4.18 | On an iPad with two windows open a `.foliopages` file from Files, once with a sheet open in the window that gets it, which is then closed. | The import shows once, in the window that got the file or in the one that is left. | |
 | 4.19 | On an iPad with a main window and a page window side by side, delete the workspace, press OK in one of them, and go through onboarding in either. | Both say what happened, OK in one closes both, both show the same page of onboarding, and both open the new workspace, the page window at home. | |
 | 4.20 | As 4.19, with one of the two windows in the background until onboarding is over; then once with the other. | It opens the new workspace at home, not on a page that is gone. | |
+| 4.21 | On an iPad, upright and on its side, hold a page in the sidebar and drag it beside another page, into one, out of it again, and onto Favorites, a tag and Trash. Then do the same in the first screen of an iPhone. | A line or a frame shows where the page lands, and it lands there. A hold without a move opens the page’s menu. | |
 
 ## 5. Sync (two devices)
 

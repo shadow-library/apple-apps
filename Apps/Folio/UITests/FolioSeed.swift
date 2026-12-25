@@ -8,6 +8,7 @@ enum FolioFlows {
   static let empty = launch("empty")
   static let workspace = launch("workspace")
   static let large = launch("large")
+  static let uneven = launch("uneven")
   /// The large workspace writes three thousand pages before its first screen.
   static let largeTimeout: TimeInterval = 90
 
@@ -59,6 +60,9 @@ enum FolioRow {
   /// A page that links to the one on screen.
   static func linkingPage(_ page: String) -> String { "folio.page.mentions.page.row.\(page)" }
   static let subpages = "folio.page.text.subpage.row."
+
+  /// A heading in the page's outline.
+  static func heading(_ block: String) -> String { "folio.page.outline.heading.row.\(block)" }
 
   static func text(_ block: String) -> String { BlocksAccessibilityID.part(.text, block) }
   static let texts = BlocksAccessibilityID.part(.text, "")

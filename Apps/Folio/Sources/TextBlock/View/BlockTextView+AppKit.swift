@@ -136,7 +136,8 @@
     /// The height its words need at a width. Another width than its own is asked of a copy, since its own layout is what the owner sees and types in.
     func height(at width: CGFloat) -> CGFloat {
       if let measured, measured.width == width { return measured.height }
-      let isOwn = textLayout.textContainer?.size.width == width
+      // Without words its width does not matter, and only its own layout knows the style that is typed in.
+      let isOwn = content.length == 0 || textLayout.textContainer?.size.width == width
       let height = max(ceil(isOwn ? Self.end(of: textLayout) : endOfCopy(at: width)), lineHeight)
       measured = CGSize(width: width, height: height)
       return height
@@ -167,7 +168,8 @@
 
     private func segments(in range: NSTextRange, type: NSTextLayoutManager.SegmentType) -> [CGRect] {
       var found = [CGRect]()
-      textLayout.ensureLayout(for: range)
+      // What is above would only be guessed.
+      textLayout.ensureLayout(for: NSTextRange(location: textLayout.documentRange.location, end: range.endLocation) ?? range)
       textLayout.enumerateTextSegments(in: range, type: type, options: [.rangeNotRequired]) { _, frame, _, _ in
         found.append(frame)
         return true
@@ -181,6 +183,8 @@
       container.size = CGSize(width: width, height: .greatestFiniteMagnitude)
       // Nothing promises that the size alone wraps lines anew that are laid out already.
       textLayout.invalidateLayout(for: textLayout.documentRange)
+      // By itself it lays out only what the window shows and guesses the rest, so that long texts would end somewhere else than their height says.
+      if width > 0 { textLayout.ensureLayout(for: textLayout.documentRange) }
       needsLayout = true
     }
 

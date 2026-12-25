@@ -34,10 +34,12 @@ nonisolated struct PopupPlacement: Equatable {
   }
 
   /// Where the keyboard begins. Its frame is zero until the window was laid out with it, and with a keyboard of another maker it can leave out the bar above the keys.
+  /// A keyboard that floats takes nothing, and neither does the bar that floats with it.
   static func top(ofKeyboard keyboard: CGRect, with bar: CGRect?, in window: CGRect) -> CGFloat {
     // One that is put away has a place and no height.
     let top = keyboard == .zero ? window.maxY : keyboard.minY
-    return min(top, bar?.minY ?? top)
+    guard let bar, bar.height > 0, keyboard == .zero ? bar.minY > window.minY : bar.maxY >= top - 1 else { return top }
+    return min(top, bar.minY)
   }
 
   /// Words that were scrolled out of sight take their menu with them.
