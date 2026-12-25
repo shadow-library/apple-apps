@@ -83,12 +83,15 @@ final class AskModel {
   private(set) var acting: Set<EntityRef> = []
   var notice: AskNotice?
   var consentPrompt: AIConsentRequest?
+  var isEditingSchedule = false
 
   private let context: AccrueScreenContext
   private let access: InsightAccess
   private let consents: InsightConsents
   /// A question held for the call's consent, asked again under the same id once the owner allows it.
   private var held: (id: UUID, text: String)?
+  /// A nightly question held the same way until its first save has the consent.
+  private var heldSchedule: (question: String, minuteOfDay: Int)?
   private var lapse: Task<Void, Never>?
   private var observedReads = 0
 
@@ -194,11 +197,18 @@ final class AskModel {
   /// The consent sheet granted what was asked: a held question is asked again under its own id.
   func consentAllowed() async {
     await refreshSetup()
+    if let heldSchedule, setup.isAllowed { return await saveSchedule(question: heldSchedule.question, minuteOfDay: heldSchedule.minuteOfDay) }
     guard let held else { return }
     await ask(held.text, id: held.id)
   }
 
   func requestConsent() async {
+    held = nil
+    heldSchedule = nil
+    await promptForConsent()
+  }
+
+  private func promptForConsent() async {
     do {
       consentPrompt = try await access.router().missingConsent(InsightConsent.call)
     } catch {
@@ -227,6 +237,16 @@ final class AskModel {
     await act(on: request) { engine in try await engine.retry(job: request.job) }
   }
 
+  func saveSchedule(question: String, minuteOfDay: Int) async {
+    heldSchedule = nil
+    guard !asksBeforeReading else {
+      held = nil
+      heldSchedule = (question, minuteOfDay)
+      return await promptForConsent()
+    }
+    if await setSchedule(question: question, minuteOfDay: minuteOfDay) { isEditingSchedule = false }
+  }
+
   /// False when the schedule could not be saved; the failure is the notice.
   @discardableResult
   func setSchedule(question: String, minuteOfDay: Int) async -> Bool {
@@ -240,6 +260,7 @@ final class AskModel {
   }
 
   private func ask(_ text: String, id: UUID) async {
+    heldSchedule = nil
     isSubmitting = true
     defer { isSubmitting = false }
     do {

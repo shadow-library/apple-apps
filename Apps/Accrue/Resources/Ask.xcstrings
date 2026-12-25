@@ -67,17 +67,6 @@
         }
       }
     },
-    "Answers read patterns in your logs and nothing more. They are not a therapist or a crisis service. If something heavier is going on, please reach a person — a local helpline or someone you trust — rather than this screen.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Answers read patterns in your logs and nothing more. They are not a therapist or a crisis service. If something heavier is going on, please reach a person — a local helpline or someone you trust — rather than this screen."
-          }
-        }
-      }
-    },
     "Ask": {
       "extractionState": "manual",
       "localizations": {
@@ -250,17 +239,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Even your last week of data is too much to send in one question."
-          }
-        }
-      }
-    },
-    "If you are struggling": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "If you are struggling"
           }
         }
       }
@@ -831,6 +809,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "See Its Expenses"
+          }
+        }
+      }
+    },
+    "It waits until you allow your spending, budgets and savings above.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It waits until you allow your spending, budgets and savings above."
+          }
+        }
+      }
+    },
+    "What did I spend today, and on what?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What did I spend today, and on what?"
+          }
+        }
+      }
+    },
+    "AI writes the answers from what you logged. They can be wrong and are not financial advice, so check the numbers before you act on them.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "AI writes the answers from what you logged. They can be wrong and are not financial advice, so check the numbers before you act on them."
+          }
+        }
+      }
+    },
+    "About the answers": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "About the answers"
           }
         }
       }

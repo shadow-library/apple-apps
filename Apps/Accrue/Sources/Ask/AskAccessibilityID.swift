@@ -24,6 +24,7 @@ nonisolated enum AskAccessibilityID {
   static let scheduleCard = "accrue.ask.schedule.card"
   static let scheduleQuestion = "accrue.ask.schedule.question"
   static let scheduleTime = "accrue.ask.schedule.time"
+  static let scheduleConsentNote = "accrue.ask.schedule.consent-note"
   static let scheduleSet = "accrue.ask.schedule.set"
   static let scheduleChange = "accrue.ask.schedule.change"
   static let scheduleTurnOff = "accrue.ask.schedule.turn-off"
@@ -33,8 +34,8 @@ nonisolated enum AskAccessibilityID {
 
   static let fixed: [String] = [
     loadFailure, retry, providerCallout, providerSettings, providerRecheck, providerDemo, question, submit, consentNote, consent, clear, notice, noticeFailure, activeCard,
-    activeStatus, activeStop, activeRetry, spendCard, spendCap, historyToggle, scheduleCard, scheduleQuestion, scheduleTime, scheduleSet, scheduleChange,
-    scheduleTurnOff, scheduleSave, scheduleCancel,
+    activeStatus, activeStop, activeRetry, spendCard, spendCap, historyToggle, scheduleCard, scheduleQuestion, scheduleTime, scheduleConsentNote, scheduleSet,
+    scheduleChange, scheduleTurnOff, scheduleSave, scheduleCancel,
     noticeCallout,
   ]
 

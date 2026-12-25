@@ -197,6 +197,29 @@ struct AskModelTests {
     #expect(world.provider.requests.count == 1, "nothing more was sent")
   }
 
+  @Test("should ask for the consent on saving a nightly question, save it only once allowed, and forget it once declined")
+  func holdsTheScheduleForTheConsent() async throws {
+    let world = try await AskWorld()
+    let (model, task) = try await running(world)
+    defer { task.cancel() }
+    model.isEditingSchedule = true
+
+    await model.saveSchedule(question: "How did today go?", minuteOfDay: 1_260)
+    #expect(model.consentPrompt != nil && model.isEditingSchedule)
+    #expect(model.board.value?.schedule == nil)
+    model.consentPrompt = nil
+
+    await model.requestConsent()
+    try await world.allow(try #require(model.consentPrompt))
+    model.consentPrompt = nil
+    await model.consentAllowed()
+    #expect(model.isEditingSchedule, "allowing it later from the switch saves nothing by itself")
+
+    await model.saveSchedule(question: "How did today go?", minuteOfDay: 1_260)
+    #expect(!model.isEditingSchedule)
+    try await until("the schedule") { model.board.value?.schedule?.minuteOfDay == 1_260 }
+  }
+
   @Test("should bring the consent on request, and none once it is granted")
   func requestsTheConsent() async throws {
     let world = try await AskWorld()

@@ -38,7 +38,7 @@ struct AskScreen: View {
   var body: some View {
     content
       .navigationTitle(Text("Ask", tableName: "Ask"))
-      .task(id: generation) { await model.run() }
+      .sectionTask(id: generation) { [model] in await model.run() }
       .onChange(of: ai.settings) { Task { await model.refreshSetup() } }
       .aiConsentSheet($model.consentPrompt, services: ai, store: context.store) { Task { await model.consentAllowed() } }
   }
@@ -165,7 +165,7 @@ struct AskComposer: View {
           } label: {
             if model.isSubmitting { ProgressView() } else { Text("Ask", tableName: "Ask") }
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.shadowFilled)
           .keyboardShortcut(.return, modifiers: .command)
           .disabled(!model.canSubmit)
           .accessibilityIdentifier(AskAccessibilityID.submit)
@@ -174,6 +174,7 @@ struct AskComposer: View {
           } label: {
             Text("Clear", tableName: "Ask")
           }
+          .buttonStyle(.shadowBordered)
           .disabled(model.isSubmitting || model.question.isEmpty)
           .accessibilityIdentifier(AskAccessibilityID.clear)
         }
@@ -287,7 +288,7 @@ struct AskActiveCard: View {
     } label: {
       Text("Ask It Again", tableName: "Ask")
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.shadowFilled)
     .accessibilityIdentifier(AskAccessibilityID.activeRetry)
   }
 }
@@ -319,9 +320,9 @@ struct AskSpendCard: View {
   private func row(_ title: Text, spent: Cost, limit: Cost?) -> some View {
     LabeledContent {
       if let limit {
-        Text("\(AskCopy.money(spent)) of \(AskCopy.money(limit))", tableName: "Ask")
+        Text("\(AskCopy.money(spent)) of \(AskCopy.money(limit))", tableName: "Ask").foregroundStyle(ShadowColor.textSecondary)
       } else {
-        Text(verbatim: AskCopy.money(spent))
+        Text(verbatim: AskCopy.money(spent)).foregroundStyle(ShadowColor.textSecondary)
       }
     } label: {
       title
@@ -404,6 +405,7 @@ struct AskResultCard: View {
           Text(verbatim: suggestion.text)
           if let link = AskSuggestionLink(suggestion) {
             NavigationLink(value: link.route) { Text(verbatim: link.label) }
+              .cardLinks()
               .accessibilityIdentifier(AskAccessibilityID.suggestion("\(result.id.uuidString)-\(suggestion.target)-\(suggestion.kind.rawValue)"))
           }
         }
@@ -482,50 +484,61 @@ struct AskScheduleCard: View {
   let model: AskModel
   @State private var question = ""
   @State private var time = Date()
-  @State private var editing = false
+  /// Late enough that a question about today has the day behind it.
+  private static let firstMinuteOfDay = 21 * 60
 
   var body: some View {
     ShadowCard {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let schedule, schedule.active, !editing {
+        if let schedule, schedule.active, !model.isEditingSchedule {
           Text(verbatim: schedule.question).accessibilityIdentifier(AskAccessibilityID.scheduleQuestion)
           Text("Asked every night at \(Self.timeText(schedule.minuteOfDay)), the next time Shadow Accrue is open after it.", tableName: "Ask")
             .shadowFont(.footnote)
             .foregroundStyle(ShadowColor.textSecondary)
-          HStack(spacing: Spacing.space3) {
+          if model.asksBeforeReading {
+            Text("It waits until you allow your spending, budgets and savings above.", tableName: "Ask")
+              .shadowFont(.footnote)
+              .foregroundStyle(ShadowColor.warningText)
+              .accessibilityIdentifier(AskAccessibilityID.scheduleConsentNote)
+          }
+          ShadowButtonRow(spacing: Spacing.space3) {
             Button {
               start(from: schedule)
             } label: {
               Text("Change", tableName: "Ask")
             }
+            .buttonStyle(.shadowBordered)
             .accessibilityIdentifier(AskAccessibilityID.scheduleChange)
             Button(role: .destructive) {
               Task { await model.clearSchedule() }
             } label: {
               Text("Turn Off", tableName: "Ask")
             }
+            .buttonStyle(.shadowBordered)
             .accessibilityIdentifier(AskAccessibilityID.scheduleTurnOff)
           }
-        } else if editing {
-          TextField(text: $question, axis: .vertical) { Text("The question to ask every night", tableName: "Ask") }
-            .accessibilityIdentifier(AskAccessibilityID.scheduleQuestion)
+        } else if model.isEditingSchedule {
+          TextField(text: $question, prompt: Text("What did I spend today, and on what?", tableName: "Ask").shadowPrompt(), axis: .vertical) {
+            Text("The question to ask every night", tableName: "Ask")
+          }
+          .accessibilityIdentifier(AskAccessibilityID.scheduleQuestion)
           DatePicker(selection: $time, displayedComponents: .hourAndMinute) { Text("Time", tableName: "Ask") }
             .accessibilityIdentifier(AskAccessibilityID.scheduleTime)
-          HStack(spacing: Spacing.space3) {
+          ShadowButtonRow(spacing: Spacing.space3) {
             Button {
-              Task {
-                if await model.setSchedule(question: question, minuteOfDay: Self.minute(of: time)) { editing = false }
-              }
+              Task { await model.saveSchedule(question: question, minuteOfDay: Self.minute(of: time)) }
             } label: {
               Text("Save", tableName: "Ask")
             }
+            .buttonStyle(.shadowFilled)
             .disabled(!(1...InsightQuestion.maximumLength).contains(question.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.count))
             .accessibilityIdentifier(AskAccessibilityID.scheduleSave)
             Button {
-              editing = false
+              model.isEditingSchedule = false
             } label: {
               Text("Cancel", tableName: "Ask")
             }
+            .buttonStyle(.shadowBordered)
             .accessibilityIdentifier(AskAccessibilityID.scheduleCancel)
           }
         } else {
@@ -537,6 +550,7 @@ struct AskScheduleCard: View {
           } label: {
             Text("Set a Nightly Question", tableName: "Ask")
           }
+          .buttonStyle(.shadowBordered)
           .accessibilityIdentifier(AskAccessibilityID.scheduleSet)
         }
       }
@@ -549,8 +563,8 @@ struct AskScheduleCard: View {
 
   private func start(from schedule: InsightScheduleRecord?) {
     question = schedule?.question ?? ""
-    time = Self.date(minute: schedule?.minuteOfDay ?? InsightScheduleRecord.defaultMinuteOfDay)
-    editing = true
+    time = Self.date(minute: schedule?.minuteOfDay ?? Self.firstMinuteOfDay)
+    model.isEditingSchedule = true
   }
 
   static func minute(of date: Date) -> Int {
@@ -582,13 +596,10 @@ struct AskCardHeader: View {
 struct AskGuidance: View {
   var body: some View {
     ShadowCard {
-      Text(
-        "Answers read patterns in your logs and nothing more. They are not a therapist or a crisis service. If something heavier is going on, please reach a person — a local helpline or someone you trust — rather than this screen.",
-        tableName: "Ask"
-      )
-      .shadowFont(.footnote)
+      Text("AI writes the answers from what you logged. They can be wrong and are not financial advice, so check the numbers before you act on them.", tableName: "Ask")
+        .shadowFont(.footnote)
     } header: {
-      AskCardHeader(Text("If you are struggling", tableName: "Ask"))
+      AskCardHeader(Text("About the answers", tableName: "Ask"))
     }
   }
 }
