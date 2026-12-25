@@ -133,6 +133,9 @@ final class GridState {
   /// The rows an editor in a cell writes to. An edit that began elsewhere, as after adding a row, is for that row alone.
   func rows(editedAt place: CellPlace) -> [PageID] { selection?.anchor == place && editedRows.contains(place.row) ? editedRows : [place.row] }
 
+  /// The editor went out of sight with its cell and saved what it held. When it comes back it goes on from that, and not from what was typed to start it.
+  func editorHasGone(from place: CellPlace, _ model: DatabaseModel) { if model.editing == place { typed = nil } }
+
   func finishEditing(_ place: CellPlace, _ exit: CellExit, _ model: DatabaseModel) {
     // A click into another cell can have opened that one already.
     if model.editing == place { model.editing = nil }
