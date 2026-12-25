@@ -101,6 +101,7 @@ final class FolioAppDelegate: NSObject {
   extension FolioAppDelegate: UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
       launched()
+      sync.refreshInBackground(opening: { [weak self] in await self?.openAndSync() }, settling: { [weak self] in await self?.holder.services?.upkeep.settle() })
       observe(UIApplication.protectedDataDidBecomeAvailableNotification) { [weak self] in
         guard let self else { return }
         await vault.protectedDataBecameAvailable()
