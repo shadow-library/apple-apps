@@ -213,6 +213,25 @@ struct PageHistoryTests {
     #expect(isTyped)
   }
 
+  @Test("should leave the icon alone when the words of a field are undone together with a step that is gone")
+  func shouldUndoOnlyTheWordsBesideAStepThatIsGone() async throws {
+    let bench = try await EditorBench([line])
+    try await bench.open()
+    let (window, other) = (Window(bench.model), Window(bench.model))
+    let field = NSObject()
+    var isTyped = true
+    window.set(1)
+    window.manager?.register("Typing", for: field) { isTyped = false }
+    (window.manager as? OpenUndoManager)?.isHeldOpen = true
+    window.write("one", in: line.id)
+    (window.manager as? OpenUndoManager)?.isHeldOpen = false
+    other.steps.undo()
+    #expect(words(bench) == "")
+    window.undoFromMenu()
+    #expect(!isTyped)
+    #expect(window.value == 1)
+  }
+
   @Test("should leave nothing in the menu once the words of a field are gone that lay over a step already taken back")
   func shouldTidyUpAfterAField() async throws {
     let bench = try await EditorBench([line])
