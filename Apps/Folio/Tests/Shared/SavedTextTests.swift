@@ -7,12 +7,12 @@ import Testing
 @testable import Folio
 
 @MainActor
-@Suite("WorkspaceNameField", TestTimeLimit.standard)
-struct WorkspaceNameFieldTests {
+@Suite("SavedText", TestTimeLimit.standard)
+struct SavedTextTests {
   private let unsaved = UnsavedWork()
 
-  private func field(_ workspace: FolioWorkspace, pause: Duration = .seconds(3600)) -> WorkspaceNameField {
-    WorkspaceNameField("", unsaved: unsaved, pause: pause) { text in
+  private func field(_ workspace: FolioWorkspace, pause: Duration = .seconds(3600)) -> SavedText {
+    SavedText("", unsaved: unsaved, pause: pause) { text in
       try await WorkspaceSettings(workspace).update { $0.name = text }
     } fail: {
       Issue.record($0)
@@ -43,7 +43,7 @@ struct WorkspaceNameFieldTests {
   @Test("should store a name after a pause, also when the page has gone, and take one from another window only while nothing is typed")
   func shouldSaveAfterAPause() async throws {
     let workspace = FolioWorkspace(try FolioStore.openInMemory())
-    var gone: WorkspaceNameField? = field(workspace, pause: .milliseconds(20))
+    var gone: SavedText? = field(workspace, pause: .milliseconds(20))
     gone?.text = "Notes"
     gone = nil
     try await LibraryBench.until { !unsaved.hasWork }

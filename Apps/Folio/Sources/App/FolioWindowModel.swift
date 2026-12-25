@@ -28,17 +28,18 @@ final class FolioWindowModel {
     dropped = []
   }
 
-  /// Runs what a button or a menu asks for; a failure is said in this window, and a screen that has gone cancels nothing.
+  /// Runs what a button or a menu asks for; a failure is said in this window, and neither a screen that has gone nor the end of the app cuts it off.
   func perform(_ headline: @escaping FolioErrors.Headline = { _ in nil }, _ work: @escaping @MainActor () async throws -> Void) {
-    Task {
-      do {
-        try await work()
-      } catch is CancellationError {
-        return
-      } catch {
-        failure = FolioErrors.presented(error, headline: headline)
-      }
-    }
+    UnsavedWork.shared.hold(
+      Task {
+        do {
+          try await work()
+        } catch is CancellationError {
+          return
+        } catch {
+          failure = FolioErrors.presented(error, headline: headline)
+        }
+      })
   }
 
   func say(_ message: LocalizedStringResource, systemImage: String? = nil, intent: ShadowIntent = .neutral, action: ShadowToastButton? = nil) {

@@ -110,8 +110,10 @@ struct NewerTemplateTests {
     let present = try await stored()
     #expect(present.variant.known == nil && present.hasUnknownIcon)
     let model = TemplateModel(id: id, services: model.services, window: model.window)
-    model.rename("Tours")
-    try await LibraryBench.until { try await stored().name == "Tours" }
+    let name = model.name(present)
+    name.text = "Tours"
+    await name.save()
+    #expect(try await stored().name == "Tours")
     #expect(try await future.fields(["variant", "icon"], of: id.ref) == ["variant": "wizard", "icon": ["hologram": 1]])
     model.setIcon(.emoji("🌱"))
     try await LibraryBench.until { try await !stored().hasUnknownIcon }

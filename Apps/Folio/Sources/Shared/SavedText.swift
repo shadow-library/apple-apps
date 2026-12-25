@@ -2,11 +2,11 @@ import Foundation
 import Observation
 import ShadowAppShell
 
-/// The workspace's name as it is typed: written after a pause, once the field is left, and before the app stops. A field that has gone still writes what was typed.
+/// A name or a summary as it is typed: written after a pause, once the field is left, and before the app stops. A field that has gone still writes what was typed.
 @MainActor
 @Observable
-final class WorkspaceNameField {
-  private var name: EditedText
+final class SavedText {
+  private var edited: EditedText
   @ObservationIgnored private let write: @MainActor (String) async throws -> Void
   @ObservationIgnored private let fail: @MainActor (any Error) -> Void
   @ObservationIgnored private let unsaved: UnsavedWork
@@ -19,7 +19,7 @@ final class WorkspaceNameField {
     _ stored: String, unsaved: UnsavedWork = .shared, pause: Duration = .milliseconds(700), write: @escaping @MainActor (String) async throws -> Void,
     fail: @escaping @MainActor (any Error) -> Void
   ) {
-    name = EditedText(stored)
+    edited = EditedText(stored)
     self.unsaved = unsaved
     self.pause = pause
     self.write = write
@@ -27,10 +27,10 @@ final class WorkspaceNameField {
   }
 
   var text: String {
-    get { name.text }
+    get { edited.text }
     set {
-      guard newValue != name.text else { return }
-      name.text = newValue
+      guard newValue != edited.text else { return }
+      edited.text = newValue
       if token == nil { token = unsaved.register { await self.save() } }
       timer?.cancel()
       timer = Task {
@@ -40,14 +40,14 @@ final class WorkspaceNameField {
   }
 
   /// What the store holds now.
-  func hear(_ stored: String) { name.receive(stored) }
+  func hear(_ stored: String) { edited.receive(stored) }
 
   /// Returns once what was typed is stored, or could not be.
   func save() async {
     let earlier = saving
     let next = Task {
       await earlier?.value
-      guard let text = name.take() else { return }
+      guard let text = edited.take() else { return }
       do {
         try await write(text)
       } catch {
@@ -56,7 +56,7 @@ final class WorkspaceNameField {
     }
     saving = next
     await next.value
-    guard !name.isChanged, let token else { return }
+    guard !edited.isChanged, let token else { return }
     unsaved.unregister(token)
     self.token = nil
   }
