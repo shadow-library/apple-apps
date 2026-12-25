@@ -277,8 +277,8 @@ struct ExpenseFormTests {
     #expect(try await MoneyFixture.expenseEntries(context).first?.isRemoved == true, "undo writes nothing")
   }
 
-  @Test("should not offer undo for the expense a confirmed subscription cycle wrote")
-  func refusesUndoForACycleExpense() async throws {
+  @Test("should say a confirmed cycle stays confirmed when its expense is deleted, and bring the expense back exactly")
+  func undoesACycleExpense() async throws {
     let context = try await MoneyFixture.context()
     let form = SubscriptionForm(options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
     form.name = "Music"
@@ -289,14 +289,63 @@ struct ExpenseFormTests {
     let detail = ExpenseDetailModel(id: SubscriptionCycles.expenseID(for: confirmation), context: context)
     let running = Task { await detail.run() }
     defer { running.cancel() }
-    try await TestClock.until("the cycle's expense") { detail.expense != nil && detail.isCycleExpense }
-    #expect(!detail.canUndoDelete)
+    try await TestClock.until("the cycle's expense") { detail.expense != nil && detail.chargeName != nil }
+    let written = try #require(detail.expense)
+    #expect(detail.chargeName == "Music")
+    #expect(detail.deletionNotes(locale: MoneyFixture.english) == [String(localized: "Its subscription charge stays confirmed and isn’t due again.", table: "Money")])
 
     await detail.delete()
     try await TestClock.until("the deleted detail") { detail.expense == nil }
-    #expect(detail.deletion?.canUndo == false)
+    #expect(detail.deletion?.canUndo == true)
     await detail.undo()
-    #expect(try await MoneyFixture.expenseEntries(context).first?.isRemoved == true, "undo writes nothing")
+
+    #expect(detail.failure == nil)
+    let restored = try #require(try await MoneyFixture.expenseEntries(context).first)
+    #expect(!restored.isRemoved && restored.record == written)
+  }
+
+  @Test("should bring back a refunded expense with its refund and its history")
+  func undoesARefundedExpense() async throws {
+    let context = try await MoneyFixture.context()
+    let id = try await MoneyFixture.expense(context, 2_000).id
+    _ = try await context.writer.write { moment, transaction in try ExpenseEdits.refund(id, amount: .partial(500), at: moment, in: &transaction) }
+    let detail = ExpenseDetailModel(id: id, context: context)
+    let running = Task { await detail.run() }
+    defer { running.cancel() }
+    try await TestClock.until("the refunded detail") { detail.refund == .partial(refundedMinor: 500) }
+    let lines = detail.historyLines(locale: MoneyFixture.english).map { [$0.text, $0.when] }
+
+    await detail.delete()
+    try await TestClock.until("the deleted detail") { detail.expense == nil }
+    await detail.undo()
+
+    try await TestClock.until("the restored detail") { detail.refund == .partial(refundedMinor: 500) }
+    #expect(detail.expense?.amountMinor == 1_500)
+    #expect(detail.historyLines(locale: MoneyFixture.english).map { [$0.text, $0.when] } == lines)
+  }
+
+  @Test("should say what an expense dated in a closed month leaves unchanged, on the form and before it is deleted")
+  func saysAMonthHasClosed() async throws {
+    let context = try await MoneyFixture.context()
+    let closed = LocalDate(isoString: "2026-02-10")!
+    try await context.writer.write { _, transaction in
+      _ = try PeriodCloseRecord(
+        budget: MoneyFixture.main, periodStart: LocalDate(isoString: "2026-02-01")!,
+        close: PeriodClose(depositedMinor: 0, currency: MoneyFixture.euro, closedOn: LocalDate(isoString: "2026-03-01")!, spentMinor: 0, limitMinor: nil, medianExpenseMinor: nil)
+      ).create(in: &transaction)
+    }
+    let form = ExpenseForm(mode: .create, options: try await MoneyFixture.options(context), context: context, locale: MoneyFixture.english)
+    form.amountText = "12"
+    #expect(form.closedPeriodNote == nil)
+    form.occurredOn = closed
+    #expect(form.closedPeriodNote?.hasPrefix("February") == true && form.canSave, "it is said, never refused")
+    let id = try #require(await form.save())
+
+    let detail = ExpenseDetailModel(id: id, context: context)
+    let running = Task { await detail.run() }
+    defer { running.cancel() }
+    try await TestClock.until("the detail") { detail.expense != nil && detail.budgetBook.state.value != nil }
+    #expect(detail.deletionNotes(locale: MoneyFixture.english).contains { $0.hasPrefix("February") })
   }
 
   @Test("should show that an expense deleted elsewhere is gone")
@@ -307,7 +356,7 @@ struct ExpenseFormTests {
     defer { running.cancel() }
     try await TestClock.until("the history") { detail.history.state.value != nil }
     #expect(detail.isGone)
-    #expect(!detail.canUndoDelete)
+    #expect(detail.deletion == nil)
     await detail.delete()
     #expect(try await MoneyFixture.expenseEntries(context).isEmpty)
   }

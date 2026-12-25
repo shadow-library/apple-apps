@@ -121,7 +121,10 @@ struct BudgetChipSection: View {
         .accessibilityIdentifier(MoneyAccessibilityID.budgetChipPicker)
       } else {
         LabeledContent {
-          if let automatic { Text(verbatim: automatic) } else { Text("None", tableName: "Money") }
+          Group {
+            if let automatic { Text(verbatim: automatic) } else { Text("None", tableName: "Money") }
+          }
+          .foregroundStyle(ShadowColor.textSecondary)
         } label: {
           Text("Budget", tableName: "Money")
         }
@@ -131,8 +134,8 @@ struct BudgetChipSection: View {
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         let reason = pick.reason(currency: currency, on: date, locale: locale)
-        Text(verbatim: reason.text).accessibilityIdentifier(Self.identifier(of: reason.kind))
-        if let footnote { footnote }
+        ShadowSectionFooter(Text(verbatim: reason.text)).accessibilityIdentifier(Self.identifier(of: reason.kind))
+        if let footnote { ShadowSectionFooter(footnote) }
       }
     }
   }

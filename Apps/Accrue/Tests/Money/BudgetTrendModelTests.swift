@@ -1,6 +1,7 @@
 import AccrueCore
 import Foundation
 import ShadowAppShell
+import SwiftUI
 import Testing
 
 @testable import Accrue
@@ -60,5 +61,16 @@ struct BudgetTrendModelTests {
     defer { running.cancel() }
     try await TestClock.until("the trend is read") { model.trend.state.value != nil }
     #expect(model.trend.state == .loaded(nil))
+  }
+
+  @Test("should name every month at the default text size, fewer at larger ones, and always the latest", arguments: [6, 12])
+  func thinsTheMonthNames(count: Int) {
+    let bars = (0..<count).map { index in
+      BudgetTrendBar(month: TestClock.day(index), label: "\(index)", spent: 0, limit: nil, accessibilityLabel: "", accessibilityValue: "")
+    }
+    #expect(BudgetTrendChart.labels(of: bars, at: .large).count == count)
+    #expect(BudgetTrendChart.labels(of: bars, at: .xxxLarge).count == 6)
+    #expect(BudgetTrendChart.labels(of: bars, at: .accessibility5).count <= 4)
+    #expect(BudgetTrendChart.labels(of: bars, at: .accessibility5).last == "\(count - 1)")
   }
 }

@@ -18,17 +18,16 @@ final class BudgetsModel {
   private(set) var failure: PresentedError?
   @ObservationIgnored let context: AccrueScreenContext
   @ObservationIgnored private var today: LocalDate?
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
   }
 
   func run() async {
-    defer {
-      standings.stop()
-      trend.stop()
-      today = nil
-    }
+    let run = runs.begin()
+    stop()
+    defer { if runs.isLatest(run) { stop() } }
     do {
       for try await today in context.observeToday() where today.date != self.today {
         self.today = today.date
@@ -41,6 +40,12 @@ final class BudgetsModel {
       standings.fail(error)
       trend.fail(error)
     }
+  }
+
+  private func stop() {
+    standings.stop()
+    trend.stop()
+    today = nil
   }
 
   func delete(_ id: UUID) async -> Bool {

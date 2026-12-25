@@ -92,10 +92,16 @@ struct BudgetTrendCard: View {
         ForEach(content.trips) { trip in
           NavigationLink(value: AccrueRoute.money(.budget(trip.id))) {
             VStack(alignment: .leading, spacing: Spacing.space05) {
-              HStack(alignment: .firstTextBaseline) {
-                Text(verbatim: trip.name).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-                Spacer(minLength: Spacing.space2)
-                Text(verbatim: trip.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
+              ViewThatFits(in: .horizontal) {
+                HStack(alignment: .firstTextBaseline) {
+                  name(of: trip).lineLimit(1)
+                  Spacer(minLength: Spacing.space2)
+                  amount(of: trip).lineLimit(1)
+                }
+                VStack(alignment: .leading, spacing: Spacing.space05) {
+                  name(of: trip)
+                  amount(of: trip)
+                }
               }
               Text(verbatim: trip.dates).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
             }
@@ -109,6 +115,14 @@ struct BudgetTrendCard: View {
     }
   }
 
+  private func name(of trip: BudgetTripRow) -> some View {
+    Text(verbatim: trip.name).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+  }
+
+  private func amount(of trip: BudgetTripRow) -> some View {
+    Text(verbatim: trip.amount).shadowFont(.subheadline).monospacedDigit().foregroundStyle(ShadowColor.textPrimary).minimumScaleFactor(0.7)
+  }
+
   private func open(month day: LocalDate) {
     guard let month = DateSpan.month(of: day) else { return }
     let filter = ExpenseFilter(dates: .span(month), budgets: [trend.budget.id])
@@ -116,14 +130,23 @@ struct BudgetTrendCard: View {
   }
 }
 
-private struct BudgetTrendChart: View {
+struct BudgetTrendChart: View {
   let content: BudgetTrendContent
   let select: (LocalDate) -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  /// The months named under the bars, thinned until their names fit side by side on an iPhone at the text size.
+  static func labels(of bars: [BudgetTrendBar], at size: DynamicTypeSize) -> [String] {
+    let most = size.isAccessibilitySize ? 4 : size > .large ? 6 : 12
+    let step = max(1, (bars.count + most - 1) / most)
+    return bars.enumerated().filter { ($0.offset - bars.count + 1).isMultiple(of: step) }.map(\.element.label)
+  }
 
   var body: some View {
     let spent = String(localized: "Spent", table: "Money")
     let limit = String(localized: "Limit", table: "Money")
     let month = String(localized: "Month", table: "Money")
+    let named = Set(Self.labels(of: content.bars, at: dynamicTypeSize))
     Chart {
       ForEach(content.bars) { bar in
         BarMark(x: .value(month, bar.label), y: .value(spent, bar.spent))
@@ -141,6 +164,14 @@ private struct BudgetTrendChart: View {
       }
     }
     .chartXScale(domain: content.bars.map(\.label))
+    .chartXAxis {
+      // An axis of categories draws every one whatever `values` it is given.
+      AxisMarks { value in
+        if let label = value.as(String.self), named.contains(label) {
+          AxisValueLabel().font(Font.shadow(.caption)).foregroundStyle(ShadowColor.textSecondary)
+        }
+      }
+    }
     .shadowChartStyle()
     .chartOverlay { proxy in
       GeometryReader { geometry in

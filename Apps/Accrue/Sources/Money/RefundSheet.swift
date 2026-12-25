@@ -27,16 +27,20 @@ struct RefundSheet: View {
         }
         .pickerStyle(.segmented)
         .accessibilityIdentifier(MoneyAccessibilityID.refundMode)
-        if model.mode == .partial {
+        if model.mode == .full {
+          MoneyDetailRow(
+            label: Text("Amount refunded", tableName: "Money"), value: Text(verbatim: MoneyText.formatted(model.left, model.currency, locale: model.locale)),
+            identifier: MoneyAccessibilityID.refundFullAmount)
+        } else {
           MoneyAmountField(
             text: $model.amountText, currency: model.currency, issue: model.amountIssue, identifier: MoneyAccessibilityID.refundAmount,
             issueIdentifier: MoneyAccessibilityID.refundAmountIssue, label: Text("Amount refunded", tableName: "Money"))
         }
       } footer: {
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          Text("The expense stays in your history with what was refunded.", tableName: "Money")
+          ShadowSectionFooter(Text("The expense stays in your history with what was refunded.", tableName: "Money"))
           if let returned = model.returnedToSavings {
-            Text("\(MoneyText.formatted(returned, model.currency, locale: model.locale)) goes back to savings.", tableName: "Money")
+            ShadowSectionFooter(Text("\(MoneyText.formatted(returned, model.currency, locale: model.locale)) goes back to savings.", tableName: "Money"))
               .accessibilityIdentifier(MoneyAccessibilityID.refundReturnedNote)
           }
         }
@@ -52,8 +56,14 @@ struct RefundSheet: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .shadowBarItem()
         .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.refundCancel)
+        .shadowDismissGuard(
+          $dismissGuard, title: Text("Discard this refund?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
+          keepEditingTitle: Text("Keep Editing", tableName: "Money"), discardIdentifier: MoneyAccessibilityID.formDiscard,
+          keepEditingIdentifier: MoneyAccessibilityID.formKeepEditing, onDiscard: { dismiss() }
+        )
       }
       ToolbarItem(placement: .confirmationAction) {
         Button {
@@ -61,15 +71,12 @@ struct RefundSheet: View {
         } label: {
           Text("Refund", tableName: "Money")
         }
+        .shadowToolbarProminent()
         .disabled(!model.canSave)
         .keyboardShortcut(.defaultAction)
         .accessibilityIdentifier(MoneyAccessibilityID.refundSave)
       }
     }
-    .shadowDismissGuard(
-      $dismissGuard, title: Text("Discard this refund?", tableName: "Money"), discardTitle: Text("Discard", tableName: "Money"),
-      keepEditingTitle: Text("Keep Editing", tableName: "Money"), onDiscard: { dismiss() }
-    )
     .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
     .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }
   }

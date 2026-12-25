@@ -16,6 +16,7 @@ final class OverviewModel {
   private(set) var anchor: LocalDate?
   @ObservationIgnored let context: AccrueScreenContext
   @ObservationIgnored private var today: LocalDate?
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
@@ -55,12 +56,9 @@ final class OverviewModel {
   }
 
   func run() async {
-    defer {
-      overview.stop()
-      period.stop()
-      list.stop()
-      today = nil
-    }
+    let run = runs.begin()
+    stop()
+    defer { if runs.isLatest(run) { stop() } }
     do {
       for try await today in context.observeToday() where today.date != self.today {
         self.today = today.date
@@ -75,6 +73,13 @@ final class OverviewModel {
       overview.fail(error)
       period.fail(error)
     }
+  }
+
+  private func stop() {
+    overview.stop()
+    period.stop()
+    list.stop()
+    today = nil
   }
 
   /// A day in a period that holds today is no anchor, so the period keeps following the account's day.

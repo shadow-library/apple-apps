@@ -51,10 +51,26 @@ enum BudgetCopy {
     String(localized: "You have no budget in \(currency.code). Add one in Budgets first.", table: "Money")
   }
 
+  /// A closed period keeps its figures whatever happens to its expenses; said wherever one is about to change.
+  static func closedPeriod(_ key: PeriodCloseKey, budget: LiveBudget?, locale: Locale) -> String {
+    let period = budget.flatMap { $0.record.period == .monthly ? nil : name(of: $0) } ?? MoneyDates.month(key.periodStart, locale: locale)
+    return String(localized: "\(period) has closed, so this won’t change its budget or what it added to savings.", table: "Money")
+  }
+
   /// What a limit reduced for the days on a trip was reduced from, and for how many days; nil while nothing reduces it.
   static func reduction(_ limit: BudgetLimit, currency: CurrencyCode, locale: Locale) -> String? {
     guard limit.isReduced else { return nil }
     return String(localized: "Reduced from \(MoneyText.formatted(limit.fullMinor, currency, locale: locale)) for \(limit.tripDays) days on a trip", table: "Money")
+  }
+
+  /// Why a closed month's figures differ from the expenses listed for it; nil while they agree.
+  static func changedSinceClose(_ standing: BudgetMonthStanding, locale: Locale) -> String? {
+    let changed = standing.changedSinceCloseMinor
+    guard changed != 0 else { return nil }
+    let amount = MoneyText.formatted(Int64(clamping: changed.magnitude), standing.budget.currency, locale: locale)
+    return changed > 0
+      ? String(localized: "\(amount) logged after it closed, not counted here", table: "Money")
+      : String(localized: "\(amount) taken off after it closed, still counted here", table: "Money")
   }
 
   static func phase(_ standing: BudgetPeriodStanding, locale: Locale) -> String {
@@ -215,7 +231,8 @@ struct BudgetRowContent: Equatable, Identifiable, Sendable {
       badge = String(localized: "Within budget", table: "Money")
       tone = .neutral
     }
-    details = standing.limit.flatMap { BudgetCopy.reduction($0, currency: currency, locale: locale) }.map { [$0] } ?? []
+    let reduction = standing.limit.flatMap { BudgetCopy.reduction($0, currency: currency, locale: locale) }
+    details = [reduction, BudgetCopy.changedSinceClose(standing, locale: locale)].compactMap(\.self)
   }
 
   var accessibilityLabel: String {

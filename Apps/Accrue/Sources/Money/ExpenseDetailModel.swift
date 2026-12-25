@@ -7,11 +7,12 @@ import ShadowStore
 @MainActor
 @Observable
 final class ExpenseDetailModel {
-  /// What was deleted on this screen, kept so undo can write it again: the core re-creates a deleted id with the currency and logging time of its
-  /// first write (`ExpenseEdits.create`), and the note and merchant the deletion cleared come from here.
-  struct Deletion: Equatable {
+  /// What was deleted on this screen; `restorable` is known once the deletion is written, and is what undo brings back.
+  struct Deletion {
     let snapshot: ExpenseRecord
-    let canUndo: Bool
+    var restorable: DeletedExpense?
+
+    var canUndo: Bool { restorable?.canRestore ?? (snapshot.receipt == nil) }
   }
 
   struct HistoryLine: Identifiable, Equatable {
@@ -24,7 +25,8 @@ final class ExpenseDetailModel {
   let id: UUID
   let history = MoneyFeed<ExpenseHistory>()
   let book = MoneyFeed<MoneyBook>()
-  let assignments = MoneyFeed<BudgetAssignments>()
+  let budgetBook = MoneyFeed<BudgetBook>()
+  let goals = MoneyFeed<[SavingsGoalRecord]>()
   /// Every budget record, deleted ones included, so a change of budget in the history names the budget it left.
   let budgets = MoneyFeed<[BudgetRecord]>()
   private var recordedDeletion: Deletion?
@@ -44,8 +46,9 @@ final class ExpenseDetailModel {
     async let expense: Void = history.consume(MoneyReads.observeHistory(of: id, in: store)) { [weak self] history in self?.settle(history) }
     async let money: Void = book.consume(store.observeReads { transaction in try MoneyBook.load(from: transaction) })
     async let budgetRecords: Void = budgets.consume(store.observeReads { transaction in try BudgetRecord.listing(in: transaction).entries.map(\.record) })
-    async let counted: Void = assignments.consume(store.observeReads { transaction in try BudgetBook.load(from: transaction).assignments })
-    _ = await (expense, money, budgetRecords, counted)
+    async let counted: Void = budgetBook.consume(store.observeReads { transaction in try BudgetBook.load(from: transaction) })
+    async let goalRecords: Void = goals.consume(store.observeReads { transaction in try SavingsGoalRecord.listing(in: transaction).entries.map(\.record) })
+    _ = await (expense, money, budgetRecords, counted, goalRecords)
   }
 
   /// The deletion made here, until the read shows the expense again, so neither the delete nor its undo flashes "no longer here".
@@ -63,19 +66,37 @@ final class ExpenseDetailModel {
   }
 
   /// The budget the expense counts in; nil while loading.
-  var assignment: BudgetAssignment? { assignments.state.value?.assignments[id] }
+  var assignment: BudgetAssignment? { budgetBook.state.value?.assignments.assignments[id] }
 
   /// No budget counts the expense, as when its budget was deleted.
-  var isUnbudgeted: Bool { expense != nil && assignments.state.value != nil && assignment == nil }
+  var isUnbudgeted: Bool { expense != nil && budgetBook.state.value != nil && assignment == nil }
 
-  /// A confirmed subscription cycle's expense, under its derived id.
-  var isCycleExpense: Bool {
-    history.state.value?.entries.contains { if case .cycleConfirmed = $0.action { true } else { false } } ?? false
+  var chargeName: String? {
+    guard let shown = expense ?? recordedDeletion?.snapshot else { return nil }
+    return book.state.value?.chargeName(of: shown)
   }
 
-  var canUndoDelete: Bool {
-    guard let expense else { return false }
-    return expense.receipt == nil && !isCycleExpense
+  func fromSavings(locale: Locale) -> String? {
+    guard let expense, let part = expense.fromSavingsMinor, part > 0 else { return nil }
+    return MoneyText.formatted(part, expense.currency, locale: locale)
+  }
+
+  var goalName: String? {
+    guard let goal = expense?.goal, let goals = goals.state.value else { return nil }
+    return goals.first { $0.id == goal }?.name ?? String(localized: "A deleted goal", table: "Money")
+  }
+
+  func deletionNotes(locale: Locale) -> [String] {
+    guard let expense else { return [] }
+    var notes = [String]()
+    if let part = fromSavings(locale: locale) { notes.append(String(localized: "\(part) goes back to savings.", table: "Money")) }
+    if expense.cycle != nil { notes.append(String(localized: "Its subscription charge stays confirmed and isn’t due again.", table: "Money")) }
+    if let budgetBook = budgetBook.state.value, let assignment, let budget = budgetBook.budgets.budget(assignment.budget) {
+      let override = expense.cycle.flatMap { budgetBook.assignments.subscriptions[$0.subscription]?.budget }
+      let closed = ExpenseEdits.closedPeriod(of: expense, subscriptionOverride: override, budgets: budgetBook.budgets, closed: Set(budgetBook.closes.keys))
+      if let closed { notes.append(BudgetCopy.closedPeriod(closed, budget: budget, locale: locale)) }
+    }
+    return notes
   }
 
   var refundedMinor: Int64? {
@@ -96,19 +117,18 @@ final class ExpenseDetailModel {
   var canRefund: Bool { (expense?.amountMinor ?? 0) > 0 }
 
   func categoryName(_ key: CategoryKey) -> String {
-    MoneyLabels.categoryName(key, label: book.state.value?.categoryRecords.first { $0.categoryKey == key }?.label)
+    MoneyLabels.categoryName(key, label: book.state.value?.categoryLabels[key])
   }
 
   func delete() async {
     guard let expense, deletion == nil, !isWorking else { return }
-    let deleted = Deletion(snapshot: expense, canUndo: canUndoDelete)
     let id = id
     isWorking = true
     failure = nil
-    recordedDeletion = deleted
+    recordedDeletion = Deletion(snapshot: expense)
     defer { isWorking = false }
     do {
-      _ = try await context.writer.write { _, transaction in try ExpenseEdits.delete(id, in: &transaction) }
+      recordedDeletion?.restorable = try await context.writer.write { _, transaction in try ExpenseEdits.delete(id, in: &transaction) }
     } catch {
       recordedDeletion = nil
       failure = WritingErrors.presented(error)
@@ -116,15 +136,13 @@ final class ExpenseDetailModel {
   }
 
   func undo() async {
-    guard let deletion, deletion.canUndo, !isWorking else { return }
+    guard let restorable = deletion?.restorable, restorable.canRestore, !isWorking else { return }
     isWorking = true
     failure = nil
     isRestoring = true
     defer { isWorking = false }
     do {
-      _ = try await context.writer.write { moment, transaction in
-        try ExpenseEdits.create(deletion.snapshot, today: moment.today, in: &transaction)
-      }
+      _ = try await context.writer.write { _, transaction in try ExpenseEdits.restore(restorable, in: &transaction) }
     } catch {
       isRestoring = false
       failure = WritingErrors.presented(error)
@@ -153,7 +171,9 @@ final class ExpenseDetailModel {
     let plain = { (text: String) in (text: text, isRefund: false) }
     switch action {
     case .created: return [plain(String(localized: "Created", table: "Money"))]
-    case .cycleConfirmed: return [plain(String(localized: "Subscription charge confirmed", table: "Money"))]
+    case .cycleConfirmed:
+      guard let chargeName else { return [plain(String(localized: "Subscription charge confirmed", table: "Money"))] }
+      return [plain(String(localized: "\(chargeName) charge confirmed", table: "Money"))]
     case .refunded(let from, let to, let changes):
       let others = changes.filter { if case .amount = $0 { false } else { true } }.map { plain(describe($0, currency: currency, locale: locale)) }
       return [(text: Self.refundLine(from: from, to: to, currency: currency, locale: locale), isRefund: true)] + others

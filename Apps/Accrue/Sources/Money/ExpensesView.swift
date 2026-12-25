@@ -28,10 +28,10 @@ struct ExpensesView: View {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         ExpenseFilterBar(list: list, isEditingFilters: $isEditingFilters)
         MoneyLoadState(list.listing.state) { listing in
-          ExpenseSummaryView(listing: listing)
           if listing.rows.items.isEmpty {
-            ExpenseListEmpty(list: list)
+            ExpenseListEmpty(list: list, hasExpenses: listing.hasExpenses)
           } else {
+            ExpenseSummaryView(listing: listing)
             ForEach(listing.sections) { section in
               ExpenseSectionView(section: section, context: list.context)
             }
@@ -85,7 +85,7 @@ struct ExpensesView: View {
       }
     #endif
     .shadowScreen(isRoot ? .root : .pushed)
-    .task { await list.run() }
+    .sectionTask { [list] in await list.run() }
   }
 
   private static var searchPlacement: SearchFieldPlacement {
@@ -98,41 +98,46 @@ struct ExpensesView: View {
 
   private var menu: some View {
     Menu {
-      ForEach(ExpenseSort.allCases, id: \.self) { sort in
-        ShadowMenuChoice(isSelected: list.sort == sort, identifier: MoneyAccessibilityID.expensesSort(sort.rawValue)) {
-          list.sort = sort
-        } title: {
-          Text(verbatim: ExpenseFilterCopy.sort(sort))
-        }
-      }
-      if isRoot {
-        Divider()
-        ForEach([AccrueDestination.categories, .presets]) { destination in
-          Button {
-            navigator?.push(.destination(destination))
-          } label: {
-            Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
-          }
-          .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuLink(destination.rawValue))
-        }
-        if !list.context.isDemo {
-          Divider()
-          Button {
-            navigator?.push(.settings(.importExpenses))
-          } label: {
-            Label(title: { Text("Import Expenses…", tableName: "Money") }, icon: { Image(systemName: "square.and.arrow.down") })
-          }
-          .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuImport)
-        }
-      }
+      menuContent.shadowMenuContent()
     } label: {
       Label(title: { Text("More", tableName: "Money") }, icon: { Image(systemName: "ellipsis") })
     }
     .accessibilityIdentifier(MoneyAccessibilityID.expensesMenu)
   }
+
+  @ViewBuilder
+  private var menuContent: some View {
+    ForEach(ExpenseSort.allCases, id: \.self) { sort in
+      ShadowMenuChoice(isSelected: list.sort == sort, identifier: MoneyAccessibilityID.expensesSort(sort.rawValue)) {
+        list.sort = sort
+      } title: {
+        Text(verbatim: ExpenseFilterCopy.sort(sort))
+      }
+    }
+    if isRoot {
+      Divider()
+      ForEach([AccrueDestination.categories, .presets]) { destination in
+        Button {
+          navigator?.push(.destination(destination))
+        } label: {
+          Label(title: { Text(destination.title) }, icon: { Image(systemName: destination.systemImage) })
+        }
+        .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuLink(destination.rawValue))
+      }
+      if !list.context.isDemo {
+        Divider()
+        Button {
+          navigator?.push(.settings(.importExpenses))
+        } label: {
+          Label(title: { Text("Import Expenses…", tableName: "Money") }, icon: { Image(systemName: "square.and.arrow.down") })
+        }
+        .accessibilityIdentifier(MoneyAccessibilityID.expensesMenuImport)
+      }
+    }
+  }
 }
 
-/// The Filters button and a removable chip for each filter, in one row that scrolls sideways.
+/// The Filters button, the way to clear several at once, and a removable chip for each filter, in one row that scrolls sideways.
 private struct ExpenseFilterBar: View {
   let list: ExpenseListModel
   @Binding var isEditingFilters: Bool
@@ -146,18 +151,18 @@ private struct ExpenseFilterBar: View {
           isEditingFilters = true
         }
         .disabled(list.options.state.value == nil)
-        ForEach(chips) { chip in
-          ShadowTag(Text(verbatim: chip.title), identifier: chip.identifier, removeLabel: Text("Remove the filter \(chip.title)", tableName: "Money")) {
-            list.remove(chip.key)
-          }
-        }
         if chips.count > 1 {
           Button {
             list.clearFilters()
           } label: {
-            Text("Clear Filters", tableName: "Money")
+            Text("Clear Filters", tableName: "Money").frame(minHeight: ShadowMetrics.tapTarget).contentShape(Rectangle())
           }
           .accessibilityIdentifier(MoneyAccessibilityID.expensesClearFilters)
+        }
+        ForEach(chips) { chip in
+          ShadowTag(Text(verbatim: chip.title), identifier: chip.identifier, removeLabel: Text("Remove the filter \(chip.title)", tableName: "Money")) {
+            list.remove(chip.key)
+          }
         }
       }
       .padding(.vertical, Spacing.space1)

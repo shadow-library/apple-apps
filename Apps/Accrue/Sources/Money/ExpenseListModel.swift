@@ -34,6 +34,7 @@ final class ExpenseListModel {
   @ObservationIgnored let context: AccrueScreenContext
   @ObservationIgnored private let pageSize: Int
   @ObservationIgnored private var typing: Task<Void, Never>?
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext, scope: ExpenseListScope = ExpenseListScope(), pageSize: Int = ExpenseListModel.pageSize) {
     self.context = context
@@ -85,9 +86,13 @@ final class ExpenseListModel {
 
   /// Follows the account's day on its own, for the full list, with what its filters can offer.
   func run() async {
+    let run = runs.begin()
+    stop()
     defer {
-      stop()
-      options.stop()
+      if runs.isLatest(run) {
+        stop()
+        options.stop()
+      }
     }
     do {
       for try await today in context.observeToday() where today.date != self.today {

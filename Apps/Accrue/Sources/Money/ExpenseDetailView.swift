@@ -69,7 +69,7 @@ struct ExpenseDetailView: View {
           .disabled(model.isWorking)
           .shadowBarItem()
           .accessibilityIdentifier(MoneyAccessibilityID.expenseDelete)
-          .confirmationDialog(Text("Delete this expense?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+          .shadowConfirmationDialog(Text("Delete this expense?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
             Button(role: .destructive) {
               Task { await model.delete() }
             } label: {
@@ -90,10 +90,11 @@ struct ExpenseDetailView: View {
         ToolbarItem {
           Menu {
             Button {
-              navigator?.push(.money(.newPresetFrom(ExpensePresetDraft(saving: expense, categoryName: model.categoryName(expense.category)))))
+              navigator?.push(.money(.newPresetFrom(ExpensePresetDraft(saving: expense, categoryName: model.chargeName ?? model.categoryName(expense.category)))))
             } label: {
               Label(title: { Text("Save as Preset", tableName: "Money") }, icon: { Image(systemName: "bolt") })
             }
+            .shadowMenuContent()
             .accessibilityIdentifier(MoneyAccessibilityID.expenseSaveAsPreset)
           } label: {
             Label(title: { Text("More", tableName: "Money") }, icon: { Image(systemName: "ellipsis") })
@@ -111,7 +112,7 @@ struct ExpenseDetailView: View {
     }
     .sheet(isPresented: $isRefunding) {
       if let expense = model.expense {
-        NavigationStack { RefundSheet(expense: expense, context: model.context, locale: locale) }.shadowSheetStyle(.form)
+        NavigationStack { RefundSheet(expense: expense, context: model.context, locale: locale) }.shadowSheetStyle(.partial)
       }
     }
     .shadowScreen(.pushed)
@@ -166,36 +167,26 @@ struct ExpenseDetailView: View {
 
   private func details(_ expense: ExpenseRecord) -> some View {
     ShadowCard {
-      LabeledContent {
-        Text(verbatim: expense.note ?? "—")
-      } label: {
-        Text("Note", tableName: "Money")
+      MoneyDetailRow(label: Text("Note", tableName: "Money"), value: Text(verbatim: expense.note ?? "—"), identifier: MoneyAccessibilityID.expenseNote)
+      MoneyDetailRow(label: Text("Merchant", tableName: "Money"), value: Text(verbatim: expense.merchant ?? "—"), identifier: MoneyAccessibilityID.expenseMerchant)
+      if let name = model.chargeName {
+        MoneyDetailRow(label: Text("Subscription", tableName: "Money"), value: Text(verbatim: name), identifier: MoneyAccessibilityID.expenseSubscription)
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseNote)
-      LabeledContent {
-        Text(verbatim: expense.merchant ?? "—")
-      } label: {
-        Text("Merchant", tableName: "Money")
+      MoneyDetailRow(
+        label: Text("Date", tableName: "Money"), value: Text(verbatim: MoneyDates.text(expense.occurredOn, locale: locale)), identifier: MoneyAccessibilityID.expenseDate)
+      MoneyDetailRow(
+        label: Text("Logged", tableName: "Money"),
+        value: Text(verbatim: MoneyDates.logged(millis: expense.loggedAtMillis, zone: expense.loggedZone, device: model.context.clock.deviceZone(), locale: locale)),
+        identifier: MoneyAccessibilityID.expenseLogged)
+      MoneyDetailRow(
+        label: Text("Budget", tableName: "Money"), value: Text(verbatim: model.assignment.map { model.budgetName($0.budget) } ?? "—"),
+        identifier: MoneyAccessibilityID.expenseBudget)
+      if let part = model.fromSavings(locale: locale) {
+        MoneyDetailRow(label: Text("From savings", tableName: "Money"), value: Text(verbatim: part), identifier: MoneyAccessibilityID.expenseFromSavings)
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseMerchant)
-      LabeledContent {
-        Text(verbatim: MoneyDates.text(expense.occurredOn, locale: locale))
-      } label: {
-        Text("Date", tableName: "Money")
+      if let goal = model.goalName {
+        MoneyDetailRow(label: Text("Goal", tableName: "Money"), value: Text(verbatim: goal), identifier: MoneyAccessibilityID.expenseGoal)
       }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseDate)
-      LabeledContent {
-        Text(verbatim: MoneyDates.logged(millis: expense.loggedAtMillis, zone: expense.loggedZone, device: model.context.clock.deviceZone(), locale: locale))
-      } label: {
-        Text("Logged", tableName: "Money")
-      }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseLogged)
-      LabeledContent {
-        if let assignment = model.assignment { Text(verbatim: model.budgetName(assignment.budget)) } else { Text(verbatim: "—") }
-      } label: {
-        Text("Budget", tableName: "Money")
-      }
-      .accessibilityIdentifier(MoneyAccessibilityID.expenseBudget)
     }
   }
 
@@ -219,7 +210,7 @@ struct ExpenseDetailView: View {
   private func deleted(_ deletion: ExpenseDetailModel.Deletion) -> some View {
     ShadowContentUnavailable(
       Text("Expense deleted.", tableName: "Money"), systemImage: "trash",
-      message: deletion.canUndo ? nil : Text("An expense with a receipt or from a subscription can’t be brought back.", tableName: "Money"),
+      message: deletion.canUndo ? nil : Text("An expense with a receipt can’t be brought back.", tableName: "Money"),
       identifier: MoneyAccessibilityID.expenseDeleted
     ) {
       VStack(spacing: Spacing.space2) {
@@ -230,7 +221,7 @@ struct ExpenseDetailView: View {
           } label: {
             Text("Undo", tableName: "Money")
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.shadowFilled)
           .disabled(model.isWorking)
           .accessibilityIdentifier(MoneyAccessibilityID.expenseUndo)
         }
@@ -239,6 +230,7 @@ struct ExpenseDetailView: View {
         } label: {
           Text("Back to Expenses", tableName: "Money")
         }
+        .buttonStyle(.shadowPlain)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseBack)
       }
     }
@@ -248,11 +240,11 @@ struct ExpenseDetailView: View {
     let amount = MoneyText.formatted(expense.amountMinor, expense.currency, locale: locale)
     let day = MoneyDates.text(expense.occurredOn, locale: locale)
     let removed = String(localized: "\(amount) · \(title(expense)) on \(day) leaves your expenses, budgets and totals, and its edit history goes with it.", table: "Money")
-    return expense.receipt == nil ? removed : "\(removed) \(ReceiptViewerButton.deletionNote)"
+    return ([removed] + model.deletionNotes(locale: locale) + [expense.receipt.map { _ in ReceiptViewerButton.deletionNote }].compactMap(\.self)).joined(separator: " ")
   }
 
   private func title(_ expense: ExpenseRecord) -> String {
-    expense.note ?? expense.merchant ?? model.categoryName(expense.category)
+    expense.note ?? expense.merchant ?? model.chargeName ?? model.categoryName(expense.category)
   }
 }
 

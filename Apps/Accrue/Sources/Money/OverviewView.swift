@@ -43,10 +43,10 @@ struct OverviewView: View {
     }
     .shadowScreen(.root)
     .expensePresetQuantitySheet($asking, logger: logger) { navigator?.push(.money(.newExpenseFrom($0))) }
-    .task { await model.run() }
-    .task { await model.subscriptions.run() }
-    .task { await savings.run() }
-    .task { await presets.run() }
+    .sectionTask { [model] in await model.run() }
+    .sectionTask { [model] in await model.subscriptions.run() }
+    .sectionTask { [savings] in await savings.run() }
+    .sectionTask { [presets] in await presets.run() }
   }
 
   /// The tab bar's quick add already offers the presets.
@@ -77,6 +77,7 @@ private struct OverviewContent: View {
   let presets: OverviewPresets?
   let overview: MoneyOverview
   let period: MoneyPeriod
+  @Environment(ReminderScheduler.self) private var reminders: ReminderScheduler?
 
   var body: some View {
     ScrollView {
@@ -92,6 +93,7 @@ private struct OverviewContent: View {
         ShadowAdaptiveColumns(minColumnWidth: MoneyLayout.columnMinWidth) {
           BudgetsCard(budgets: period.budgets)
           DueChargesCard(model: model.subscriptions)
+          if let reminders, reminders.awaitsPermission { ReminderPermissionCard(scheduler: reminders) }
           if let presets { PresetsCard(presets: presets) }
           ExpensesCard(list: model.list)
           SpendingCard(period: period.spend)
@@ -284,6 +286,7 @@ private struct CurrencySpending: View {
         } label: {
           Text("Show \(spend.categories.count - Self.shownFirst) More", tableName: "Money")
         }
+        .cardLinks()
         .accessibilityIdentifier(MoneyAccessibilityID.overviewSpentShowAll(code))
       }
     }
@@ -293,7 +296,7 @@ private struct CurrencySpending: View {
     let currencies: Set<CurrencyCode> = period.currencies.count > 1 ? [spend.currency] : []
     let filter = ExpenseFilter(dates: .span(period.period), currencies: currencies, categories: [slice.category])
     return NavigationLink(value: AccrueRoute.money(.expenses(ExpenseListScope(filter: filter)))) {
-      ShadowListRow(title: Text(verbatim: MoneyLabels.categoryName(slice.category)), accessory: .chevron) {
+      ShadowListRow(title: Text(verbatim: MoneyLabels.categoryName(slice.category, label: slice.label)), accessory: .chevron) {
         ShadowSymbolTile(systemImage: MoneyLabels.categorySymbol(slice.category))
       } trailing: {
         Text(verbatim: MoneyText.formatted(slice.totalMinor, spend.currency, locale: locale)).shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
@@ -316,7 +319,10 @@ private struct DueChargesCard: View {
         if let failure = model.failure {
           MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.overviewDueFailure)
         } else if let notice = model.notice {
-          Text(verbatim: notice).shadowFont(.footnote).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.overviewDueNotice)
+          ShadowButtonRow(spacing: Spacing.space3) {
+            Text(verbatim: notice).shadowFont(.footnote).foregroundStyle(ShadowColor.successText).accessibilityIdentifier(MoneyAccessibilityID.overviewDueNotice)
+            if model.canTakeBack { TakeBackButton(model: model, identifier: MoneyAccessibilityID.overviewDueUndo) }
+          }
         }
         ForEach(due, id: \.subscription.id) { standing in row(standing) }
       }
@@ -350,14 +356,7 @@ private struct DueChargesCard: View {
   }
 
   private func confirm(_ standing: SubscriptionStanding) -> some View {
-    Button {
-      Task { await model.confirm(standing, locale: locale) }
-    } label: {
-      Text("Confirm Charge", tableName: "Money")
-    }
-    .buttonStyle(.shadowBordered)
-    .accessibilityLabel(Text("Confirm the \(standing.subscription.name) charge", tableName: "Money"))
-    .accessibilityIdentifier(MoneyAccessibilityID.overviewDueConfirm(standing.subscription.id))
+    ConfirmChargeButton(standing: standing, model: model, identifier: MoneyAccessibilityID.overviewDueConfirm(standing.subscription.id))
   }
 }
 

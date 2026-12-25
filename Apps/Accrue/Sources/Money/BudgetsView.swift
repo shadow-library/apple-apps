@@ -32,7 +32,7 @@ struct BudgetsView: View {
       }
     }
     .shadowScreen(.root)
-    .task { await model.run() }
+    .sectionTask { [model] in await model.run() }
   }
 
   private func content(_ standings: BudgetStandings) -> some View {
@@ -102,6 +102,7 @@ struct EndedBudgets: View {
         } label: {
           Text("Show \(ended.count - Self.shownFirst) Earlier", tableName: "Money")
         }
+        .cardLinks()
         .accessibilityIdentifier(MoneyAccessibilityID.budgetsEndedShowAll)
       }
     }
@@ -127,8 +128,9 @@ private struct BudgetLink: View {
         Label(title: { Text("Delete Budget", tableName: "Money") }, icon: { Image(systemName: "trash") })
       }
       .accessibilityIdentifier(MoneyAccessibilityID.budgetRowDelete(content.id))
+      .shadowMenuContent()
     }
-    .confirmationDialog(Text("Delete this budget?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
+    .shadowConfirmationDialog(Text("Delete this budget?", tableName: "Money"), isPresented: $isConfirmingDelete, titleVisibility: .visible) {
       Button(role: .destructive) {
         Task { _ = await delete() }
       } label: {
@@ -161,7 +163,7 @@ struct BudgetRowView: View {
           badge
         }
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          name
+          name.fixedSize(horizontal: false, vertical: true)
           badge
         }
       }
@@ -221,7 +223,7 @@ struct NoBudgetsYet: View {
       identifier: identifier
     ) {
       NavigationLink(value: AccrueRoute.money(.newBudget)) { Text("Add Budget", tableName: "Money") }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowFilled)
         .accessibilityIdentifier(actionIdentifier)
     }
     .frame(maxWidth: .infinity, maxHeight: .infinity)

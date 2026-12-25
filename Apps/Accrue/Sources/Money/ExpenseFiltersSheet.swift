@@ -41,8 +41,8 @@ struct ExpenseFiltersSheet: View {
       } header: {
         Text("Budgets", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
       } footer: {
-        Text("An expense counts in one budget: the one you chose, a trip covering it, or the monthly budget of its currency.", tableName: "Money").foregroundStyle(
-          ShadowColor.textSecondary)
+        ShadowSectionFooter(
+          Text("An expense counts in one budget: the one you chose, a trip covering it, or the monthly budget of its currency.", tableName: "Money"))
       }
       if !draft.options.categories.isEmpty {
         Section {
@@ -72,7 +72,7 @@ struct ExpenseFiltersSheet: View {
         Button(role: .destructive) {
           draft.reset()
         } label: {
-          Text("Clear Filters", tableName: "Money")
+          Text("Clear Filters", tableName: "Money").dangerLabel()
         }
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFiltersReset)
       }
@@ -86,6 +86,7 @@ struct ExpenseFiltersSheet: View {
         } label: {
           Text("Cancel", tableName: "Money")
         }
+        .shadowBarItem()
         .keyboardShortcut(.cancelAction)
         .accessibilityIdentifier(MoneyAccessibilityID.expenseFiltersCancel)
       }
@@ -161,7 +162,7 @@ struct ExpenseFiltersSheet: View {
     } header: {
       Text("Amount", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
     } footer: {
-      Text("Only expenses in this currency are compared. Leave the amount empty to list every amount.", tableName: "Money").foregroundStyle(ShadowColor.textSecondary)
+      ShadowSectionFooter(Text("Only expenses in this currency are compared. Leave the amount empty to list every amount.", tableName: "Money"))
     }
   }
 
