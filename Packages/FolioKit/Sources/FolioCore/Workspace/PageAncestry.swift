@@ -49,6 +49,12 @@ struct PageAncestry: Sendable {
     return false
   }
 
+  /// Whether it, or a page it is inside, is at the top only because the page it was in is gone.
+  func hasLostParent(_ id: PageID) -> Bool {
+    let outermost = path(of: id).first ?? stubs[id]
+    return outermost?.container.parent.map { stubs[$0] == nil } ?? false
+  }
+
   func standing(of id: PageID) -> PageStanding { standings[id] ?? .absent }
   func isLive(_ id: PageID) -> Bool { standing(of: id) == .live }
 

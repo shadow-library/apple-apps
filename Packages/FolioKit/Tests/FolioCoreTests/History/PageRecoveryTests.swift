@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 import ShadowCore
 import ShadowStore
+import Synchronization
 import Testing
 
 @testable import FolioCore
@@ -158,5 +159,251 @@ struct PageRecoveryTests {
       #expect(try await device.outline() == ["My plan", " Details"])
       #expect(try await device.texts(of: copy) == ["restored", "changed since"])
     }
+  }
+
+  // Deletions that arrive in parts
+
+  /// A database with a row, a value and a template on two devices. The second adds a line to the row and to the template.
+  private static func tasks(beforeWrite: @escaping @Sendable () -> Void = {}) async throws -> (desk: TestDesk, away: TestDesk, database: PageID) {
+    let (desk, away) = (try TestDesk(), try TestDesk(seed: 2, beforeWrite: beforeWrite))
+    let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Tasks"), in: .workspace).page
+    let state = try await desk.databases.addProperty(PropertyDraft("State", .select, options: [OptionDraft("Open"), OptionDraft("Done")]), to: database)
+    let options = try await desk.workspace.read { try $0.options(of: state).map(\.id) }
+    let row = try await desk.databases.addRow(to: database, title: "Call", cells: [state: .option(options[1])])
+    let template = try await desk.templates.create(.page, named: "Weekly", for: database)
+    try await upload(desk, to: away)
+    for page in [row, template.root] { try await away.edit(page) { $0.insert([BlockBranch(Block(.paragraph, "asked"))], at: BlockPosition(index: 0)) } }
+    return (desk, away, database)
+  }
+
+  /// The rows with their values and the template with its lines, by the names the owner gave them.
+  private static func tasks(on device: TestDesk) async throws -> [String] {
+    try await device.workspace.read { reads in
+      let names = Dictionary(uniqueKeysWithValues: try reads.all(OptionRecord.self).map { ($0.id, $0.name) })
+      let columns = Set(try reads.all(PropertyRecord.self).map(\.id))
+      func lines(_ page: PageID) throws -> [String] {
+        let tree = try reads.blocks(of: page)
+        return tree.ordered.compactMap { tree[$0]?.text.plain }.filter { !$0.isEmpty }
+      }
+      let rows = try reads.pages(in: .workspace).flatMap { page in
+        try reads.pages(in: .database(page.id)).map { row in
+          let values = try reads.cells(of: row.id).filter { columns.contains($0.key) }.values.map { value in if case .option(let id) = value { names[id] ?? "?" } else { "?" } }
+          return "\(page.title): \(row.title) \(values.sorted()) \(try lines(row.id))"
+        }
+      }
+      return rows.sorted() + (try reads.templates().map { "\($0.name) \(try lines($0.root))" })
+    }
+  }
+
+  @Test func shouldBringBackARowWithItsDatabaseWhoseDeletionIsStillToCome() async throws {
+    var (cut, count) = (0, 0)
+    repeat {
+      let (desk, away, database) = try await Self.tasks()
+      try await desk.pages.trash([database])
+      try await Self.upload(desk, to: away)
+      try await desk.pages.emptyTrash()
+      let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      for part in [lines.prefix(cut), lines.dropFirst(cut)] {
+        _ = try await away.workspace.store.applyRemote(Array(part))
+        try await Self.keep(away)
+      }
+      let found = try await Self.tasks(on: away)
+      #expect(found == ["Tasks: Call [\"Done\"] [\"asked\"]", "Weekly [\"asked\"]"], "in parts of \(cut) and \(lines.count - cut)")
+      try await FolioReconcilerTests.expectEqualToRebuild(away.workspace.store)
+      (cut, count) = (cut + 1, lines.count)
+    } while cut <= count
+  }
+
+  @Test func shouldBringBackARowWhoseNewDatabaseTheOwnerDeletedMeanwhile() async throws {
+    let (desk, away, database) = try await Self.tasks()
+    let later = try await desk.databases.addRow(to: database, title: "Later")
+    try await Self.upload(desk, to: away)
+    try await away.edit(later) { $0.insert([BlockBranch(Block(.paragraph, "asked later"))], at: BlockPosition(index: 0)) }
+    try await desk.pages.trash([database])
+    try await Self.upload(desk, to: away)
+    try await desk.pages.emptyTrash()
+    let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+    let last = try #require(try await away.workspace.read { reads in try PagePurge(database, in: reads).pages.compactMap { try reads.page($0) } }.last { $0.id != database })
+    let cut = try #require(lines.firstIndex { String(decoding: $0, as: UTF8.self).contains(last.id.text) })
+    _ = try await away.workspace.store.applyRemote(Array(lines[..<cut]))
+    try await Self.keep(away)
+    let new = Self.recovered(database)
+    #expect(try await away.titles(in: .database(new)).count == 1)
+    try await away.pages.trash([new])
+    try await away.pages.deleteForever([new])
+    _ = try await away.workspace.store.applyRemote(Array(lines[cut...]))
+    try await Self.keep(away)
+    #expect(try await away.titles(in: .workspace) == [last.title])
+  }
+
+  /// Both devices delete the outer page, one of them without having heard of the inner one, whose deletion then arrives in parts with the keeper at work between.
+  @Test func shouldLetGoOfAPageInsideOneThatIsGoneHereAlready() async throws {
+    var turn = 0
+    var hasCome = true
+    while hasCome {
+      turn += 1
+      let interruption = Interruption()
+      let (desk, away) = (try TestDesk(), try TestDesk(seed: 2, beforeWrite: { interruption.pass() }))
+      let outer = try await desk.addPage("Outer")
+      try await Self.upload(desk, to: away)
+      try await desk.addPage("Inner", [BlockBranch(Block(.paragraph, "first"))], in: .page(outer))
+      for device in [desk, away] {
+        try await device.pages.trash([outer])
+        try await device.pages.emptyTrash()
+      }
+      let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      let store = away.workspace.store
+      let pages = Array(lines.suffix(2))
+      _ = try await store.applyRemote(lines.dropLast(2))
+      interruption.come(before: turn) { _ = try? await store.applyRemote(pages) }
+      try await Self.keep(away)
+      hasCome = interruption.hasCome
+      if !hasCome { _ = try await store.applyRemote(pages) }
+      try await Self.keep(away)
+      let left = try await away.workspace.read { try $0.all(BlockRecord.self).map(\.place.page) }
+      #expect(left.isEmpty, "before write \(turn)")
+      #expect(try await away.outline() == [])
+    }
+  }
+
+  /// Its lines went while it was out of the trash here, so they are about to come back when it goes as well.
+  @Test func shouldPutNoLineOnAPageThatGoesBeforeItsLinesCameBack() async throws {
+    let (desk, away, _, page, inner, _) = try await Self.trashed()
+    try await away.pages.restore([page])
+    try await desk.pages.emptyTrash()
+    let changes = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+    _ = try await away.workspace.store.applyRemote(changes.dropLast(2))
+    try await away.pages.trash([page])
+    _ = try await away.workspace.store.applyRemote(changes.suffix(2))
+    try await Self.keep(away)
+    #expect(try await away.outline() == [])
+    #expect(try await away.texts(of: Self.recovered(inner)) == ["inside"])
+    #expect(try await WorkspaceHealth(away.workspace).check().orphanedBlocks == 0)
+    try await FolioReconcilerTests.expectEqualToRebuild(away.workspace.store)
+  }
+
+  /// Making pages anew takes several writes, and the next part of a sync can come between any two.
+  @Test func shouldTakeInWhatIsLostWhilePagesAreMadeAnew() async throws {
+    var turn = 0
+    var hasCome = true
+    while hasCome {
+      turn += 1
+      let interruption = Interruption()
+      let (desk, away, database) = try await Self.tasks { interruption.pass() }
+      let state = try #require(try await away.workspace.read { try $0.properties(of: database).first { $0.name == "State" } })
+      let open = try #require(try await away.workspace.read { try $0.options(of: state.id).first })
+      let page = try await desk.addPage("Plan", [BlockBranch(Block(.paragraph, "first"))])
+      try await Self.upload(desk, to: away)
+      try await away.edit(page) { $0.insert([BlockBranch(Block(.paragraph, "changed"))], at: BlockPosition(index: 0)) }
+      try await away.databases.addRow(to: database, title: "New", cells: [state.id: .option(open.id)])
+      try await desk.pages.trash([page])
+      try await desk.pages.emptyTrash()
+      try await Self.upload(desk, to: away)
+      try await desk.pages.trash([database])
+      try await desk.pages.emptyTrash()
+      let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      let store = away.workspace.store
+      interruption.come(before: turn) { _ = try? await store.applyRemote(lines) }
+      try await Self.keep(away)
+      hasCome = interruption.hasCome
+      guard hasCome else { break }
+      try await Self.keep(away)
+      #expect(try await away.texts(of: Self.recovered(page)) == ["changed", "first"])
+      #expect(
+        try await Self.tasks(on: away) == ["Tasks: Call [\"Done\"] [\"asked\"]", "Tasks: New [\"Open\"] []", "Weekly [\"asked\"]"], "before write \(turn)")
+      #expect(try await away.workspace.read { reads in try reads.run { try LostRecordTable.pending(in: $0) } }.isEmpty)
+      try await FolioReconcilerTests.expectEqualToRebuild(store)
+    }
+    #expect(turn > 5)
+  }
+
+  /// A window whose page is gone makes it anew for the words it still holds, while the keeper that follows the store is at the same.
+  @Test func shouldMakePagesAnewWhereTwoRunsMeet() async throws {
+    var turn = 0
+    var hasCome = true
+    while hasCome {
+      turn += 1
+      let interruption = Interruption()
+      let (desk, away, database) = try await Self.tasks { interruption.pass() }
+      try await desk.pages.trash([database])
+      try await desk.pages.emptyTrash()
+      try await Self.upload(desk, to: away)
+      let recovery = PageRecovery(workspace: away.workspace)
+      let other = Mutex<Task<Void, any Error>?>(nil)
+      interruption.come(before: turn) { other.withLock { $0 = Task { try await recovery.run() } } }
+      try await recovery.run()
+      try await other.withLock { $0 }?.value
+      hasCome = interruption.hasCome
+      #expect(try await Self.tasks(on: away) == ["Tasks: Call [\"Done\"] [\"asked\"]", "Weekly [\"asked\"]"], "before write \(turn)")
+      #expect(try await away.workspace.read { reads in try reads.run { try LostRecordTable.pending(in: $0) } }.isEmpty)
+      try await FolioReconcilerTests.expectEqualToRebuild(away.workspace.store)
+    }
+    #expect(turn > 5)
+  }
+
+  /// Another device made the page anew already, and a third deletes that one while this one is at it.
+  @Test func shouldMakeAWholePageWhereTheNewOneIsDeletedMeanwhile() async throws {
+    var turn = 0
+    var hasCome = true
+    while hasCome {
+      turn += 1
+      let interruption = Interruption()
+      let (desk, away, third) = (try TestDesk(), try TestDesk(seed: 2, beforeWrite: { interruption.pass() }), try TestDesk(seed: 3))
+      let page = try await desk.addPage("Plan", [BlockBranch(Block(.paragraph, "first"))])
+      try await Self.upload(desk, to: away, third)
+      try await third.edit(page) { $0.insert([BlockBranch(Block(.paragraph, "third"))], at: BlockPosition(index: 1)) }
+      try await away.edit(page) { $0.insert([BlockBranch(Block(.paragraph, "away"))], at: BlockPosition(index: 1)) }
+      try await desk.pages.trash([page])
+      try await desk.pages.emptyTrash()
+      try await Self.upload(desk, to: away, third)
+      try await Self.keep(third)
+      let made = try await third.workspace.store.pendingChanges(limit: .max).map(\.line)
+      _ = try await desk.workspace.store.applyRemote(made)
+      try await desk.pages.trash([Self.recovered(page)])
+      try await desk.pages.emptyTrash()
+      let deleted = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      let store = away.workspace.store
+      interruption.come(before: turn) { _ = try? await store.applyRemote(made + deleted) }
+      try await Self.keep(away)
+      hasCome = interruption.hasCome
+      guard hasCome else { break }
+      try await Self.keep(away)
+      let titles = try await away.titles(in: .workspace)
+      let new = try #require(try await away.workspace.read { try $0.pages(in: .workspace).first })
+      let texts = try await away.texts(of: new.id)
+      #expect(titles == ["Plan"] && texts.first == "first" && texts.contains("away"), "before write \(turn): \(titles) \(texts)")
+      try await FolioReconcilerTests.expectEqualToRebuild(store)
+    }
+    #expect(turn > 5)
+  }
+}
+
+/// Lets something else happen before one of a device's next writes.
+private final class Interruption: Sendable {
+  private struct State {
+    var writes = 0
+    var body: (@Sendable () async -> Void)?
+  }
+
+  private let state = Mutex(State())
+
+  var hasCome: Bool { state.withLock { $0.body == nil } }
+
+  func come(before write: Int, _ body: @escaping @Sendable () async -> Void) { state.withLock { $0 = State(writes: write, body: body) } }
+
+  func pass() {
+    let body = state.withLock { state in
+      state.writes -= 1
+      guard state.writes == 0 else { return nil as (@Sendable () async -> Void)? }
+      defer { state.body = nil }
+      return state.body
+    }
+    guard let body else { return }
+    let isDone = DispatchSemaphore(value: 0)
+    Task.detached {
+      await body()
+      isDone.signal()
+    }
+    isDone.wait()
   }
 }

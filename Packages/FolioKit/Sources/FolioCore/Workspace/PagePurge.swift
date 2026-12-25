@@ -36,10 +36,18 @@ struct PagePurge {
     let kept = try pagesMovedAway(among: batch, in: reads)
     let batch = batch.filter { !kept.contains($0) }
     let owned = try reads.recordsOwned(by: batch, Self.ownedKinds, limit: Self.recordsPerWrite)
-    for ref in owned { try PageRecord.purge(ref, in: &transaction) }
-    guard owned.count < Self.recordsPerWrite else { return (owned.count, 0, false) }
-    let present = try reads.stubs(of: batch)
-    for page in batch where present.contains(where: { $0.id == page }) { try PageRecord.purge(page.ref, in: &transaction) }
+    let isDone = owned.count < Self.recordsPerWrite
+    let present = isDone ? try reads.stubs(of: batch) : []
+    // A template goes after the page that is its content, as everything does after what is in it.
+    let templates = present.reduce(into: [PageID: EntityRef]()) { templates, page in
+      if case .template(let id) = page.container, owned.contains(id.ref) { templates[page.id] = id.ref }
+    }
+    for ref in owned where !templates.values.contains(ref) { try PageRecord.purge(ref, in: &transaction) }
+    guard isDone else { return (owned.count, 0, false) }
+    for page in batch where present.contains(where: { $0.id == page }) {
+      try PageRecord.purge(page.ref, in: &transaction)
+      if let template = templates[page] { try PageRecord.purge(template, in: &transaction) }
+    }
     try RecentTable.forget(batch, in: reads)
     try RecoveredTable.forget(batch, in: reads)
     try reads.run { database in for page in batch { try FoldStore.forget(page, in: database) } }

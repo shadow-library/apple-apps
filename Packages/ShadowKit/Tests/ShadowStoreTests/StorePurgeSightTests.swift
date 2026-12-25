@@ -101,6 +101,30 @@ struct StorePurgeSightTests {
     #expect(try VaultState(decodingLines: state.encodedLines()) == state)
   }
 
+  /// What the build before this one left: its purges say nothing, and it has no place for what they could say.
+  @Test("should go on in a store of an earlier build, with the digest it had there")
+  func shouldGoOnInAnEarlierStore() async throws {
+    let directory = TemporaryDirectory()
+    let clock = Fixture.clock(1, replica: 1)
+    let old = Fixture.change(.purge, draft.kind, draft.key, clock: Fixture.clock(2, replica: 1)).canonicalBytes()
+    let digest = try await {
+      let store = try VaultStore.open(.file(directory.storeURL), registry: Fixture.v1, wallClock: ManualClock().function)
+      _ = try await store.applyRemote([Self.set(["title": "a"], clock), Self.set(["title": "b"], clock, draft), old])
+      try await store.write { transaction in
+        try transaction.database.execute(sql: "ALTER TABLE tombstone DROP COLUMN seen")
+        try transaction.database.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = ?", arguments: [KernelSchema.sightMigrationIdentifier])
+      }
+      return Fixture.state([Self.set(["title": "a"], clock), Self.set(["title": "b"], clock, draft), old].compactMap { try? Stored.record($0) }).digest
+    }()
+    let recorder = PurgeRecorder()
+    let store = try VaultStore.open(.file(directory.storeURL), registry: Fixture.v1, wallClock: ManualClock().function, reconciler: recorder)
+    #expect(try await store.loadState(.vault).digest == digest)
+    let newer = Fixture.clock(3, replica: 2)
+    _ = try await store.applyRemote([Self.set(["status": "draft"], newer), Self.purge(Fixture.clock(9), seen: [clock]), old])
+    #expect(recorder.purges.last?[note]?.unseen == [newer])
+    #expect(try await store.loadState(.vault).state(of: draft) == .purged(PurgedState(clock: Fixture.clock(2, replica: 1))))
+  }
+
   @Test("should be what either of two purging devices had seen, in any order")
   func shouldJoinSights() throws {
     let (first, second) = (Fixture.clock(1, replica: 1), Fixture.clock(2, replica: 2))
