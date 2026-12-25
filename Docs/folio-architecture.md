@@ -84,7 +84,7 @@ What a later version has to keep to in return, or this one cannot read its recor
 - An added member has to be safe to ignore. One that changes what the value beside it means needs a new operator, frequency, type or kind instead, which this version then leaves out as a whole.
 - A cell's value and a filter's group have one member, which names the kind. With another beside it they are of a kind this version does not know.
 - An icon, a cover, a cell's value and a filter's condition are one value each: the owner setting another replaces all of it.
-- What belongs to a block goes into its attributes. A member beside a block's text or place outlives edits, moves and the merge, but no copy and no version of the page has it.
+- What belongs to a block goes into its attributes. A member beside a block's text or place outlives edits, moves, the merge and a copy of its page, but a copy of the block alone and a version of the page are without it.
 - A new kind or field of the schema is kept by the store and carried on by sync, but older versions copy pages without it.
 
 ## The index
