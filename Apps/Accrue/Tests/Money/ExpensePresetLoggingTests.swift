@@ -191,6 +191,12 @@ struct ExpensePresetLoggingTests {
     form.occurredOn = TestClock.day(-40)
     #expect(form.currency == MoneyFixture.krone, "a filled currency stays as a picked one would")
   }
+
+  @Test(
+    "should read only whole numbers as a quantity, in any script", arguments: [("3", 3), (" 12 ", 12), ("٣", 3), ("1.5", nil), ("1,5", nil), ("-2", nil), ("", nil), ("2x", nil)])
+  func readsWholeQuantities(text: String, quantity: Int?) {
+    #expect(ExpensePresetQuantitySheet.wholeNumber(text) == quantity)
+  }
 }
 
 private struct TestFailure: Error, CustomStringConvertible {

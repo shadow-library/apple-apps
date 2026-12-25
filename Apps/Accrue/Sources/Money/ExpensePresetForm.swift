@@ -78,7 +78,7 @@ final class ExpensePresetForm {
 
   var priceIssue: String? {
     guard !priceText.trimmingCharacters(in: .whitespaces).isEmpty, case .failure(let refusal) = price else { return nil }
-    return MoneyLabels.amountIssue(refusal, currency: currency, format: format, locale: locale)
+    return MoneyLabels.amountIssue(refusal, typed: priceText, currency: currency, format: format, locale: locale)
   }
 
   var draft: ExpensePresetDraft? {
@@ -118,6 +118,21 @@ final class ExpensePresetForm {
     } catch {
       failure = WritingErrors.presented(error)
       return nil
+    }
+  }
+
+  func delete() async -> Bool {
+    guard let editing, !isSaving else { return false }
+    let id = editing.id
+    isSaving = true
+    failure = nil
+    defer { isSaving = false }
+    do {
+      try await writer.write { _, transaction in try ExpensePresetEdits.delete(id, in: &transaction) }
+      return true
+    } catch {
+      failure = WritingErrors.presented(error)
+      return false
     }
   }
 

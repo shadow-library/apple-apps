@@ -11,6 +11,7 @@ final class ExpensePresetsModel {
   private(set) var isWriting = false
   private(set) var failure: PresentedError?
   @ObservationIgnored let context: AccrueScreenContext
+  @ObservationIgnored private var runs = LatestRun()
 
   init(context: AccrueScreenContext) {
     self.context = context
@@ -19,7 +20,8 @@ final class ExpensePresetsModel {
   var canAdd: Bool { presets.state.value.map { $0.count < ExpensePresetEdits.maximumPresets } ?? false }
 
   func run() async {
-    defer { presets.stop() }
+    let run = runs.begin()
+    defer { if runs.isLatest(run) { presets.stop() } }
     await presets.consume(ExpensePresetReads.observe(in: context.store))
   }
 

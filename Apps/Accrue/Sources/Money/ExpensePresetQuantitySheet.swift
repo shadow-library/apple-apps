@@ -20,7 +20,7 @@ private struct ExpensePresetQuantityPresenter: ViewModifier {
 
   func body(content: Content) -> some View {
     content.sheet(item: $entry, onDismiss: openChosen) { entry in
-      ExpensePresetQuantitySheet(entry: entry, logger: logger) { chosen = $0 }
+      ExpensePresetQuantitySheet(entry: entry, purpose: .log(logger)) { chosen = $0 }
     }
   }
 
@@ -33,16 +33,39 @@ private struct ExpensePresetQuantityPresenter: ViewModifier {
 }
 
 struct ExpensePresetQuantitySheet: View {
+  enum Purpose {
+    case log(ExpensePresetLogger)
+    /// The expense form's own preset: the form takes the total and the owner saves it there.
+    case fill
+  }
+
   let entry: ExpensePresetEntry
-  let logger: ExpensePresetLogger
-  let editDetails: (ExpensePrefill) -> Void
-  @State private var typed: Int? = 1
+  let purpose: Purpose
+  let use: (ExpensePrefill) -> Void
+  @State private var typedText = "1"
   @Environment(\.dismiss) private var dismiss
   @Environment(\.locale) private var locale
 
   private var preset: ExpensePresetRecord { entry.preset }
 
+  private var logger: ExpensePresetLogger? {
+    guard case .log(let logger) = purpose else { return nil }
+    return logger
+  }
+
+  private var typed: Int? { Self.wholeNumber(typedText) }
+
   private var quantity: Int? { typed.flatMap { ExpensePresetQuantity.range.contains($0) ? $0 : nil } }
+
+  /// Digits alone in any script, so 1.5 is refused instead of read as 1.
+  static func wholeNumber(_ text: String) -> Int? {
+    let digits = text.trimmingCharacters(in: .whitespaces).map(\.wholeNumberValue)
+    guard !digits.isEmpty, digits.count <= 4 else { return nil }
+    return digits.reduce(Int?.some(0)) { total, digit in
+      guard let total, let digit, digit < 10 else { return nil }
+      return total * 10 + digit
+    }
+  }
 
   private var total: Result<Int64, FinanceError>? {
     guard let quantity else { return nil }
@@ -62,16 +85,21 @@ struct ExpensePresetQuantitySheet: View {
     return WritingErrors.presented(refusal)?.headline
   }
 
-  private var canLog: Bool {
+  private var isLogging: Bool { logger?.isLogging == true }
+
+  private var canConfirm: Bool {
     guard case .success = total else { return false }
-    return !logger.isLogging
+    return !isLogging
   }
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      Text("How many?", tableName: "Money").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+      VStack(alignment: .leading, spacing: Spacing.space05) {
+        Text(verbatim: preset.name).shadowFont(.title3).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+        Text("How many?", tableName: "Money").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+      }
       HStack(spacing: Spacing.space3) {
-        TextField(value: $typed, format: .number) { Text("How many?", tableName: "Money") }
+        TextField(text: $typedText, prompt: Text(verbatim: "1").shadowPrompt()) { Text("How many?", tableName: "Money") }
           .shadowField(identifier: MoneyAccessibilityID.presetQuantityField)
           #if os(iOS)
             .keyboardType(.numberPad)
@@ -87,42 +115,54 @@ struct ExpensePresetQuantitySheet: View {
           .shadowFont(.body).monospacedDigit().foregroundStyle(ShadowColor.textPrimary)
           .accessibilityIdentifier(MoneyAccessibilityID.presetQuantityTotal)
       }
-      if let failure = logger.failure {
+      if let failure = logger?.failure {
         MoneyFailureMessage(failure: failure, identifier: MoneyAccessibilityID.presetQuantityFailure)
       }
-      Button {
-        guard let quantity else { return }
-        editDetails(ExpensePrefill(preset, quantity: quantity))
-        dismiss()
-      } label: {
-        Text("Edit Details…", tableName: "Money")
+      if logger != nil {
+        Button(action: fill) { Text("Edit Details…", tableName: "Money") }
+          .buttonStyle(.shadowPlain)
+          .disabled(quantity == nil || isLogging)
+          .accessibilityIdentifier(MoneyAccessibilityID.presetQuantityEditDetails)
       }
-      .buttonStyle(.shadowBordered)
-      .disabled(quantity == nil || logger.isLogging)
-      .accessibilityIdentifier(MoneyAccessibilityID.presetQuantityEditDetails)
+      ShadowButtonRow(spacing: Spacing.space3, fillsWidth: true) {
+        Button {
+          dismiss()
+        } label: {
+          Text("Cancel", tableName: "Money").frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.shadowBordered)
+        .disabled(isLogging)
+        .keyboardShortcut(.cancelAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.presetQuantityCancel)
+        Button(action: confirm) {
+          (logger == nil ? Text("Fill In", tableName: "Money") : Text("Log", tableName: "Money")).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.shadowFilled)
+        .disabled(!canConfirm)
+        .keyboardShortcut(.defaultAction)
+        .accessibilityIdentifier(MoneyAccessibilityID.presetQuantityLog)
+      }
     }
     .padding(Spacing.space4)
     .shadowFittedDetents()
-    .shadowSheetHeader(
-      Text(verbatim: preset.name), contentInsets: .none,
-      cancel: ShadowSheetCancel(Text("Cancel", tableName: "Money"), isDisabled: logger.isLogging, identifier: MoneyAccessibilityID.presetQuantityCancel) {
-        dismiss()
-      },
-      confirm: ShadowSheetConfirm(Text("Log", tableName: "Money"), isDisabled: !canLog, submitShortcut: true, identifier: MoneyAccessibilityID.presetQuantityLog) {
-        log()
-      }
-    )
-    .interactiveDismissDisabled(logger.isLogging)
+    .interactiveDismissDisabled(isLogging)
   }
 
   private var stepped: Binding<Int> {
     Binding(
       get: { min(max(typed ?? ExpensePresetQuantity.range.lowerBound, ExpensePresetQuantity.range.lowerBound), ExpensePresetQuantity.range.upperBound) },
-      set: { typed = $0 })
+      set: { typedText = String($0) })
   }
 
-  private func log() {
-    guard let quantity, canLog else { return }
+  private func fill() {
+    guard let quantity else { return }
+    use(ExpensePrefill(preset, quantity: quantity))
+    dismiss()
+  }
+
+  private func confirm() {
+    guard let quantity, canConfirm else { return }
+    guard let logger else { return fill() }
     Task { if await logger.log(entry, quantity: quantity) != nil { dismiss() } }
   }
 }

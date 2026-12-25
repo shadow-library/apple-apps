@@ -19,7 +19,7 @@ struct ExpensePresetsView: View {
           message: Text("Save an expense you log often as a preset to log it in one tap.", tableName: "Money"), identifier: MoneyAccessibilityID.presetsEmpty
         ) {
           NavigationLink(value: AccrueRoute.money(.newPreset)) { Text("New Preset", tableName: "Money") }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.shadowFilled)
             .accessibilityIdentifier(MoneyAccessibilityID.presetsAddEmpty)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -46,14 +46,13 @@ struct ExpensePresetsView: View {
       #endif
     }
     .shadowScreen(.pushed)
-    .task { await model.run() }
+    .sectionTask { [model] in await model.run() }
   }
 }
 
 private struct ExpensePresetsList: View {
   let model: ExpensePresetsModel
   let entries: [ExpensePresetEntry]
-  @State private var deleting: ExpensePresetEntry?
 
   var body: some View {
     List {
@@ -62,17 +61,7 @@ private struct ExpensePresetsList: View {
       }
       Section {
         ForEach(Array(entries.enumerated()), id: \.element.id) { index, entry in
-          ExpensePresetRow(entry: entry)
-            .contextMenu { actions(index, entry) }
-            .accessibilityActions { actions(index, entry) }
-            .swipeActions(edge: .trailing) {
-              Button(role: .destructive) {
-                deleting = entry
-              } label: {
-                Text("Delete Preset", tableName: "Money")
-              }
-              .accessibilityIdentifier(MoneyAccessibilityID.presetRowSwipeDelete(entry.id))
-            }
+          ExpensePresetItem(model: model, entry: entry, index: index, count: entries.count)
         }
         .onMove { sources, destination in Task { await model.move(from: sources, to: destination) } }
       } footer: {
@@ -83,12 +72,65 @@ private struct ExpensePresetsList: View {
       }
     }
     .disabled(model.isWriting)
-    .confirmationDialog(
-      Text("Delete this preset?", tableName: "Money"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible,
-      presenting: deleting
-    ) { entry in
+  }
+}
+
+private struct ExpensePresetItem: View {
+  let model: ExpensePresetsModel
+  let entry: ExpensePresetEntry
+  let index: Int
+  let count: Int
+  @State private var isConfirmingDelete = false
+
+  var body: some View {
+    ExpensePresetRow(entry: entry)
+      .contextMenu { actions.shadowMenuContent() }
+      .accessibilityActions { actions }
+      .swipeActions(edge: .trailing) {
+        // A destructive role removes the row at once, and the question attached to it with it.
+        Button {
+          isConfirmingDelete = true
+        } label: {
+          Text("Delete Preset", tableName: "Money")
+        }
+        .tint(ShadowColor.dangerSolid)
+        .accessibilityIdentifier(MoneyAccessibilityID.presetRowSwipeDelete(entry.id))
+      }
+      .deletePresetDialog(entry.preset.name, isPresented: $isConfirmingDelete) { await model.delete(entry.id) }
+  }
+
+  @ViewBuilder
+  private var actions: some View {
+    if index > 0 {
+      Button {
+        Task { await model.move(from: [index], to: index - 1) }
+      } label: {
+        Label(title: { Text("Move Up", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
+      }
+      .accessibilityIdentifier(MoneyAccessibilityID.presetRowMoveUp(entry.id))
+    }
+    if index + 1 < count {
+      Button {
+        Task { await model.move(from: [index], to: index + 2) }
+      } label: {
+        Label(title: { Text("Move Down", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
+      }
+      .accessibilityIdentifier(MoneyAccessibilityID.presetRowMoveDown(entry.id))
+    }
+    Button(role: .destructive) {
+      isConfirmingDelete = true
+    } label: {
+      Label(title: { Text("Delete Preset", tableName: "Money") }, icon: { Image(systemName: "trash") })
+    }
+    .accessibilityIdentifier(MoneyAccessibilityID.presetRowDelete(entry.id))
+  }
+}
+
+extension View {
+  func deletePresetDialog(_ name: String, isPresented: Binding<Bool>, delete: @escaping () async -> Void) -> some View {
+    shadowConfirmationDialog(Text("Delete this preset?", tableName: "Money"), isPresented: isPresented, titleVisibility: .visible) {
       Button(role: .destructive) {
-        Task { await model.delete(entry.id) }
+        Task { await delete() }
       } label: {
         Text("Delete Preset", tableName: "Money")
       }
@@ -100,35 +142,9 @@ private struct ExpensePresetsList: View {
       }
       .shadowDialogCancelAction()
       .accessibilityIdentifier(MoneyAccessibilityID.presetsDeleteCancel)
-    } message: { entry in
-      Text("Expenses already logged from \(entry.preset.name) stay as they are.", tableName: "Money")
+    } message: {
+      Text("Expenses already logged from \(name) stay as they are.", tableName: "Money")
     }
-  }
-
-  @ViewBuilder
-  private func actions(_ index: Int, _ entry: ExpensePresetEntry) -> some View {
-    if index > 0 {
-      Button {
-        Task { await model.move(from: [index], to: index - 1) }
-      } label: {
-        Label(title: { Text("Move Up", tableName: "Money") }, icon: { Image(systemName: "arrow.up") })
-      }
-      .accessibilityIdentifier(MoneyAccessibilityID.presetRowMoveUp(entry.id))
-    }
-    if index + 1 < entries.count {
-      Button {
-        Task { await model.move(from: [index], to: index + 2) }
-      } label: {
-        Label(title: { Text("Move Down", tableName: "Money") }, icon: { Image(systemName: "arrow.down") })
-      }
-      .accessibilityIdentifier(MoneyAccessibilityID.presetRowMoveDown(entry.id))
-    }
-    Button(role: .destructive) {
-      deleting = entry
-    } label: {
-      Text("Delete Preset", tableName: "Money")
-    }
-    .accessibilityIdentifier(MoneyAccessibilityID.presetRowDelete(entry.id))
   }
 }
 
@@ -158,6 +174,6 @@ private struct ExpensePresetRow: View {
 
   private var subtitle: String {
     let preset = entry.preset
-    return [MoneyLabels.categoryName(preset.category), preset.merchant].compactMap(\.self).joined(separator: " · ")
+    return [MoneyLabels.categoryName(preset.category, label: entry.categoryLabel), preset.merchant].compactMap(\.self).joined(separator: " · ")
   }
 }

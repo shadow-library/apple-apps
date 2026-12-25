@@ -19,6 +19,7 @@ struct ExpensePresetChips: View {
   let entries: [ExpensePresetEntry]
   let chipID: (UUID) -> String
   let mode: Mode
+  @State private var asking: ExpensePresetEntry?
   @Environment(\.locale) private var locale
   @Environment(\.shadowShowToast) private var showToast
 
@@ -48,6 +49,11 @@ struct ExpensePresetChips: View {
         }
       }
     }
+    .sheet(item: $asking) { entry in
+      ExpensePresetQuantitySheet(entry: entry, purpose: .fill) { prefill in
+        if case .fills(let fill) = mode { fill(prefill) }
+      }
+    }
     .task(id: logger?.confirming) {
       guard let logger, logger.confirming != nil else { return }
       try? await Task.sleep(for: RelogGuard.confirmation)
@@ -63,6 +69,10 @@ struct ExpensePresetChips: View {
   private func choose(_ entry: ExpensePresetEntry) {
     switch mode {
     case .fills(let fill):
+      guard entry.preset.tap != .known(.asksQuantity) else {
+        asking = entry
+        return
+      }
       fill(ExpensePrefill(entry.preset))
     case .logs(let logger, _, let outcome):
       logger.presentsToasts { showToast($0) }
