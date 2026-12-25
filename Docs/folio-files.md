@@ -15,7 +15,7 @@ fetched. How to run the app is in [folio-setup.md](folio-setup.md), how it is bu
 | Print or send | PDF |
 
 Only the first two are lossless. A backup holds every record, those a newer version wrote included, and every attachment that is on the device. The app also makes
-backups by itself once a day and before a restore, a large import or a move; **those list the attachments and do not contain them**, since the files are in the
+backups by itself once a day and before a restore or a large import; **those list the attachments and do not contain them**, since the files are in the
 workspace as long as it is there. Seven days, four weeks and three of each other kind are kept. They lie beside the workspace on the same device, so they help against
 a mistake and not against a lost device.
 
