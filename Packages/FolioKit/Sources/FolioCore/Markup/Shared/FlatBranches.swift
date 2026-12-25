@@ -5,8 +5,9 @@ struct FlatBranches {
     var block: Block
   }
 
-  /// Deeper than anyone nests blocks. What is read from elsewhere can say anything, and what goes over a tree calls itself for every level.
-  static let deepest = 256
+  /// Deeper than anyone nests blocks. What is stored or read from elsewhere can say anything, and what goes over branches calls itself for every level, on the 512 KB
+  /// stack of a worker thread. So all branches are made here or by a reader that keeps to the same depth.
+  static let deepest = MarkupLimits.depth
 
   var entries = [Entry]()
 
@@ -22,8 +23,20 @@ struct FlatBranches {
     }
   }
 
+  /// The blocks of a tree under the given ones, those included.
+  init(_ ids: [BlockID], in tree: BlockTree) {
+    var open = ids.reversed().map { (id: $0, depth: 0) }
+    while let (id, depth) = open.popLast() {
+      guard let block = tree[id] else { continue }
+      entries.append(Entry(depth: depth, block: block))
+      open += tree.children(of: id).reversed().map { (id: $0, depth: depth + 1) }
+    }
+  }
+
   /// A block deeper than one level below the one before it goes one level below, and one deeper than the deepest level beside its parent.
-  var branches: [BlockBranch] {
+  var branches: [BlockBranch] { branches(atMost: Self.deepest) }
+
+  func branches(atMost deepest: Int) -> [BlockBranch] {
     var levels: [[BlockBranch]] = [[]]
     func close(to depth: Int) {
       while levels.count > depth + 1 {
@@ -32,7 +45,7 @@ struct FlatBranches {
       }
     }
     for entry in entries {
-      let depth = min(max(entry.depth, 0), levels.last?.isEmpty ?? true ? levels.count - 1 : levels.count, Self.deepest)
+      let depth = min(max(entry.depth, 0), levels.last?.isEmpty ?? true ? levels.count - 1 : levels.count, max(deepest, 0))
       close(to: depth)
       if depth == levels.count { levels.append([]) }
       levels[depth].append(BlockBranch(entry.block))

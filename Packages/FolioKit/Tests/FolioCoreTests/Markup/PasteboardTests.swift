@@ -131,9 +131,9 @@ struct BlockClipboardTests {
     #expect(try BlockClipboard.branches(in: BlockClipboard.data([BlockBranch(unknown)])) == [BlockBranch(unknown)])
   }
 
-  @Test func shouldKeepTreesDeeperThanJSONMayNest() throws {
+  @Test func shouldKeepTreesAsDeepAsTheyGo() throws {
     var branch = BlockBranch(Block(.bulleted, "end"))
-    for _ in 0..<200 { branch = BlockBranch(Block(.bulleted, "x"), [branch]) }
+    for _ in 0..<FlatBranches.deepest { branch = BlockBranch(Block(.bulleted, "x"), [branch]) }
     #expect(try BlockClipboard.branches(in: BlockClipboard.data([branch])) == [branch])
   }
 
