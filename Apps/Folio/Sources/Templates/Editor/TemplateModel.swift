@@ -84,8 +84,13 @@ final class TemplateModel {
     window.perform(TemplateErrors.headline) { [writes] in try await work(writes) }
   }
 
-  func rename(_ name: String) { perform { [id] in try await $0.rename(id, to: name) } }
-  func setSummary(_ summary: String) { perform { [id] in try await $0.setSummary(summary, of: id) } }
+  func name(_ template: TemplateRecord) -> SavedText { field(template.name) { [writes, id] in try await writes.rename(id, to: $0) } }
+  func summary(_ template: TemplateRecord) -> SavedText { field(template.summary) { [writes, id] in try await writes.setSummary($0, of: id) } }
+
+  private func field(_ stored: String, _ write: @escaping @MainActor (String) async throws -> Void) -> SavedText {
+    SavedText(stored, write: write) { [window] error in window.failure = FolioErrors.presented(error, headline: TemplateErrors.headline) }
+  }
+
   func setIcon(_ icon: PageIcon?) { perform { [id] in try await $0.setIcon(icon, of: id) } }
   func setDatabase(_ database: PageID?) { perform { [id] in try await $0.setDatabase(database, of: id) } }
   func setUsual(_ isUsual: Bool, of database: PageID) { perform { [id] in try await $0.setDefault(isUsual ? id : nil, forRowsOf: database) } }

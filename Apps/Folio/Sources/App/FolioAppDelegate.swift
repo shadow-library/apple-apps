@@ -75,7 +75,7 @@ final class FolioAppDelegate: NSObject {
   extension FolioAppDelegate: NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
       launched()
-      observe(NSWindow.willCloseNotification) { await UnsavedWork.shared.flushAll(within: Self.quitDeadline) }
+      observe(NSWindow.willCloseNotification) { await UnsavedWork.shared.finishAll(within: Self.quitDeadline) }
       observe(NSApplication.didBecomeActiveNotification) { [sync] in await sync.activated() }
       observe(NSWindow.didBecomeMainNotification) { [sync] in await sync.activated() }
       if SyncCapabilities.current.registersForRemoteNotifications { NSApplication.shared.registerForRemoteNotifications() }
@@ -89,7 +89,7 @@ final class FolioAppDelegate: NSObject {
       Compositions.shared.endAll()
       guard UnsavedWork.shared.hasWork || sync.status != .off else { return .terminateNow }
       Task { @MainActor in
-        await UnsavedWork.shared.flushAll(within: Self.quitDeadline)
+        await UnsavedWork.shared.finishAll(within: Self.quitDeadline)
         await sync.uploadBeforeQuitting(within: Self.quitDeadline)
         sender.reply(toApplicationShouldTerminate: true)
       }

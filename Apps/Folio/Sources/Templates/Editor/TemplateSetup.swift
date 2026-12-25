@@ -52,12 +52,12 @@ extension View {
   func setupHeader() -> some View { foregroundStyle(ShadowColor.textSecondary) }
 }
 
-/// The name, icon and summary. Words are saved a moment after the last key, and at once when the field or the screen is left.
+/// The name, icon and summary.
 private struct TemplateDetailsSection: View {
   let model: TemplateModel
   let template: TemplateRecord
-  @State private var name: EditedText
-  @State private var summary: EditedText
+  @State private var name: SavedText
+  @State private var summary: SavedText
   @State private var isChoosingIcon = false
   @FocusState private var focus: Field?
 
@@ -68,8 +68,8 @@ private struct TemplateDetailsSection: View {
   init(model: TemplateModel, template: TemplateRecord) {
     self.model = model
     self.template = template
-    _name = State(initialValue: EditedText(template.name))
-    _summary = State(initialValue: EditedText(template.summary))
+    _name = State(initialValue: model.name(template))
+    _summary = State(initialValue: model.summary(template))
   }
 
   var body: some View {
@@ -83,9 +83,8 @@ private struct TemplateDetailsSection: View {
           .onSubmit(saveName)
           .accessibilityIdentifier(TemplatesAccessibilityID.setupName)
       }
-      .onChange(of: template.name) { _, stored in name.receive(stored) }
+      .onChange(of: template.name) { _, stored in name.hear(stored) }
       .onChange(of: focus) { old, _ in if old == .name { saveName() } }
-      .task(id: name.text) { if await pause(name) { saveName() } }
       .task { if model.takeNameRequest() { focus = .name } }
       .onDisappear(perform: saveName)
       TextField(text: $summary.text, prompt: Text("What it is for", tableName: "Templates"), axis: .vertical) { Text("What it is for", tableName: "Templates") }
@@ -94,21 +93,14 @@ private struct TemplateDetailsSection: View {
         .focused($focus, equals: .summary)
         .onSubmit(saveSummary)
         .accessibilityIdentifier(TemplatesAccessibilityID.setupSummary)
-        .onChange(of: template.summary) { _, stored in summary.receive(stored) }
+        .onChange(of: template.summary) { _, stored in summary.hear(stored) }
         .onChange(of: focus) { old, _ in if old == .summary { saveSummary() } }
-        .task(id: summary.text) { if await pause(summary) { saveSummary() } }
         .onDisappear(perform: saveSummary)
     }
   }
 
-  private func pause(_ text: EditedText) async -> Bool {
-    guard text.isChanged else { return false }
-    try? await Task.sleep(for: .milliseconds(700))
-    return !Task.isCancelled
-  }
-
-  private func saveName() { if let text = name.take() { model.rename(text) } }
-  private func saveSummary() { if let text = summary.take() { model.setSummary(text) } }
+  private func saveName() { Task { await name.save() } }
+  private func saveSummary() { Task { await summary.save() } }
 
   private var iconButton: some View {
     Button {

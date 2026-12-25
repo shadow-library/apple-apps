@@ -41,6 +41,11 @@ struct TextCellEditor: View {
     }
     .onChange(of: cell.value) { _, value in draft.follow(CellTyping.text(of: value, as: input, locale: .autoupdatingCurrent)) }
     .onDisappear { keep() }
+    .savesBeforeStopping {
+      guard !hasLeft, draft.isChanged, fits else { return }
+      save()
+      draft = EditDraft(text)
+    }
   }
 
   private var line: some View {

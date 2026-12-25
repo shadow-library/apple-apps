@@ -13,10 +13,11 @@ public final class UnsavedWork {
   public static let shared = UnsavedWork()
 
   private var flushes: [UUID: Flush] = [:]
+  private var writes: [UUID: Task<Void, Never>] = [:]
 
   public init() {}
 
-  public var hasWork: Bool { !flushes.isEmpty }
+  public var hasWork: Bool { !flushes.isEmpty || !writes.isEmpty }
 
   public func register(_ flush: @escaping Flush) -> UUID {
     let token = UUID()
@@ -28,11 +29,34 @@ public final class UnsavedWork {
     flushes[token] = nil
   }
 
+  /// Keeps the app from stopping before a write that has begun has come to its end.
+  public func hold(_ write: Task<Void, Never>) {
+    let token = UUID()
+    writes[token] = write
+    Task {
+      await write.value
+      writes[token] = nil
+    }
+  }
+
   public func flushAll() async {
     for flush in Array(flushes.values) { await flush() }
   }
 
-  public func flushAll(within timeout: Duration) async {
+  public func flushAll(within timeout: Duration) async { await Self.wait(within: timeout) { await self.flushAll() } }
+
+  /// Before the app stops: also waits for the writes under way, those a flush began included. A held write must not call this, or it would wait for itself.
+  public func finishAll(within timeout: Duration) async {
+    await Self.wait(within: timeout) {
+      await self.flushAll()
+      while let (token, write) = self.writes.first {
+        await write.value
+        self.writes[token] = nil
+      }
+    }
+  }
+
+  private static func wait(within timeout: Duration, for work: @escaping Flush) async {
     await withCheckedContinuation { continuation in
       var finished = false
       let finish: @MainActor () -> Void = {
@@ -41,7 +65,7 @@ public final class UnsavedWork {
         continuation.resume()
       }
       Task { @MainActor in
-        await self.flushAll()
+        await work()
         finish()
       }
       Task { @MainActor in
@@ -56,10 +80,10 @@ public final class UnsavedWork {
       let application = UIApplication.shared
       var identifier = UIBackgroundTaskIdentifier.invalid
       identifier = application.beginBackgroundTask(withName: "flush-unsaved-work") { application.endBackgroundTask(identifier) }
-      await flushAll(within: .seconds(20))
+      await finishAll(within: .seconds(20))
       if identifier != .invalid { application.endBackgroundTask(identifier) }
     #else
-      await flushAll(within: .seconds(5))
+      await finishAll(within: .seconds(5))
     #endif
   }
 }
