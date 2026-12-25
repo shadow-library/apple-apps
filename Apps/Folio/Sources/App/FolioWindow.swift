@@ -43,8 +43,6 @@ struct FolioWindow: View {
       services.backups.runIfDue()
     }
     .onChange(of: services.day.today) { services.backups.runIfDue() }
-    // Another window may have closed without taking its own.
-    .onChange(of: scenePhase) { _, phase in if phase == .active { takeFiles() } }
   }
 
   private var layout: FolioLayout { sizeClass == .compact ? .tabs : .columns }
