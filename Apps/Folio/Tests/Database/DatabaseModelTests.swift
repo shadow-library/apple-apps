@@ -34,10 +34,10 @@ struct OpenDatabase {
   func cell(_ property: PropertyID, of row: PageID) async throws -> CellValue? { try await bench.workspace.read { try $0.cells(of: row)[property] } }
 
   /// Waits for a write that a button asked for.
-  func until(_ property: PropertyID, of row: PageID, is value: CellValue?) async throws {
+  func until(_ property: PropertyID, of row: PageID, is value: CellValue?, at location: SourceLocation = #_sourceLocation) async throws {
     let deadline = ContinuousClock.now + .seconds(20)
     while try await cell(property, of: row) != value {
-      try #require(ContinuousClock.now < deadline && window.failure == nil)
+      try #require(ContinuousClock.now < deadline && window.failure == nil, sourceLocation: location)
       try await Task.sleep(for: .milliseconds(5))
     }
   }

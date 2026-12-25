@@ -77,7 +77,7 @@ private struct RestoreContent: View {
 
   private func working(_ title: Text) -> some View {
     TransferProgressView(title: title, step: model.step, isStopping: model.isStopping, identifier: TransferAccessibilityID.restoreProgress)
-      .frame(maxWidth: 420)
+      .frame(maxWidth: TransferProgressView.width)
       .padding(Spacing.space5)
   }
 

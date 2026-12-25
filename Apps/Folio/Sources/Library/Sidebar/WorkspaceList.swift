@@ -46,6 +46,11 @@ struct WorkspaceList: View {
     .onChange(of: library.revision, initial: true) { outline.refresh() }
     .onChange(of: window.navigator.root) { outline.refresh() }
     .toolbar {
+      #if os(iOS)
+        if let settings = library.settings, WorkspaceMark.isShown(for: settings) {
+          ToolbarItem(placement: .topBarLeading) { WorkspaceMark(settings: settings).shadowBarItem() }
+        }
+      #endif
       ToolbarItem(placement: .primaryAction) { NewMenu(container: .workspace, identifier: LibraryAccessibilityID.sidebarNew, actions: actions).shadowBarItem() }
     }
     .task { if kind == .screen { await recents.run { RecentPages(services.workspace).observeOpened(limit: Self.recentCount) } } }
@@ -59,6 +64,9 @@ struct WorkspaceList: View {
         if let failure = library.failure {
           LibraryFailureRow(failure: failure, identifier: LibraryAccessibilityID.sidebarRetry) { library.retry() }
         }
+        #if os(macOS)
+          if let settings = library.settings, WorkspaceMark.isShown(for: settings) { Section { WorkspaceMark(settings: settings) } }
+        #endif
         if kind == .sidebar { places }
         if !tree.favorites.isEmpty { favorites(tree.favorites) }
         if kind == .screen, let recent = recents.state.value, !recent.isEmpty { self.recent(recent) }
@@ -85,15 +93,15 @@ struct WorkspaceList: View {
       place(.home, Text("Home", tableName: "Workspace"), "house")
       place(.search, Text("Search", tableName: "Workspace"), "magnifyingglass")
       place(.templates, Text("Templates", tableName: "Workspace"), "square.on.square.dashed")
-      if library.conflictCount > 0 { conflicts }
+      if library.waitingCount > 0 { conflicts }
     }
   }
 
-  private var conflicts: some View { place(.conflicts, Text("Conflicts", tableName: "Workspace"), "exclamationmark.triangle", badge: .alert(library.conflictCount)) }
+  private var conflicts: some View { place(.conflicts, Text("Conflicts", tableName: "Workspace"), "exclamationmark.triangle", badge: .alert(library.waitingCount)) }
 
   private var end: some View {
     Section {
-      if kind == .screen, library.conflictCount > 0 { conflicts }
+      if kind == .screen, library.waitingCount > 0 { conflicts }
       place(.trash, Text("Trash", tableName: "Workspace"), "trash")
         .onDrop(of: [PageDrag.type], isTargeted: nil) { _ in
           actions.trash(PageDrag.pages)

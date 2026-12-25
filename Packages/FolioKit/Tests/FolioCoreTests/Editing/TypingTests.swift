@@ -77,6 +77,24 @@ struct TypingTests {
     #expect(!editor.canRedo && editor.redo() == nil)
   }
 
+  @Test func shouldKeepTheMarkOfAStepThroughUndoAndRedo() {
+    var editor = EditorState(sketch: "p abc")
+    editor.caret("abc", 3)
+    #expect(editor.undoMark == nil && editor.redoMark == nil)
+    editor.stepMark = 4
+    editor.type("d", at: Self.start)
+    editor.stepMark = 5
+    editor.type("e", at: Self.start)
+    #expect(editor.undoMark == 5, "typing that goes on is as new as its last letter")
+    editor.toggle(.bold, over: editor.id("abcde"))
+    editor.stepMark = 9
+    editor.undo()
+    editor.undo()
+    #expect(editor.sketch == "p abc" && editor.undoMark == nil && editor.redoMark == 5)
+    editor.redo()
+    #expect(editor.undoMark == 5 && editor.redoMark == 5)
+  }
+
   @Test func shouldLimitTheStepsItKeeps() {
     var editor = EditorState(sketch: "p abc")
     let id = editor.id("abc")

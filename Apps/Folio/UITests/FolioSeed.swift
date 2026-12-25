@@ -41,7 +41,8 @@ enum Seeded {
 /// The identifiers the app builds from its own ids, in the files whose names end in `AccessibilityID+Folio.swift`, which import FolioCore and so stay out of this
 /// target.
 enum FolioRow {
-  static func outline(_ page: String) -> String { "folio.library.sidebar.page.row.\(page)" }
+  static let outline = "folio.library.sidebar.page.row."
+  static func outline(_ page: String) -> String { outline + page }
   static func expand(_ page: String) -> String { "folio.library.sidebar.expand.row.\(page)" }
   static func favorite(_ page: String) -> String { "folio.library.sidebar.favorite.row.\(page)" }
   static func tag(_ tag: String) -> String { "folio.library.sidebar.tag.row.\(tag)" }

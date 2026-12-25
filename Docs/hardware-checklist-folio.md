@@ -86,6 +86,8 @@ No run has been recorded yet.
 | 3.16 | Edit a formula in the middle, and choose completions there. | The caret stays where the word was put. | |
 | 3.17 | Drag a template’s variable into its page, a view tab, a template’s question and a template’s card. | Each starts by its button, and a plain click still works. | |
 | 3.18 | Begin a row from a day of the calendar and from a column of the board, with a default template that asks a question. | After the form, the row is on that day and in that column. | |
+| 3.19 | On iPhone and iPad, edit a cell, move a card, a calendar entry and a timeline bar, duplicate and delete a row; then use Undo and Redo in the page's options menu, on the database and on a row opened as a page. | The two are enabled only while there is something to take back or bring back, and go step by step, typing included. Shake and the three-finger gesture agree with them. The Undo in the message about a deleted row brings the row back even when a title was typed since. | |
+| 3.20 | Choose a template under Settings > General > Quick Note Starts With, then Quick Note from the menu of the New button and with Control-Command-N; again with a template that asks questions, and after deleting it. | A page from the template opens; the questions come first; an empty page opens, and Settings says why. | |
 
 ## 4. Finding, moving and accessibility
 
@@ -104,6 +106,7 @@ No run has been recorded yet.
 | 4.11 | Choose Light, Dark and System with several windows, sheets and menus open. | Everything changes at once. | |
 | 4.12 | Go through onboarding, settings, import, export and backups with VoiceOver, with the largest text, at 320 points and in a right-to-left language. | Nothing is clipped or unnamed. | |
 | 4.13 | On the Mac, use the Settings window with the main window open and closed. | Pages open and go back, the window fits each tab, and a notice always has a window to show in. | |
+| 4.14 | Give the workspace an emoji, a symbol and a picture as its icon in Settings > General. | It shows beside the workspace's name in the sidebar and on an iPhone's first screen, on the other device too; pressing it opens General. | |
 
 ## 5. Sync (two devices)
 
@@ -135,6 +138,7 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 5.22 | In onboarding connect one drive, go Back from “Looking in your storage”, choose Use Another Storage…, disconnect and connect the other drive. | The cards come back, only the second drive stays signed in, and the ways to begin are offered once it has been read. | |
 | 5.23 | In onboarding connect a drive on a network that lets nothing through, and press Back while it says it is looking at the storage. | The cards are there at once. | |
 | 5.24 | In onboarding with VoiceOver, on an iPhone at the largest accessibility text size: go through every page, and wait for a workspace that needs a key. | Each new page is read from its start without a touch, and every button can be scrolled to. | |
+| 5.25 | Restore a page from the trash and write on it offline, delete it for good on the other device and sync that one, then go online. | The page is back as a new one on both. Only the device that was offline lists it under Conflicts, until it is opened or dismissed there. | |
 
 ## 6. Files
 
@@ -155,3 +159,4 @@ Run 5.1 to 5.6 for iCloud, OneDrive and Google Drive. `folio-setup.md` says what
 | 6.13 | Undo an import from its last page, and from the message after Open. | Its pages are gone; Undo in the next message brings them back. | |
 | 6.14 | Leave automatic backups on over several days. | One backup a day, older ones thinned out, and none without need. | |
 | 6.15 | Import the app’s own Markdown export into an empty workspace. | Pages, databases, links and attachments are as before. | |
+| 6.16 | Import more than 100 pages with the disk full, then press Import Without a Backup after making room for the pages alone. | The first try stops before anything is added and says that no backup could be made; the second goes through. | |

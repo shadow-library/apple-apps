@@ -5,6 +5,8 @@ nonisolated enum SettingsAccessibilityID {
   static let windowOpen = "folio.settings.window.open"
   static let syncDone = "folio.settings.sync.done"
   static let generalName = "folio.settings.general.name"
+  static let generalIcon = "folio.settings.general.icon"
+  static let generalQuickNote = "folio.settings.general.quick-note"
   static let generalWeekStart = "folio.settings.general.week-start"
   static let generalAppearance = "folio.settings.general.appearance"
   static let generalFailure = "folio.settings.general.failure"
@@ -67,7 +69,8 @@ nonisolated enum SettingsAccessibilityID {
 
   static let fixed: [String] =
     [
-      windowSetUp, windowOpen, syncDone, generalName, generalWeekStart, generalAppearance, generalFailure, generalTryAgain, filesProgress, filesStop, filesComplete, filesMissing,
+      windowSetUp, windowOpen, syncDone, generalName, generalIcon, generalQuickNote, generalWeekStart, generalAppearance, generalFailure, generalTryAgain, filesProgress, filesStop,
+      filesComplete, filesMissing,
       filesDownload, filesProblem, filesFailure, filesTryAgain, dataImport, dataExport, dataTrash, dataTrashSooner, dataTrashCancel, dataVersions, dataUsageAttachments,
       dataUsageFailure, dataUsageTryAgain, recoveryCheck, recoveryHealthy, recoveryFailure, recoveryTryAgain, recoveryRepair, recoveryRepaired, recoveryShow, recoveryWait,
       recoveryRestore, recoveryPhrase, scheduleEmpty, scheduleFailure, scheduleTryAgain, scheduleLast, scheduleProblem, scheduleRun, deleteTerms, deleteUnsent, deleteBackup,

@@ -281,6 +281,16 @@
         }
       }
     },
+    "Another device deleted these pages for good before your latest changes reached it. What this device still had of them is on new pages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another device deleted these pages for good before your latest changes reached it. What this device still had of them is on new pages."
+          }
+        }
+      }
+    },
     "Block": {
       "localizations": {
         "en": {
@@ -297,6 +307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blocks"
+          }
+        }
+      }
+    },
+    "Brought back": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brought back"
           }
         }
       }
@@ -527,6 +547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Description"
+          }
+        }
+      }
+    },
+    "Dismiss": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss"
           }
         }
       }
@@ -947,6 +977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only here: %@"
+          }
+        }
+      }
+    },
+    "Open Page": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Page"
           }
         }
       }

@@ -130,18 +130,8 @@ struct ImportRunTests {
     #expect(try await bench.templates() == 1)
   }
 
-  @Test("should keep a backup of the workspace beside it before a large import, and none before a small one")
-  func shouldBackUpFirst() async throws {
-    let folder = FileManager.default.temporaryDirectory.appending(path: "import-tests-\(UUID().uuidString)", directoryHint: .isDirectory)
-    defer { try? FileManager.default.removeItem(at: folder) }
-    let workspace = FolioWorkspace(try FolioStore.open(try #require(FolioVault(directory: folder))))
-    let blobs = try #require(workspace.store.blobDirectory)
-    let backups = SafetyBackups(workspace, in: try ImportSafeguard.directory(besideBlobs: blobs), appVersion: "1.0")
-    try await ImportSafeguard.make(of: workspace)
-    #expect(try await backups.entries().isEmpty, "an empty workspace has nothing to keep")
-    _ = try await PageWrites(workspace).createPage(PageDraft(title: "Mine"))
-    try await ImportSafeguard.make(of: workspace)
-    #expect(try await backups.entries().map(\.reason) == [.importing])
+  @Test("should back up before a large import and not before a small one")
+  func shouldKnowALargeImport() {
     var totals = ImportTotals()
     totals.pages = ImportSafeguard.largeRecords - 1
     #expect(!ImportSafeguard.isNeeded(for: totals))

@@ -90,7 +90,7 @@ struct DeletedTemplatesSheet: View {
       Section {
         ForEach(shown.templates) { item in row(item) }
       } footer: {
-        if shown.days > 0 { Text("They are deleted for good after \(shown.days) days.", tableName: "Templates") }
+        if shown.days > 0 { Text("They stay here for at least \(shown.days) days. Then they are deleted for good.", tableName: "Templates") }
       }
     }
     .scrollContentBackground(.hidden)

@@ -42,7 +42,7 @@ struct FolioApp: App {
         await delegate.sync.phaseChanged(phase)
       }
     }
-    .commands { FolioCommands() }
+    .commands { FolioCommands(holder: delegate.holder) }
 
     WindowGroup(id: Self.pageWindow, for: FolioPlace.self) { $place in
       root(opening: place ?? .home)

@@ -46,12 +46,19 @@ struct ImportSheet: View {
   private var content: some View {
     switch model.phase {
     case .choosing, .restoring: ImportChooser(choose: { model.read($0, in: services.workspace) }, refuse: model.refuse)
-    case .reading: ImportWaiting(step: model.step, isStopping: false)
-    case .importing: ImportWaiting(step: model.step, isStopping: model.isStopping)
+    case .reading: working(Text("Looking into your files", tableName: "Import"))
+    case .importing:
+      working(model.isStopping ? Text("Taking back what was added", tableName: "Import") : Text("Importing your files", tableName: "Import"))
     case .review: if let draft = model.draft { ImportReview(model: model, draft: draft) }
     case .failed: failed
     case .done: if let result = model.result { ImportDone(result: result, findings: model.leftOut, undo: undo, isUndoing: work.isBusy) }
     }
+  }
+
+  private func working(_ title: Text) -> some View {
+    TransferProgressView(title: title, step: model.step, isStopping: model.isStopping, identifier: ImportAccessibilityID.progress)
+      .frame(maxWidth: TransferProgressView.width)
+      .padding(Spacing.space5)
   }
 
   private var failed: some View {

@@ -833,22 +833,22 @@
         }
       }
     },
-    "Adding attachments…": {
+    "Adding attachments": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adding attachments…"
+            "value": "Adding attachments"
           }
         }
       }
     },
-    "Adding pages…": {
+    "Adding pages": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Adding pages…"
+            "value": "Adding pages"
           }
         }
       }
@@ -883,12 +883,12 @@
         }
       }
     },
-    "Checking that the file is whole…": {
+    "Checking that the file is whole": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Checking that the file is whole…"
+            "value": "Checking that the file is whole"
           }
         }
       }
@@ -1143,6 +1143,16 @@
         }
       }
     },
+    "Import Without a Backup": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Import Without a Backup"
+          }
+        }
+      }
+    },
     "Import complete": {
       "localizations": {
         "en": {
@@ -1169,6 +1179,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Importing"
+          }
+        }
+      }
+    },
+    "Importing your files": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importing your files"
           }
         }
       }
@@ -1223,12 +1243,22 @@
         }
       }
     },
-    "Making a backup of your workspace first…": {
+    "Looking into your files": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Making a backup of your workspace first…"
+            "value": "Looking into your files"
+          }
+        }
+      }
+    },
+    "Making a backup of your workspace first": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Making a backup of your workspace first"
           }
         }
       }
@@ -1353,12 +1383,12 @@
         }
       }
     },
-    "Opening the files…": {
+    "Opening the files": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Opening the files…"
+            "value": "Opening the files"
           }
         }
       }
@@ -1463,12 +1493,12 @@
         }
       }
     },
-    "Reading pages and tables…": {
+    "Reading pages and tables": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Reading pages and tables…"
+            "value": "Reading pages and tables"
           }
         }
       }
@@ -1553,12 +1583,12 @@
         }
       }
     },
-    "Taking back what was added…": {
+    "Taking back what was added": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Taking back what was added…"
+            "value": "Taking back what was added"
           }
         }
       }

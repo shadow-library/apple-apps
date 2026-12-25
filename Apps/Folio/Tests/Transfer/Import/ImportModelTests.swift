@@ -1,5 +1,7 @@
 import FolioCore
 import Foundation
+import ShadowAppShell
+import ShadowStore
 import Testing
 
 @testable import Folio
@@ -12,7 +14,7 @@ struct ImportModelTests {
   @Test("should go from files to a review, and from there to pages in a folder of the archive's name")
   func shouldImport() async throws {
     let bench = try ImportBench()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([try bench.notes()], in: bench.workspace)
     #expect(model.isBusy)
     try await LibraryBench.until { model.phase == .review }
@@ -32,7 +34,7 @@ struct ImportModelTests {
   @Test("should read the same files again when an answer changes, and keep where they go")
   func shouldReadAgain() async throws {
     let bench = try ImportBench()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([try bench.notes()], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     model.folderTitle = "Trips"
@@ -49,7 +51,7 @@ struct ImportModelTests {
   func shouldLeaveTheReview() async throws {
     let bench = try ImportBench()
     let backup = try await bench.backup()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([backup], in: bench.workspace)
     try await LibraryBench.until { model.phase == .restoring(backup) }
     model.read([try bench.write("no archive", as: "Broken.foliopages")], in: bench.workspace)
@@ -67,7 +69,7 @@ struct ImportModelTests {
     let bench = try ImportBench()
     let file = try bench.write("# Loose\n", as: "Loose.md")
     let saved = try await bench.pages()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([file, saved], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     try FileManager.default.removeItem(at: saved)
@@ -83,7 +85,7 @@ struct ImportModelTests {
   @Test("should say that an import was stopped, without an error")
   func shouldStop() async throws {
     let bench = try ImportBench()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([try bench.notes()], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     model.start(in: try services(bench))
@@ -103,7 +105,7 @@ struct ImportModelTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let copy = folder.appending(path: "Saved.foliopages", directoryHint: .notDirectory)
     try Data("no archive".utf8).write(to: copy)
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([copy], in: bench.workspace)
     try await LibraryBench.until { model.phase == .failed }
     try FileManager.default.removeItem(at: copy)
@@ -115,26 +117,45 @@ struct ImportModelTests {
     try await LibraryBench.until { !FileManager.default.fileExists(atPath: folder.path(percentEncoded: false)) }
   }
 
-  @Test("should keep the device awake only while it works")
-  func shouldHoldWhileWorking() async throws {
+  @Test("should stop a large import whose backup cannot be made, and go on without one when asked to")
+  func shouldAskBeforeGoingOnWithoutABackup() async throws {
+    let transfer = try TransferBench()
+    let workspace = try transfer.workspace("Notes")
+    _ = try await transfer.page("Mine", in: workspace)
+    let services = LibraryServices.make(workspace, defaults: transfer.defaults)
+    // A file stands where the folder of the backups goes.
+    let folder = AutomaticBackups.directory(besideBlobs: try #require(workspace.store.blobDirectory))
+    try Data().write(to: folder)
     let bench = try ImportBench()
-    var held = 0
-    var times = 0
-    let model = ImportModel(
-      hold: WakeHold {
-        held += 1
-        times += 1
-        return { held -= 1 }
-      })
-    model.read([try bench.notes()], in: bench.workspace)
-    try await LibraryBench.until { model.phase == .review && held == 0 }
-    #expect(times == 1)
+    let rows = (0..<ImportSafeguard.largeRecords).map { "Row \($0),\($0)" }
+    let table = try bench.write((["Name,Count"] + rows).joined(separator: "\n"), as: "Table.csv")
+    let model = ImportModel()
+    model.read([table], in: workspace)
+    try await LibraryBench.until { model.phase == .review }
+    model.start(in: services)
+    try await LibraryBench.until { model.phase == .review }
+    #expect(model.isUnguarded && model.isNothingAdded && !model.leftSome)
+    #expect(model.failure?.detail == FolioError.Code.importUnguarded.rawValue)
+    #expect(try await transfer.titles(in: workspace) == ["Mine"])
+
+    model.start(in: services, withoutBackup: true)
+    #expect(!model.isUnguarded && model.failure == nil)
+    try await LibraryBench.until { model.phase == .done }
+    #expect(try await transfer.titles(in: workspace).count == 2)
+
+    try FileManager.default.removeItem(at: folder)
+    model.chooseAgain()
+    model.read([table], in: workspace)
+    try await LibraryBench.until { model.phase == .review }
+    model.start(in: services)
+    try await LibraryBench.until { model.phase == .done }
+    #expect(try await services.backups.entries().map(\.reason) == [.importing])
   }
 
   @Test("should fold the pages of the review")
   func shouldFold() async throws {
     let bench = try ImportBench()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([try bench.notes()], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     let all = model.lines.count
@@ -149,7 +170,7 @@ struct ImportModelTests {
   func shouldKeepTheAnswersThatWereRead() async throws {
     let bench = try ImportBench()
     let notes = try bench.notes()
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.read([notes], in: bench.workspace)
     try await LibraryBench.until { model.phase == .review }
     try FileManager.default.removeItem(at: notes)
@@ -168,7 +189,7 @@ struct ImportModelTests {
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
     let late = folder.appending(path: "Late.md", directoryHint: .notDirectory)
     try Data("# Late\n".utf8).write(to: late)
-    let model = ImportModel(hold: .none)
+    let model = ImportModel()
     model.close()
     model.read([late], in: bench.workspace)
     #expect(model.phase == .choosing && !model.isBusy)

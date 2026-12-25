@@ -3,6 +3,9 @@ import SwiftUI
 
 /// What is being done and how far it is, with a button to stop it where the screen has no other.
 struct TransferProgressView: View {
+  /// In a sheet of its own.
+  static let width: CGFloat = 420
+
   let title: Text
   let step: TransferStep?
   /// It was asked to stop and is putting things back.

@@ -12,7 +12,6 @@ final class PageField {
   private(set) var replacements = 0
   private var draft = FieldDraft()
 
-  @ObservationIgnored weak var undoManager: UndoManager?
   @ObservationIgnored private let name: LocalizedStringResource
   @ObservationIgnored private let window: FolioWindowModel
   @ObservationIgnored private let write: @Sendable (String) async throws -> Void
@@ -24,7 +23,7 @@ final class PageField {
   /// The owner was told that these words could not be saved.
   @ObservationIgnored private var hasFailed = false
   /// The words when the owner began to edit.
-  @ObservationIgnored private var before: String?
+  @ObservationIgnored private var before: (words: String, turn: PageSteps.Turn)?
 
   /// `name` is what the Edit menu adds to Undo.
   init(
@@ -42,7 +41,7 @@ final class PageField {
 
   func type(_ words: String) {
     guard words != draft.text else { return }
-    if before == nil { before = draft.text }
+    if before == nil { before = (draft.text, window.steps.turn) }
     draft.type(words)
     edited()
   }
@@ -58,7 +57,7 @@ final class PageField {
     let old = before
     before = nil
     saveSoon(after: .zero)
-    if let old, old != draft.text { registerUndo(to: old) }
+    if let old, old.words != draft.text { registerUndo(to: old.words, since: old.turn) }
   }
 
   func flush() async {
@@ -108,9 +107,8 @@ final class PageField {
     }
   }
 
-  private func registerUndo(to old: String) {
-    undoManager?.registerUndo(withTarget: self) { field in field.takeBack(to: old) }
-    undoManager?.setActionName(String(localized: name))
+  private func registerUndo(to old: String, since turn: PageSteps.Turn) {
+    window.steps.register(name, since: turn) { [weak self] in self?.takeBack(to: old) }
   }
 
   private func takeBack(to old: String) {
@@ -118,7 +116,7 @@ final class PageField {
     guard new != old else { return }
     draft.type(old)
     replacements += 1
-    registerUndo(to: new)
+    registerUndo(to: new, since: window.steps.turn)
     edited()
     saveSoon(after: .zero)
   }

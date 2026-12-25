@@ -50,7 +50,7 @@ private struct ExportContent: View {
     case .failed(let failure): ExportForm(model: model, failure: failure)
     case .working:
       TransferProgressView(title: workingTitle, step: model.step, isStopping: model.isStopping, identifier: TransferAccessibilityID.exportProgress)
-        .frame(maxWidth: 420)
+        .frame(maxWidth: TransferProgressView.width)
         .padding(Spacing.space5)
     case .done(let outcome): ExportedView(outcome: outcome, isLandscape: model.choices.sheet.isLandscape, printsAtOnce: isPrinting)
     }

@@ -86,9 +86,7 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
           try context.requirePresent(DatabaseAccessibilityID.chipTrial("0"), because: "a chip names the condition")
         },
         Step("Take the filter away", expected: "Every row is back.") { context in
-          try context.tap(DatabaseAccessibilityID.barFilter)
-          try context.tap(DatabaseAccessibilityID.filterClear("trial"))
-          try context.closePanel(DatabaseAccessibilityID.panelDone, holding: DatabaseAccessibilityID.filterAdd("trial"))
+          try context.tap(DatabaseAccessibilityID.chipRemoveTrial("0"))
         } assertions: { context in
           try context.requirePresent(train, because: "nothing hides it anymore")
           try context.requireAbsent(DatabaseAccessibilityID.chipTrial("0"), because: "its chip went with it")

@@ -4,6 +4,7 @@ import ShadowAppShell
 import ShadowCore
 import ShadowSync
 import ShadowSyncRuntime
+import Synchronization
 import Testing
 
 @testable import Folio
@@ -48,16 +49,20 @@ struct SettingsLogicTests {
     #expect(try await bench.workspace.read { try $0.page(folder)?.title } == "Recovered Pages")
   }
 
-  @Test("should count the pages a shorter stay in the trash would take")
-  func shouldCountWhatAShorterStayTakes() async throws {
-    let start = Date(timeIntervalSince1970: 1_780_000_000)
-    let workspace = FolioWorkspace(try FolioStore.openInMemory(wallClock: { start }), clock: { start })
+  @Test("should say what a shorter stay in the trash takes, pages and templates each when there are any")
+  func shouldSayWhatAShorterStayTakes() async throws {
+    let time = Mutex(Date(timeIntervalSince1970: 1_780_000_000))
+    let clock: @Sendable () -> Date = { time.withLock { $0 } }
+    let workspace = FolioWorkspace(try FolioStore.openInMemory(wallClock: clock), clock: clock)
     let page = try await PageWrites(workspace).createPage(PageDraft(title: "Old"), in: .workspace).page
     try await PageWrites(workspace).trash([page])
-    let later = start.addingTimeInterval(10 * 86_400)
-    #expect(try await TrashReach.pages(in: workspace, olderThan: 7, now: later) == 1)
-    #expect(try await TrashReach.pages(in: workspace, olderThan: 30, now: later) == 0)
-    #expect(try await TrashReach.pages(in: workspace, olderThan: 0, now: later) == 0)
+    time.withLock { $0 += 10 * 86_400 }
+    let moment = workspace.moment()
+    let reach = try await workspace.read { try TrashReach.load(days: 7, at: moment, in: $0) }
+    #expect(reach.pages == 1 && reach.templates == 0, "by the workspace’s clock, not by the device’s")
+    let words = SettingsWords.goingSooner(reach)
+    #expect(words.contains("trash that long") && !words.contains("templates"))
+    #expect(words.count { $0 == "." } == 2)
   }
 
   @Test("should name the days of the week from Monday")

@@ -2573,7 +2573,7 @@
         }
       }
     },
-    "They are deleted for good after %lld days.": {
+    "They stay here for at least %lld days. Then they are deleted for good.": {
       "localizations": {
         "en": {
           "variations": {
@@ -2581,13 +2581,13 @@
               "one": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "They are deleted for good after %lld day."
+                  "value": "They stay here for at least %lld day. Then they are deleted for good."
                 }
               },
               "other": {
                 "stringUnit": {
                   "state": "translated",
-                  "value": "They are deleted for good after %lld days."
+                  "value": "They stay here for at least %lld days. Then they are deleted for good."
                 }
               }
             }

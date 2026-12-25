@@ -26,7 +26,7 @@ Everything is a record of one of twelve kinds in one store (`FolioSchema`, versi
 | `fo_template` | template | Its content is a real page in the container `template`, edited like any other |
 | `fo_version` | page snapshot | Small ones inline, large ones in a blob; lists every attachment it names |
 | `fo_conflict` | replaced text of a block, caption or cell | See below |
-| `fo_settings` | workspace | One record; choices about one device are defaults, never here |
+| `fo_settings` | workspace | One record; choices about one device are defaults, never here. The template Quick Note starts with is looked up when it is used, so a deleted one leaves an empty page |
 
 A database is a page of variant `database`; its rows are pages whose container is that database, so a row opens as a full page. A template's page, and pages inside it, have a container chain that ends in the template and are never listed among the owner's pages.
 
@@ -39,7 +39,7 @@ Attachments are blobs of the same store (`FileReference`). A blob stays only whi
 - Ranks (`Rank`, `RankPlan`) order every list. Only a moved item gets a new rank, unless neighbours share one.
 - A record can arrive before the change that created it, or name something that is gone. Reads are total: they repair a loop or a missing parent the same way on every device and write nothing.
 - Trash is `trashed` on the page itself; what is inside follows. Only deleting forever purges, and a purged id can never be used again.
-- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`).
+- What the trash held for its days is deleted for good only by a device that has just taken in everything its storage holds, and only by a time it can trust. Without one, the device's own clock has to have said the same the day before (`ExpiryClock`, `TrashExpiry`). So the words on screen promise the shortest stay, never the day, and `TrashReach` counts by the same rule what a shorter stay would take.
 - What several devices make alike without knowing of each other (the starter pages, the page of a recurring template, a recovered page) is written with a clock older than any edit (`WriteStamp`), so nobody's work loses to it. An exact restore keeps the time its backup was made for the same reason.
 - Computed values (rollups, formulas, the far side of a two-way relation, backlinks) are worked out when read and never stored.
 - What a newer version wrote is shown as far as this one knows it and written back unchanged (see [What a later version may write](#what-a-later-version-may-write)).
@@ -105,7 +105,8 @@ Tables named `fo_local_*` belong to this device: they never sync, are created by
 | `fo_local_upkeep` | When each upkeep step last ran | never; one row for each step |
 | `fo_local_lost_text` | Texts a sync replaced or removed that `ConflictKeeper` has not settled yet | once each is settled |
 | `fo_local_lost_page` | Pages and blocks another device deleted for good while this one had edits of them that were not sent | once `PageRecovery` has put them on new pages |
-| `fo_local_expiry` | When this device first found each thing in the trash too old, where no server vouches for the time | when the thing goes, or is young enough again |
+| `fo_local_recovered` | The new pages it made, until the owner has seen them | when they are opened or dismissed in the list of conflicts, or deleted (`RecoveredPages`) |
+| `fo_local_expiry` | When this device first found each thing in the trash too old, where no server vouches for the time | when the thing goes, or is young enough again (`TrashExpiry`) |
 
 ## Editing and conflicts
 
@@ -123,7 +124,11 @@ A block's removal says which texts the owner saw go: `removed` holds `{"seen": <
 
 The other attributes are last writer wins, as is everything that is not words: a color, an icon, the width of a picture or a column, the language of code, a table's columns and headers, the condition of a section. Two devices that change such a setting of one block at once keep the later one's attributes, and the earlier one's setting is gone without a notice, whether they changed the same setting or two different ones. So are a page's title, icon and cover and a row's values, each of which is a field or a record of its own and only competes with itself. No words of a block are lost silently.
 
-When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page.
+When another device deleted a page for good while this one had restored it or still held edits of it that were not sent, `PageRecovery` puts what this device has of its text into a new page. What was sent before went with the page. The device that made such a page lists it with the conflicts (`RecoveredPages`) until the owner has opened or dismissed it; the others only see a new page.
+
+## Undo
+
+The text of a page has a history of its own, in its `EditorState`. What else is done on a page (its title, a row, a cell, a card that moved) is a step of the window (`PageSteps`), registered with the window's `UndoManager` for the Mac's Edit menu, the shake and the gestures. The Undo and Redo of a page's options menu go through both in the order things were done: a text step carries how many page steps had been made before it (`EditorState.stepMark`), and `UndoTurn` picks the later. The settings of a database's view are not undone.
 
 ## Content bundles
 

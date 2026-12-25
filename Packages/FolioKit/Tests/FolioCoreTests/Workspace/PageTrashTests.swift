@@ -214,6 +214,37 @@ struct PageTrashTests {
     #expect(try await desk.pages.expireTrash().pages == 1)
   }
 
+  @Test func shouldCountBeforehandWhatAShorterStayTakes() async throws {
+    let desk = try TestDesk()
+    func reach(_ days: Int) async throws -> TrashReach {
+      let moment = desk.workspace.moment()
+      return try await desk.workspace.read { try TrashReach.load(days: days, at: moment, in: $0) }
+    }
+    let old = try await desk.make("old")
+    let inside = try await desk.make("inside", in: .page(old))
+    _ = try await desk.make("deeper", in: .page(inside))
+    let new = try await desk.make("new")
+    let template = try await desk.templates.create(.page, named: "Notes")
+    try await desk.pages.trash([inside])
+    try await desk.pages.trash([old])
+    desk.advance(by: 2 * 86_400)
+    try await desk.templates.delete(template.id)
+    desk.advance(by: 4 * 86_400)
+    try await desk.pages.trash([new])
+    desk.advance(by: 86_400 - 1)
+    #expect(try await reach(7).isEmpty, "not before the last second of the seventh day is over")
+    desk.advance(by: 1)
+    #expect(try await reach(7) == TrashReach(pages: 3, templates: 0), "a page counts once, with everything inside it")
+    #expect(try await reach(5) == TrashReach(pages: 3, templates: 1))
+    #expect(try await reach(1) == TrashReach(pages: 4, templates: 1))
+    #expect(try await reach(0).isEmpty)
+    #expect(try await reach(.max).isEmpty)
+    try await WorkspaceSettings(desk.workspace).update { $0.trashDays = 5 }
+    #expect(try await desk.pages.expireTrash(by: .trusted).pages == 3)
+    #expect(try await desk.templates.purgeExpired(by: .trusted) == 1)
+    #expect(try await reach(5).isEmpty)
+  }
+
   @Test func shouldKeepAPageForItsDaysWhenTheDeviceThatTrashedItRunsBehind() async throws {
     let (desk, behind) = (try TestDesk(), try TestDesk(seed: 2, start: TestDesk.start - 400 * 86_400))
     let page = try await desk.make("Page")

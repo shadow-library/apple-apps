@@ -51,7 +51,7 @@ struct RestoreModelTests {
     model.restore()
     try await LibraryBench.until { !model.isBusy }
     guard case .done(.copied(let content)) = model.phase else {
-      Issue.record("The backup was not restored.")
+      Issue.record("The backup was not restored: \(model.phase)")
       return
     }
     #expect(content.pages == 1)

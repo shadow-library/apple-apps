@@ -28,6 +28,7 @@ nonisolated enum DatabaseAccessibilityID {
   static let cellText = "folio.database.cell.text"
   static let cellTextDone = "folio.database.cell.textdone"
   static let cellUncheck = "folio.database.cell.uncheck"
+  static let chipRemoveSort = "folio.database.chip.removesort"
   static let chipSort = "folio.database.chip.sort"
   static let choiceCreate = "folio.database.choice.create"
   static let choiceSearch = "folio.database.choice.search"
@@ -176,7 +177,8 @@ nonisolated enum DatabaseAccessibilityID {
   static func cellFileMenu(_ key: String) -> String { "folio.database.cell.filemenu.row.\(key)" }
   static func cellPage(_ key: String) -> String { "folio.database.cell.page.row.\(key)" }
   static func chipFilter(_ key: String) -> String { "folio.database.chip.filter.row.\(key)" }
-  static func chipRemove(_ key: String) -> String { "folio.database.chip.remove.row.\(key)" }
+  static func chipRemoveFilter(_ key: String) -> String { "folio.database.chip.removefilter.row.\(key)" }
+  static func chipRemoveTrial(_ key: String) -> String { "folio.database.chip.removetrial.row.\(key)" }
   static func chipTrial(_ key: String) -> String { "folio.database.chip.trial.row.\(key)" }
   static func choice(_ key: String) -> String { "folio.database.choices.row.\(key)" }
   static func filterAdd(_ key: String) -> String { "folio.database.filter.add.row.\(key)" }
@@ -223,7 +225,7 @@ nonisolated enum DatabaseAccessibilityID {
   static let fixed: [String] = [
     addView, barFilter, barGroup, barOptions, barProperties, barSearch, barSort, barViews, cellCheck, cellCheckDone, cellClear, cellDateDone, cellExpand, cellFileDown,
     cellFileRemove, cellFileUp, cellFilesChoose, cellFilesDone, cellFilesPhotos, cellLink, cellLongText, cellOptionsDone, cellRelationDone, cellTagsDone, cellText,
-    cellTextDone, cellUncheck, chipSort, choiceCreate, choiceSearch, failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep,
+    cellTextDone, cellUncheck, chipRemoveSort, chipSort, choiceCreate, choiceSearch, failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep,
     filterRemove, filterUp, formulaHelp, formulaHelpSearch, formulaNextRow, formulaPreviousRow, formulaSave, formulaText, gone, groupAll, groupField, groupGranularity,
     groupHidesEmpty, groupStatusParts, kitHide, layoutCardSize, layoutDate, layoutEnd, layoutFits, layoutPreview, layoutScale, layoutSharedLines, layoutWeekStart,
     layoutWraps, mergeCancel, mergeConfirm, newEmpty, newMenu, newPropertyName, newRow, newTemplates, numberCurrency, numberDecimals, numberStyle, openAsPage, openHidden,
