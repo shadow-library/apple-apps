@@ -132,6 +132,23 @@ struct TypingTests {
     #expect(editor.redoCount() == 1 && editor.redo(since: 0) == nil && !editor.canRedo)
   }
 
+  @Test func shouldUndoOnlyWhatWasDoneSinceAMarkAlsoPastAStepThatIsGone() {
+    var editor = EditorState(sketch: "p a\np b")
+    let (first, second) = (editor.id("a"), editor.id("b"))
+    editor.stepMark = 1
+    editor.toggle(.bold, over: first)
+    editor.stepMark = 3
+    editor.toggle(.bold, over: second)
+    #expect(editor.undo(since: 3) == nil && editor.undoCount == 2, "nothing is forgotten by asking")
+    // Elsewhere the second block is deleted, so that nothing is left of its step.
+    var elsewhere = editor
+    elsewhere.delete([second])
+    editor.rebase(onto: StoredBlocks(editor.tree))
+    editor.rebase(onto: StoredBlocks(elsewhere.tree))
+    #expect(editor.undo(since: 2) == nil && editor.undoCount == 1 && !editor.canRedo)
+    #expect(editor.undo(since: 0) != nil && editor.tree[first]?.text == "a")
+  }
+
   @Test func shouldEndTypingAndForgetWhatWasUndoneWhenToldOfAStepElsewhere() {
     var editor = EditorState(sketch: "p")
     editor.focusEnd()

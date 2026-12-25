@@ -303,9 +303,9 @@ final class PageEditorModel {
     if editor.stepsMade > made { window?.steps?.textStepped(editor.stepsMade - made, at: editor.stepMark) }
   }
 
-  /// False when other devices left nothing of the last steps to take back, which are then forgotten.
+  /// Only what was done after a moment. False when other devices left nothing of it to take back, which is then forgotten.
   @discardableResult
-  func undo() -> Bool { take { $0.undo() } }
+  func undo(since moment: Int = .min) -> Bool { take { $0.undo(since: moment) } }
 
   /// Only what was undone after a moment.
   @discardableResult

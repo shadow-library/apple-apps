@@ -141,7 +141,10 @@ final class PageSteps {
   /// False when nothing was left of the step.
   private func run(_ history: UndoTurn.History, isUndo: Bool) -> Bool {
     switch history {
-    case .text: guard let text, isUndo ? text.undo() : text.redo(since: newest) else { return false }
+    case .text:
+      // The text passes over steps that nothing is left of, but not over one around it whose turn is before the next words.
+      let limit = isUndo ? done.last?.time ?? .min : max(newest, undone.last?.time ?? .min)
+      guard let text, isUndo ? text.undo(since: limit) : text.redo(since: limit) else { return false }
     case .page:
       guard let step = isUndo ? done.popLast() : undone.popLast() else { return false }
       running = (step.number, isUndo)
@@ -177,9 +180,9 @@ final class PageSteps {
     let history: UndoTurn.History
     let name: String
 
-    init(_ history: UndoTurn.History, _ name: String) {
+    init(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
       self.history = history
-      self.name = name
+      self.name = name.map { String(localized: $0) } ?? ""
     }
   }
 
@@ -195,7 +198,7 @@ final class PageSteps {
   /// Tells the manager of a new step, for which it forgets what was undone.
   private func enter(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
     drop(entries[false], isUndo: false)
-    add(Entry(history, name.map { String(localized: $0) } ?? ""), isUndo: true)
+    add(Entry(history, name), isUndo: true)
   }
 
   private func add(_ entry: Entry, isUndo: Bool) {
@@ -204,11 +207,15 @@ final class PageSteps {
     manager.register(entry.name, for: entry) { [weak self] in self?.answer(entry) }
   }
 
-  /// The manager undoes or redoes. What is registered meanwhile becomes what it takes next the other way.
+  /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way.
   private func answer(_ entry: Entry) {
     guard let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
     entries[isUndo].removeAll { $0 === entry }
-    if run(entry.history, isUndo: isUndo) { add(Entry(entry.history, entry.name), isUndo: !isUndo) }
+    var history: UndoTurn.History? = entry.history
+    while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
+    trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
+    guard let history else { return }
+    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil), isUndo: !isUndo)
   }
 
   private func drop(_ dropped: [Entry], isUndo: Bool) {
