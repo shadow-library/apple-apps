@@ -7,14 +7,19 @@ import ShadowText
 public enum NovelExport {
   private static let chapterIDDomain = "com.shadow.library.novelforgecore.reading-chapter"
 
-  public static func manuscript(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> String {
-    try Manuscript.markdown(of: finalChapters(of: novel, in: transaction))
+  public static func manuscript(novel: UUID, includingDrafts: Bool, in transaction: ReadTransaction) throws(ExportError) -> String {
+    try Manuscript.markdown(of: chapters(of: novel, includingDrafts: includingDrafts, in: transaction))
   }
 
-  public static func package(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> PackageSource {
+  public static func chapterCount(novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> ExportChapterCount {
+    let finals = try finalChapters(of: novel, in: transaction)
+    let drafts = try draftChapters(of: novel, beside: finals, in: transaction)
+    return ExportChapterCount(finals: finals.count { !$0.content.jsTrim().isEmpty }, drafts: drafts.count)
+  }
+
+  public static func package(novel: UUID, includingDrafts: Bool, in transaction: ReadTransaction) throws(ExportError) -> PackageSource {
     let info = try exportNovel(novel, in: transaction)
-    var chapters = try finalChapters(of: novel, in: transaction)
-    if !chapters.contains(where: { !$0.content.jsTrim().isEmpty }) { chapters = try draftChapters(of: novel, in: transaction) }
+    let chapters = try chapters(of: novel, includingDrafts: includingDrafts, in: transaction)
     let entities = try storeCall { () throws(StoreError) in try EntityRecord.listing(novel: novel, in: transaction) }
     let images = try storeCall { () throws(StoreError) in try ImageRecord.listing(novel: novel, in: transaction) }
     return PackageSource(
@@ -31,6 +36,11 @@ public enum NovelExport {
     return ExportNovel(id: record.id, name: record.name, title: record.title, brief: record.brief, premise: record.premise, themes: record.themes)
   }
 
+  private static func chapters(of novel: UUID, includingDrafts: Bool, in transaction: ReadTransaction) throws(ExportError) -> [ExportChapter] {
+    let finals = try finalChapters(of: novel, in: transaction)
+    return includingDrafts ? finals + (try draftChapters(of: novel, beside: finals, in: transaction)) : finals
+  }
+
   private static func finalChapters(of novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> [ExportChapter] {
     let listing = try storeCall { () throws(StoreError) in try FinalChapterRecord.listing(novel: novel, in: transaction) }
     guard listing.unreadable == 0 else { throw .unreadableChapters(count: listing.unreadable) }
@@ -41,13 +51,15 @@ public enum NovelExport {
     }
   }
 
-  private static func draftChapters(of novel: UUID, in transaction: ReadTransaction) throws(ExportError) -> [ExportChapter] {
+  private static func draftChapters(of novel: UUID, beside finals: [ExportChapter], in transaction: ReadTransaction) throws(ExportError) -> [ExportChapter] {
+    let taken = Set(finals.map(\.number))
     let listing = try storeCall { () throws(StoreError) in try DraftRecord.indexedListing(novel: novel, in: transaction) }
     guard listing.unreadable == 0 else { throw .unreadableChapters(count: listing.unreadable) }
-    return try listing.live.map { record throws(ExportError) in
+    let drafts = try listing.live.filter { !taken.contains($0.chapter) }.map { record throws(ExportError) in
       let content = try storeCall { () throws(StoreError) in try ChatTurnDrafts.readThrough(record.content, novel: novel, chapter: record.chapter, in: transaction) }
       return ExportChapter(number: record.chapter, title: content.title, content: content.body, id: try chapterID(novel: novel, chapter: record.chapter))
     }
+    return drafts.filter { !$0.content.jsTrim().isEmpty }
   }
 
   private static func chapterID(novel: UUID, chapter: Int) throws(ExportError) -> String {
@@ -67,6 +79,19 @@ public enum NovelExport {
   }
 }
 
+/// The chapters with text an export can hold; a draft counts only while its chapter is not final.
+public struct ExportChapterCount: Sendable, Equatable {
+  public let finals: Int
+  public let drafts: Int
+
+  public init(finals: Int, drafts: Int) {
+    self.finals = finals
+    self.drafts = drafts
+  }
+
+  public func total(includingDrafts: Bool) -> Int { includingDrafts ? finals + drafts : finals }
+}
+
 public struct PackageSource: Sendable {
   public let novel: ExportNovel
   public let chapters: [ExportChapter]
@@ -76,12 +101,16 @@ public struct PackageSource: Sendable {
 }
 
 extension VaultStore {
-  public func exportManuscript(novel: UUID) async throws(ExportError) -> String {
-    try await readExport { transaction throws(ExportError) in try NovelExport.manuscript(novel: novel, in: transaction) }
+  public func exportChapterCount(novel: UUID) async throws(ExportError) -> ExportChapterCount {
+    try await readExport { transaction throws(ExportError) in try NovelExport.chapterCount(novel: novel, in: transaction) }
   }
 
-  public func exportPackage(novel: UUID, at date: Date = Date()) async throws(ExportError) -> NovelPackage {
-    let source = try await readExport { transaction throws(ExportError) in try NovelExport.package(novel: novel, in: transaction) }
+  public func exportManuscript(novel: UUID, includingDrafts: Bool) async throws(ExportError) -> String {
+    try await readExport { transaction throws(ExportError) in try NovelExport.manuscript(novel: novel, includingDrafts: includingDrafts, in: transaction) }
+  }
+
+  public func exportPackage(novel: UUID, includingDrafts: Bool, at date: Date = Date()) async throws(ExportError) -> NovelPackage {
+    let source = try await readExport { transaction throws(ExportError) in try NovelExport.package(novel: novel, includingDrafts: includingDrafts, in: transaction) }
     return try NovelPackage.build(novel: source.novel, chapters: source.chapters, art: await ExportArtLoader.load(source, from: self), at: date)
   }
 

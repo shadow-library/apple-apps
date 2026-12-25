@@ -35,6 +35,8 @@ enum ExportErrors {
     case "project_archive.newer_version", "project_archive.newer_records":
       String(localized: "That project was saved by a newer version of Novel Forge. Update the app to import it.", table: "Export")
     case "project_archive.novel_already_here": String(localized: "This project is already in your library.", table: "Export")
+    case "project_archive.novel_deleted_here":
+      String(localized: "This project was deleted from this library, so it can’t be imported here again.", table: "Export")
     case "project_archive.too_large", "zip_archive.too_large": String(localized: "That project is larger than an import takes.", table: "Export")
     case "project_archive.malformed", "zip_archive.damaged", "zip_archive.unreadable", "zip_archive.unsupported", "project_archive.unreadable":
       String(localized: "That file is damaged or isn’t a project this version can read.", table: "Export")

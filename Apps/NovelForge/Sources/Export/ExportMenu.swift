@@ -10,24 +10,27 @@ struct ExportMenu: View {
 
   var body: some View {
     Menu {
-      Button {
-        Task { await model.prepare(.manuscript, title: title) }
-      } label: {
-        Label(title: { Text("Export Manuscript…", tableName: "Export") }, icon: { Image(systemName: "doc.text") })
+      Group {
+        Button {
+          Task { await model.choose(.manuscript, title: title) }
+        } label: {
+          Label(title: { Text("Export Manuscript…", tableName: "Export") }, icon: { Image(systemName: "doc.text") })
+        }
+        .accessibilityIdentifier(ExportAccessibilityID.manuscript)
+        Button {
+          Task { await model.choose(.package, title: title) }
+        } label: {
+          Label(title: { Text("Export Reading Copy…", tableName: "Export") }, icon: { Image(systemName: "book") })
+        }
+        .accessibilityIdentifier(ExportAccessibilityID.package)
+        Button {
+          Task { await model.choose(.project, title: title) }
+        } label: {
+          Label(title: { Text("Export Project Archive…", tableName: "Export") }, icon: { Image(systemName: "shippingbox") })
+        }
+        .accessibilityIdentifier(ExportAccessibilityID.project)
       }
-      .accessibilityIdentifier(ExportAccessibilityID.manuscript)
-      Button {
-        Task { await model.prepare(.package, title: title) }
-      } label: {
-        Label(title: { Text("Export Reading Copy…", tableName: "Export") }, icon: { Image(systemName: "book") })
-      }
-      .accessibilityIdentifier(ExportAccessibilityID.package)
-      Button {
-        Task { await model.prepare(.project, title: title) }
-      } label: {
-        Label(title: { Text("Export Project Archive…", tableName: "Export") }, icon: { Image(systemName: "shippingbox") })
-      }
-      .accessibilityIdentifier(ExportAccessibilityID.project)
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Export", tableName: "Export") }, icon: { Image(systemName: "square.and.arrow.up") })
     }
@@ -47,11 +50,12 @@ private struct NovelExporter: ViewModifier {
 
   func body(content: Content) -> some View {
     content
+      .sheet(isPresented: $model.isShowingOptions, onDismiss: { model.optionsClosed() }) { ExportOptionsSheet(model: model) }
       .fileExporter(
         isPresented: $model.isExporting, document: model.prepared?.document ?? ExportDocument(), contentType: model.prepared?.type ?? ExportDocument.markdown,
         defaultFilename: model.prepared?.filename
       ) { _ in model.finish() }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: model.failure
       ) { _ in
         Button {
@@ -59,6 +63,7 @@ private struct NovelExporter: ViewModifier {
         } label: {
           Text("OK", tableName: "Export")
         }
+        .accessibilityIdentifier(ExportAccessibilityID.alertOK)
       } message: { failure in
         if let detail = failure.detail { Text(verbatim: detail) }
       }

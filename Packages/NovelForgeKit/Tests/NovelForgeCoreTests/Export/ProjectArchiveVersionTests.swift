@@ -33,7 +33,7 @@ struct ProjectArchiveVersionTests {
     }
     #expect(name == "Frozen")
     #expect(chapters == 1)
-    #expect(try await store.exportManuscript(novel: novel) == "# Ember\n\nOne two.")
+    #expect(try await store.exportManuscript(novel: novel, includingDrafts: true) == "# Ember\n\nOne two.")
   }
 
   @Test func shouldKeepEveryKindOfTheCurrentSchemaAttributable() {

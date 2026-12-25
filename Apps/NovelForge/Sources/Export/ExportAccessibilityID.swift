@@ -10,6 +10,13 @@ nonisolated enum ExportAccessibilityID {
   static let importCancel = "novelforge.export.import.cancel"
   static let importAlertOK = "novelforge.export.import.alert-ok"
 
+  static let alertOK = "novelforge.export.alert.ok"
+  static let optionsCount = "novelforge.export.options.count"
+  static let optionsDrafts = "novelforge.export.options.drafts"
+  static let optionsLeftOut = "novelforge.export.options.left-out"
+  static let optionsCancel = "novelforge.export.options.cancel"
+  static let optionsConfirm = "novelforge.export.options.confirm"
+
   static let fixed: [String] = [
     menu,
     manuscript,
@@ -19,5 +26,11 @@ nonisolated enum ExportAccessibilityID {
     importConfirm,
     importCancel,
     importAlertOK,
+    alertOK,
+    optionsCount,
+    optionsDrafts,
+    optionsLeftOut,
+    optionsCancel,
+    optionsConfirm,
   ]
 }

@@ -7,22 +7,25 @@ import ShadowStore
 @MainActor
 @Observable
 final class ProjectImportModel {
-  struct Preview: Equatable, Identifiable {
-    let novel: UUID
-    let title: String
-    let chapters: Int
-    let characters: Int
-    let images: Int
-    let missingImages: Int
+  struct Preview: Identifiable, Sendable {
+    let contents: ProjectArchiveContents
+    fileprivate let work: URL
 
-    var id: UUID { novel }
+    var id: URL { work }
+    var novel: UUID { contents.novel }
+    var title: String { contents.file.novel.title ?? contents.file.novel.name }
+    var chapters: Int { contents.count(of: .finalChapter) }
+    var drafts: Int { contents.draftChapters }
+    var entries: Int { contents.count(of: .entity) }
+    var images: Int { contents.imageCount }
+    var missingImages: Int { contents.missingImages }
   }
 
   private(set) var preview: Preview?
   private(set) var isWorking = false
   private(set) var failure: PresentedError?
   var isChoosing = false
-  @ObservationIgnored private var contents: ProjectArchiveContents?
+  @ObservationIgnored private var closed: URL?
   @ObservationIgnored private let store: VaultStore
 
   init(store: VaultStore) {
@@ -33,42 +36,51 @@ final class ProjectImportModel {
     guard !isWorking else { return }
     isWorking = true
     defer { isWorking = false }
-    discard()
+    if let closed { Self.discard(closed) }
+    closed = nil
+    let work = Self.directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
     do {
-      let read = try await Self.read(url)
-      contents = read
-      preview = Preview(
-        novel: read.novel, title: read.file.novel.title ?? read.file.novel.name, chapters: read.count(of: .finalChapter), characters: read.count(of: .entity),
-        images: read.imageCount,
-        missingImages: read.missingImages)
+      let contents = try await Self.read(url, in: work)
+      try await store.requireNoProject(contents.novel)
+      preview = Preview(contents: contents, work: work)
     } catch {
+      Self.discard(work)
       failure = ExportErrors.presented(error)
     }
   }
 
-  func confirm() async -> UUID? {
-    guard !isWorking, let contents else { return nil }
+  /// Takes the preview its dialog shows: closing the dialog clears `preview` before the button's action runs.
+  func confirm(_ preview: Preview) async -> UUID? {
+    guard !isWorking else { return nil }
     isWorking = true
-    defer { isWorking = false }
+    defer {
+      isWorking = false
+      Self.discard(preview.work)
+    }
+    self.preview = nil
     do {
-      try await store.importProject(contents)
-      discard()
-      return contents.novel
+      try await store.importProject(preview.contents)
+      return preview.novel
     } catch {
       failure = ExportErrors.presented(error)
-      discard()
       return nil
     }
   }
 
-  func cancel() { discard() }
+  func dialogClosed() {
+    closed = preview?.work ?? closed
+    preview = nil
+  }
+
+  func cancel(_ preview: Preview) {
+    self.preview = nil
+    Self.discard(preview.work)
+  }
 
   func dismissFailure() { failure = nil }
 
-  private func discard() {
-    contents = nil
-    preview = nil
-    try? FileManager.default.removeItem(at: Self.directory)
+  private nonisolated static func discard(_ work: URL) {
+    try? FileManager.default.removeItem(at: work)
   }
 
   private nonisolated static var directory: URL {
@@ -76,8 +88,7 @@ final class ProjectImportModel {
   }
 
   @concurrent
-  private static func read(_ url: URL) async throws -> ProjectArchiveContents {
-    let work = directory.appending(path: UUID().uuidString, directoryHint: .isDirectory)
+  private static func read(_ url: URL, in work: URL) async throws -> ProjectArchiveContents {
     try FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
     let copy = work.appending(path: "archive.zip", directoryHint: .notDirectory)
     let scoped = url.startAccessingSecurityScopedResource()

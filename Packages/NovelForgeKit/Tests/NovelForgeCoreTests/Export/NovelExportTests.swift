@@ -77,13 +77,13 @@ struct NovelExportTests {
     for entry in cases {
       let store = try Projection.store(try Projection.reconciler())
       try await seed(entry, in: store)
-      let manuscript = try await store.exportManuscript(novel: entry.novel.id)
+      let manuscript = try await store.exportManuscript(novel: entry.novel.id, includingDrafts: false)
       #expect(manuscript == entry.expected.manuscript, "\(entry.name): manuscript")
 
       let expected = entry.expected.package
       if let code = expected.error {
         do {
-          _ = try await store.exportPackage(novel: entry.novel.id)
+          _ = try await store.exportPackage(novel: entry.novel.id, includingDrafts: true)
           Issue.record("\(entry.name): the package should be refused with \(code)")
         } catch {
           #expect(error.code == code, "\(entry.name): error")
@@ -91,7 +91,7 @@ struct NovelExportTests {
         continue
       }
 
-      let package = try await store.exportPackage(novel: entry.novel.id)
+      let package = try await store.exportPackage(novel: entry.novel.id, includingDrafts: true)
       #expect(package.id == expected.id, "\(entry.name): id")
       #expect(package.filename == expected.filename, "\(entry.name): filename")
       #expect(package.chapterCount == expected.chapterCount, "\(entry.name): chapter count")
@@ -114,8 +114,8 @@ struct NovelExportTests {
     let store = try Projection.store(try Projection.reconciler())
     try await seed(entry, in: store)
     let date = Date(timeIntervalSince1970: 1_700_000_000)
-    let first = try await store.exportPackage(novel: entry.novel.id, at: date)
-    let second = try await store.exportPackage(novel: entry.novel.id, at: date)
+    let first = try await store.exportPackage(novel: entry.novel.id, includingDrafts: true, at: date)
+    let second = try await store.exportPackage(novel: entry.novel.id, includingDrafts: true, at: date)
     #expect(first.bytes == second.bytes)
     #expect(first.chapterCount == 122)
   }
@@ -123,7 +123,7 @@ struct NovelExportTests {
   @Test func shouldRefuseANovelThatDoesNotExist() async throws {
     let store = try Projection.store(try Projection.reconciler())
     let missing = UUID()
-    await #expect(throws: ExportError.novelNotFound(missing)) { try await store.exportPackage(novel: missing) }
+    await #expect(throws: ExportError.novelNotFound(missing)) { try await store.exportPackage(novel: missing, includingDrafts: true) }
   }
 
   @Test func shouldRefuseToExportWhileAFinalChapterCannotBeRead() async throws {
@@ -135,14 +135,40 @@ struct NovelExportTests {
     }
     let key = try NovelForgeKey.finalChapterKey(novel: novel, chapter: 2)
     try await Projection.set(key.ref, [CommonField.naturalKey.rawValue: key.stored, FinalChapterField.canon.rawValue: .string("unreadable")], in: store)
-    await #expect(throws: ExportError.unreadableChapters(count: 1)) { try await store.exportManuscript(novel: novel) }
-    await #expect(throws: ExportError.unreadableChapters(count: 1)) { try await store.exportPackage(novel: novel) }
+    await #expect(throws: ExportError.unreadableChapters(count: 1)) { try await store.exportManuscript(novel: novel, includingDrafts: true) }
+    await #expect(throws: ExportError.unreadableChapters(count: 1)) { try await store.exportPackage(novel: novel, includingDrafts: true) }
   }
 
   @Test func shouldJoinChaptersWithARuleAndNameUntitledOnes() {
     let chapters = [ExportChapter(number: 2, title: nil, content: "Two."), ExportChapter(number: 1, title: "One", content: "One.")]
     #expect(Manuscript.markdown(of: chapters) == "# One\n\nOne.\n\n---\n\n# Chapter 2\n\nTwo.")
     #expect(Manuscript.markdown(of: []) == "")
+  }
+
+  @Test func shouldTreatABlankTitleAsNoTitle() {
+    #expect(Manuscript.markdown(of: [ExportChapter(number: 3, title: "  ", content: "Three.")]) == "# Chapter 3\n\nThree.")
+  }
+
+  @Test func shouldAddOnlyWrittenDraftsOfUnfinishedChapters() async throws {
+    let book = try await ChapterBook.make()
+    try await book.finalized(through: 1)
+    try await book.save(2, "Two.", title: "Second", base: nil)
+    try await book.save(3, "  ", title: "Third", base: nil)
+    let count = try await book.store.exportChapterCount(novel: book.novel)
+    #expect(count == ExportChapterCount(finals: 1, drafts: 1))
+    #expect(count.total(includingDrafts: true) == 2)
+    #expect(count.total(includingDrafts: false) == 1)
+    #expect(try await book.store.exportManuscript(novel: book.novel, includingDrafts: false) == "# Chapter 1\n\nThe tide turns.")
+    #expect(try await book.store.exportManuscript(novel: book.novel, includingDrafts: true) == "# Chapter 1\n\nThe tide turns.\n\n---\n\n# Second\n\nTwo.")
+    #expect(try await book.store.exportPackage(novel: book.novel, includingDrafts: false).chapterCount == 1)
+    #expect(try await book.store.exportPackage(novel: book.novel, includingDrafts: true).chapterCount == 2)
+  }
+
+  @Test func shouldRefuseAReadingCopyOfDraftsOnlyWhenDraftsAreLeftOut() async throws {
+    let book = try await ChapterBook.make()
+    try await book.draft(1)
+    await #expect(throws: ExportError.noChapters) { try await book.store.exportPackage(novel: book.novel, includingDrafts: false) }
+    #expect(try await book.store.exportPackage(novel: book.novel, includingDrafts: true).chapterCount == 1)
   }
 
   private func seed(_ entry: ExportFixture.Case, in store: VaultStore) async throws {

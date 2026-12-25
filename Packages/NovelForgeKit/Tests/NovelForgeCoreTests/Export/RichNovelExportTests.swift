@@ -18,7 +18,7 @@ struct RichNovelExportTests {
     let store = try NovelForgeStore.open(at: directory.appending(path: "main.sqlite"))
     try await NovelForgeUITestScenario.richNovel.seed(store)
     let novel = try #require(NovelForgeUITestScenario.richNovel.novel)
-    let package = try await store.exportPackage(novel: novel, at: Date(timeIntervalSince1970: 1_780_000_000))
+    let package = try await store.exportPackage(novel: novel, includingDrafts: true, at: Date(timeIntervalSince1970: 1_780_000_000))
 
     if ProcessInfo.processInfo.environment[Self.recordVariable] == "1" { try package.bytes.write(to: FixtureFile.url(Self.fixture)) }
     let expected = try ZipReading.entries(try FixtureFile.data(Self.fixture))

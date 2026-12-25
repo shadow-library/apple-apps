@@ -1,6 +1,121 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "%lld Story Bible entries": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Story Bible entry"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld Story Bible entries"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld drafts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld draft"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld drafts"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld drafts are left out.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld draft is left out."
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld drafts are left out."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld final chapters": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld final chapter"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld final chapters"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld images": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld image"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "%lld images"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Cancel": {
       "extractionState": "manual",
       "localizations": {
@@ -23,6 +138,17 @@
         }
       }
     },
+    "Export Manuscript": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Manuscript"
+          }
+        }
+      }
+    },
     "Export Manuscript…": {
       "extractionState": "manual",
       "localizations": {
@@ -41,6 +167,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Export Project Archive…"
+          }
+        }
+      }
+    },
+    "Export Reading Copy": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Export Reading Copy"
           }
         }
       }
@@ -85,6 +222,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Import this project?"
+          }
+        }
+      }
+    },
+    "Include Drafts": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Include Drafts"
           }
         }
       }
@@ -166,6 +314,39 @@
         }
       }
     },
+    "The file will hold %@ and %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file will hold %1$@ and %2$@."
+          }
+        }
+      }
+    },
+    "The file will hold %@.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file will hold %@."
+          }
+        }
+      }
+    },
+    "The file will hold %@. No chapter is final yet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The file will hold %@. No chapter is final yet."
+          }
+        }
+      }
+    },
     "The package couldn’t be named. Rename the novel and try again.": {
       "extractionState": "manual",
       "localizations": {
@@ -232,24 +413,35 @@
         }
       }
     },
-    "“%@” has %lld final chapters, %lld story bible entries and %lld images. %lld images weren’t on the device that saved it.": {
+    "This project was deleted from this library, so it can’t be imported here again.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” has %lld final chapters, %lld story bible entries and %lld images. %lld images weren’t on the device that saved it."
+            "value": "This project was deleted from this library, so it can’t be imported here again."
           }
         }
       }
     },
-    "“%@” has %lld final chapters, %lld story bible entries and %lld images. It is added to your library.": {
+    "“%@” has %@. It is added to your library.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "“%@” has %lld final chapters, %lld story bible entries and %lld images. It is added to your library."
+            "value": "“%1$@” has %2$@. It is added to your library."
+          }
+        }
+      }
+    },
+    "“%@” has %@. Not on the device that saved it: %@. It is added to your library.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” has %2$@. Not on the device that saved it: %3$@. It is added to your library."
           }
         }
       }

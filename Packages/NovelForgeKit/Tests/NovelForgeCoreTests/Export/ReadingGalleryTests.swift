@@ -23,7 +23,7 @@ struct ReadingGalleryTests {
       _ = try EntityRecord(novel: novel, entity: "cult", type: .known(.faction), name: "Ash Cult", wikiVisibility: .known(.hidden)).create(in: &transaction)
     }
     try await body(try NovelImages(store: store), store)
-    let package = try await store.exportPackage(novel: novel)
+    let package = try await store.exportPackage(novel: novel, includingDrafts: true)
     return (package, try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8)))
   }
 

@@ -38,7 +38,7 @@ struct ReadingPackageTests {
       try await images.put(ImageFixtures.gif, in: .entity("aria"), of: novel, caption: "Older")
       try await images.put(ImageFixtures.png, in: .scene(chapter: 2), of: novel, caption: "The fire")
 
-      let package = try await store.exportPackage(novel: novel, at: date)
+      let package = try await store.exportPackage(novel: novel, includingDrafts: true, at: date)
       let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8))
       #expect(manifest.novel.title == "Ember Road")
       #expect(manifest.novel.description == "A walk.")
@@ -66,7 +66,7 @@ struct ReadingPackageTests {
     try await withDirectory { directory in
       let store = try await store(in: directory)
       try await NovelImages(store: store).put(ImageFixtures.png, in: .entity("veil"), of: novel)
-      let package = try await store.exportPackage(novel: novel, at: date)
+      let package = try await store.exportPackage(novel: novel, includingDrafts: true, at: date)
       let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8))
       #expect(manifest.characters.isEmpty)
       #expect(package.imageCount == 0)
@@ -80,7 +80,7 @@ struct ReadingPackageTests {
       try await images.put(ImageFixtures.png, in: .cover, of: novel)
       let cover = try #require(try await images.images(of: novel).first)
       try FileManager.default.removeItem(at: try #require(cover.localURL))
-      let package = try await store.exportPackage(novel: novel, at: date)
+      let package = try await store.exportPackage(novel: novel, includingDrafts: true, at: date)
       #expect(package.missingImages == 1)
       #expect(package.chapterCount == 2)
       #expect(try JSONDecoder().decode(ReadingManifest.self, from: Data(package.manifest.utf8)).cover == nil)
@@ -117,8 +117,8 @@ struct ReadingPackageTests {
   @Test func shouldStampEveryChapterWithAStableIdAndTheHashOfItsFile() async throws {
     try await withDirectory { directory in
       let store = try await store(in: directory)
-      let first = try await store.exportPackage(novel: novel, at: date)
-      let second = try await store.exportPackage(novel: novel, at: date.addingTimeInterval(3600))
+      let first = try await store.exportPackage(novel: novel, includingDrafts: true, at: date)
+      let second = try await store.exportPackage(novel: novel, includingDrafts: true, at: date.addingTimeInterval(3600))
       let manifest = try JSONDecoder().decode(ReadingManifest.self, from: Data(first.manifest.utf8))
       let again = try JSONDecoder().decode(ReadingManifest.self, from: Data(second.manifest.utf8))
       let archive = try ZipReading.entries(first.bytes)

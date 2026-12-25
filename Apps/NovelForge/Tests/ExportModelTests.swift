@@ -17,9 +17,13 @@ struct ExportModelTests {
     try await world.final(2, title: "Two", body: "Second chapter.")
     let model = ExportModel(context: world.context)
 
-    await model.prepare(.manuscript, title: "Ashfall")
+    await model.choose(.manuscript, title: "Ashfall")
+    #expect(model.isShowingOptions && !model.isExporting && model.options?.chapters == 2)
+    await model.confirmOptions()
+    #expect(!model.isShowingOptions && !model.isExporting, "the save panel waits until the options sheet has closed")
+    model.optionsClosed()
 
-    let expected = try await world.store.exportManuscript(novel: world.novel)
+    let expected = try await world.store.exportManuscript(novel: world.novel, includingDrafts: true)
     #expect(model.prepared?.document.data == Data(expected.utf8) && model.isExporting && model.prepared?.filename == "Ashfall.md")
     #expect(expected.contains("First chapter.") && expected.contains("Second chapter."))
     model.finish()
@@ -33,9 +37,11 @@ struct ExportModelTests {
     let model = ExportModel(context: world.context)
 
     let date = Date(timeIntervalSince1970: 1_790_000_000)
-    await model.prepare(.package, title: "Ashfall", at: date)
+    await model.choose(.package, title: "Ashfall")
+    await model.confirmOptions(at: date)
+    model.optionsClosed()
 
-    let package = try await world.store.exportPackage(novel: world.novel, at: date)
+    let package = try await world.store.exportPackage(novel: world.novel, includingDrafts: true, at: date)
     #expect(model.prepared?.document.data == package.bytes && model.prepared?.filename == package.filename && model.prepared?.type == ExportDocument.novelPackage)
   }
 
@@ -44,22 +50,53 @@ struct ExportModelTests {
     let world = try await AmendWorld.make()
     let model = ExportModel(context: world.context)
 
-    await model.prepare(.package, title: "Ashfall")
+    await model.choose(.package, title: "Ashfall")
 
-    #expect(!model.isExporting && model.failure?.detail == "EXP_001" && model.failure?.headline == ExportErrors.headline(code: "EXP_001"))
+    #expect(!model.isShowingOptions && !model.isExporting && model.failure?.detail == "EXP_001" && model.failure?.headline == ExportErrors.headline(code: "EXP_001"))
     model.dismissFailure()
     #expect(model.failure == nil)
   }
 
-  @Test("should refuse a manuscript with no final chapters instead of saving an empty file")
+  @Test("should refuse a manuscript with no chapters instead of saving an empty file")
   func refusesAnEmptyManuscript() async throws {
     let world = try await AmendWorld.make()
     let model = ExportModel(context: world.context)
 
-    await model.prepare(.manuscript, title: "Ashfall")
+    await model.choose(.manuscript, title: "Ashfall")
 
-    #expect(!model.isExporting && model.prepared == nil)
+    #expect(!model.isShowingOptions && !model.isExporting && model.prepared == nil)
     #expect(model.failure?.detail == "EXP_001" && model.failure?.headline == ExportErrors.headline(code: "EXP_001"))
+  }
+
+  @Test("should count the drafts before saving and leave them out when the author turns them off")
+  func leavesTheDraftsOut() async throws {
+    let world = try await AmendWorld.make()
+    try await world.draft("Only a draft.")
+    try await world.final(2, title: "Two", body: "Second chapter.")
+    let model = ExportModel(context: world.context)
+
+    await model.choose(.manuscript, title: "Ashfall")
+    #expect(model.options?.chapters == 2)
+    model.options?.includesDrafts = false
+    #expect(model.options?.chapters == 1)
+    await model.confirmOptions()
+    model.optionsClosed()
+
+    let text = String(decoding: try #require(model.prepared?.document.data), as: UTF8.self)
+    #expect(text.contains("Second chapter.") && !text.contains("Only a draft."))
+  }
+
+  @Test("should open no save panel when the options are cancelled")
+  func cancelsTheOptions() async throws {
+    let world = try await AmendWorld.make()
+    try await world.final()
+    let model = ExportModel(context: world.context)
+
+    await model.choose(.manuscript, title: "Ashfall")
+    model.isShowingOptions = false
+    model.optionsClosed()
+
+    #expect(!model.isExporting && model.prepared == nil && model.failure == nil)
   }
 
   @Test("should make a safe file name from a title")
@@ -75,9 +112,12 @@ struct ExportModelTests {
     let before = try await Self.states(of: world.store)
     let model = ExportModel(context: world.context)
 
-    await model.prepare(.manuscript, title: "Ashfall")
-    model.finish()
-    await model.prepare(.package, title: "Ashfall")
+    for kind in [ExportModel.Kind.manuscript, .package] {
+      model.finish()
+      await model.choose(kind, title: "Ashfall")
+      await model.confirmOptions()
+      model.optionsClosed()
+    }
 
     #expect(model.prepared?.type == ExportDocument.novelPackage)
     #expect(try await Self.states(of: world.store) == before)
