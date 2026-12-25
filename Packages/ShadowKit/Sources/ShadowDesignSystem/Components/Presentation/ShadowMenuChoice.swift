@@ -29,6 +29,8 @@ public struct ShadowMenuChoice<Title: View>: View {
       } icon: {
         isSelected ? Image(systemName: "checkmark") : Self.blank
       }
+      // Built with the SDK of macOS 27, a menu hides the image of an item that does not ask for it.
+      .labelStyle(.titleAndIcon)
     }
     .accessibilityAddTraits(isSelected ? .isSelected : [])
     .accessibilityIdentifier(identifier)

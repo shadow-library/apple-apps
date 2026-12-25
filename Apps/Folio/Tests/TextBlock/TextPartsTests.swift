@@ -186,4 +186,33 @@ struct TextPartsTests {
     #expect(PopupPlacement.isShown(words, in: area))
     #expect(!PopupPlacement.isShown(words.offsetBy(dx: 0, dy: 300), in: area))
   }
+
+  private let window = CGRect(x: 0, y: 0, width: 390, height: 844)
+
+  @Test("should have the whole window before the keyboard has a frame")
+  func shouldIgnoreAKeyboardWithoutAFrame() {
+    #expect(PopupPlacement.top(ofKeyboard: .zero, with: nil, in: window) == 844)
+  }
+
+  @Test("should end where a keyboard that is put away stands")
+  func shouldKnowAKeyboardThatIsPutAway() {
+    #expect(PopupPlacement.top(ofKeyboard: CGRect(x: 0, y: 810, width: 390, height: 0), with: nil, in: window) == 810)
+  }
+
+  @Test("should end above the format bar where the keyboard's frame leaves it out")
+  func shouldEndAboveTheFormatBar() {
+    let (keyboard, bar) = (CGRect(x: 0, y: 550, width: 390, height: 294), CGRect(x: 0, y: 482, width: 390, height: 68))
+    #expect(PopupPlacement.top(ofKeyboard: keyboard, with: bar, in: window) == 482)
+  }
+
+  @Test("should end above the format bar before the keyboard has a frame")
+  func shouldEndAboveTheFormatBarWithoutAFrame() {
+    #expect(PopupPlacement.top(ofKeyboard: .zero, with: CGRect(x: 0, y: 482, width: 390, height: 68), in: window) == 482)
+  }
+
+  @Test("should end where the keyboard begins when its frame holds the format bar")
+  func shouldEndAboveAKeyboardWithItsBar() {
+    let (keyboard, bar) = (CGRect(x: 0, y: 480, width: 390, height: 364), CGRect(x: 0, y: 482, width: 390, height: 68))
+    #expect(PopupPlacement.top(ofKeyboard: keyboard, with: bar, in: window) == 480)
+  }
 }
