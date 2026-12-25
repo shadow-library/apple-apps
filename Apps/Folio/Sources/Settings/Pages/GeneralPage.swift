@@ -37,7 +37,7 @@ private struct WorkspaceSection: View {
   let workspace: FolioWorkspace
   let window: FolioWindowModel
   @Environment(FolioServices.self) private var services
-  @State private var name: WorkspaceNameField
+  @State private var name: SavedText
   @State private var isChoosingIcon = false
   /// What Quick Note can begin with.
   @State private var templates = ReadObserver<[TemplateSummary]>()
@@ -48,7 +48,7 @@ private struct WorkspaceSection: View {
     self.workspace = workspace
     self.window = window
     _name = State(
-      initialValue: WorkspaceNameField(settings.name) { text in
+      initialValue: SavedText(settings.name) { text in
         try await WorkspaceSettings(workspace).update { $0.name = text }
       } fail: { error in
         window.failure = FolioErrors.presented(error)

@@ -31,6 +31,11 @@ struct DateCellEditor: View {
         cell.exit(.done)
       }
       .onDisappear(perform: keep)
+      .savesBeforeStopping {
+        guard !isKept, draft.isChanged else { return }
+        save()
+        draft = EditDraft(date)
+      }
   }
 
   /// The first day chosen in a property that asks for times starts at nine.
@@ -59,6 +64,10 @@ struct DateCellEditor: View {
   private func keep() {
     guard !isKept, draft.isChanged || isCleared else { return }
     isKept = true
+    save()
+  }
+
+  private func save() {
     let (rows, key, date) = (cell.rows, cell.field.key, date)
     cell.apply { writes in try await writes.set(date.map { .date($0) }, of: key, in: rows) }
   }

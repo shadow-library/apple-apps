@@ -89,6 +89,7 @@ struct PanelNameField: View {
         draft = EditDraft(name)
       }
       .onDisappear(perform: save)
+      .savesBeforeStopping(save)
       .accessibilityLabel(title)
       .accessibilityIdentifier(identifier)
   }
