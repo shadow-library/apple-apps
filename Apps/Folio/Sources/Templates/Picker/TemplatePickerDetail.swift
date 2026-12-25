@@ -94,7 +94,7 @@ struct TemplatePickerDetail: View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Picker(selection: isSynced) {
         Text("A copy", tableName: "Templates").tag(false).accessibilityIdentifier(TemplatesAccessibilityID.pickerCopy)
-        Text("A synced block", tableName: "Templates").tag(true).accessibilityIdentifier(TemplatesAccessibilityID.pickerSynced)
+        Text("The block itself", tableName: "Templates").tag(true).accessibilityIdentifier(TemplatesAccessibilityID.pickerSynced)
       } label: {
         Text("Insert as", tableName: "Templates")
       }
@@ -103,7 +103,7 @@ struct TemplatePickerDetail: View {
       .accessibilityIdentifier(TemplatesAccessibilityID.pickerInsertAs)
       Group {
         if model.isSynced {
-          Text("Shows the reusable block itself. A change to it shows everywhere it is used.", tableName: "Templates")
+          Text("A change to the reusable block shows everywhere it is used.", tableName: "Templates")
         } else {
           Text("Blocks of this page’s own. Later changes to the reusable block don’t reach them.", tableName: "Templates")
         }

@@ -127,6 +127,16 @@
         }
       }
     },
+    "A change to the reusable block shows everywhere it is used.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A change to the reusable block shows everywhere it is used."
+          }
+        }
+      }
+    },
     "A choice is listed twice.": {
       "localizations": {
         "en": {
@@ -173,16 +183,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "A section asks for “%@”, which nothing answers. It never counts as answered."
-          }
-        }
-      }
-    },
-    "A synced block": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A synced block"
           }
         }
       }
@@ -1165,12 +1165,12 @@
         }
       }
     },
-    "Insert it into any page, as a copy or as a synced block that changes everywhere at once. The blocks here stay as they are.": {
+    "Insert it into any page, as a copy or as the reusable block itself, which changes everywhere at once. The blocks here stay as they are.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Insert it into any page, as a copy or as a synced block that changes everywhere at once. The blocks here stay as they are."
+            "value": "Insert it into any page, as a copy or as the reusable block itself, which changes everywhere at once. The blocks here stay as they are."
           }
         }
       }
@@ -2285,16 +2285,6 @@
         }
       }
     },
-    "Shows the reusable block itself. A change to it shows everywhere it is used.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shows the reusable block itself. A change to it shows everywhere it is used."
-          }
-        }
-      }
-    },
     "Start": {
       "localizations": {
         "en": {
@@ -2401,6 +2391,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The answer to %@ is not used anywhere."
+          }
+        }
+      }
+    },
+    "The block itself": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The block itself"
           }
         }
       }
