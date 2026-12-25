@@ -33,7 +33,7 @@ extension StepManager {
 }
 
 /// Keeps the rules of the system's manager: what is registered is to be undone next, or to be redone while something is undone, and something new forgets what was
-/// undone.
+/// undone. A redo for which nothing is registered leaves an empty step to undo, as CI has seen the system's do, but such an undo leaves none to redo.
 @MainActor
 final class OpenUndoManager: StepManager {
   private struct Group {
@@ -69,6 +69,7 @@ final class OpenUndoManager: StepManager {
     guard let group = undone.popLast() else { return }
     (isRedoing, isGroupMade) = (true, false)
     for part in group.parts.reversed() { part.takeBack() }
+    if !isGroupMade { done.append(Group(name: "Empty", target: self, parts: [])) }
     isRedoing = false
   }
 

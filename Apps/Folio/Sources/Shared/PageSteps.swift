@@ -31,8 +31,8 @@ final class PageSteps {
     didSet { if manager !== oldValue { empty(oldValue) } }
   }
   @ObservationIgnored private var entries = Entries()
-  /// The manager is only being rid of entries that are gone, and asks for no step.
-  @ObservationIgnored private var isSweeping = false
+  /// The manager that is only being rid of entries that are gone, and asks for no step.
+  @ObservationIgnored private var swept: (any StepManager)?
   @ObservationIgnored private var view: UUID?
   @ObservationIgnored private var turns = 0
   /// The step that is being taken back, and whether that is to undo it.
@@ -199,23 +199,27 @@ final class PageSteps {
   }
 
   private struct Entries {
-    private var sides: [Bool: [Entry]] = [:]
+    private var toUndo: [Entry] = []
+    private var toRedo: [Entry] = []
 
     subscript(isUndo: Bool) -> [Entry] {
-      get { sides[isUndo] ?? [] }
-      set { sides[isUndo] = newValue }
+      get { isUndo ? toUndo : toRedo }
+      set { if isUndo { toUndo = newValue } else { toRedo = newValue } }
     }
+
+    /// In place, since a page can be left with thousands of them.
+    mutating func append(_ entry: Entry, isUndo: Bool) { if isUndo { toUndo.append(entry) } else { toRedo.append(entry) } }
   }
 
   /// Tells the manager of a new step, for which it forgets by itself what was undone.
   private func enter(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
     entries[false] = []
-    add(Entry(history, name), isUndo: true)
+    add(Entry(history, name), isUndo: true, to: manager)
   }
 
-  private func add(_ entry: Entry, isUndo: Bool) {
+  private func add(_ entry: Entry, isUndo: Bool, to manager: (any StepManager)?) {
     guard let manager else { return }
-    entries[isUndo].append(entry)
+    entries.append(entry, isUndo: isUndo)
     if !manager.register(entry.name, for: entry, { [weak self] in self?.answer(entry) }) { entry.isAlone = false }
   }
 
@@ -224,14 +228,27 @@ final class PageSteps {
   /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way. An
   /// entry that is gone stands for whichever step is next, so that no press does nothing, unless the press takes back words of a field with it.
   private func answer(_ entry: Entry) {
-    guard !isSweeping, let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
+    if let swept { return mark(swept) }
+    guard let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
     entries[isUndo].removeAll { $0 === entry }
     if entry.isGone, !entry.isAlone { return }
     var history: UndoTurn.History? = entry.isGone ? (isUndo ? next.undo : next.redo) : entry.history
     while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
     trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
-    guard let history else { return }
-    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil, isAlone: entry.isAlone), isUndo: !isUndo)
+    guard let history else {
+      if let manager { mark(manager) }
+      return sweep()
+    }
+    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil, isAlone: entry.isAlone), isUndo: !isUndo, to: manager)
+  }
+
+  /// After a redo for which nothing is registered the system's manager has an empty step to undo, which nobody could tell from another. So it gets one of ours, which is
+  /// gone from the start. After such an undo it has none.
+  private func mark(_ manager: any StepManager) {
+    guard manager.isRedoing else { return }
+    let mark = Entry(.page, nil)
+    mark.isGone = true
+    add(mark, isUndo: true, to: manager)
   }
 
   private func trim(_ history: UndoTurn.History, isUndo: Bool, to count: Int, fromStart: Bool = false) {
@@ -264,8 +281,9 @@ final class PageSteps {
   /// Rids the manager of what is gone, by having it take that back while it stands for nothing. The system's goes on offering a step whose target is taken out while
   /// it undoes, so nothing is ever taken out, and what lies under other steps waits until it is on top.
   private func sweep(_ manager: any StepManager) {
-    isSweeping = true
-    for isUndo in [true, false] {
+    swept = manager
+    // Redoing leaves its marks to be undone.
+    for isUndo in [false, true] {
       var held = entries[isUndo]
       while let entry = held.last, entry.isGone, entry.isAlone, manager.offers(entry, isUndo: isUndo) {
         if isUndo { manager.undo() } else { manager.redo() }
@@ -273,7 +291,7 @@ final class PageSteps {
       }
       entries[isUndo] = held
     }
-    isSweeping = false
+    swept = nil
   }
 }
 
