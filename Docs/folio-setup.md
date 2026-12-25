@@ -1,6 +1,6 @@
 # Setting up Shadow Folio
 
-How to run Shadow Folio on a Mac, and what each storage needs before it can sync. Local-only use needs none of the accounts below. Section 6 lists what has never run
+How to run Shadow Folio on a Mac, and what each storage needs before it can sync. Local-only use needs none of the accounts below. Section 7 lists what has never run
 outside this repository's tests.
 
 ## 1. Run it
@@ -82,7 +82,18 @@ Also a public client with PKCE and no secret.
 While the consent screen is in Testing, only listed test users can sign in, and [Google ends each sign-in after seven days](https://developers.google.com/identity/protocols/oauth2#expiration).
 The app then says that you need to sign in again; that is Google's rule and not a fault. Publish the consent screen to production before relying on it.
 
-## 5. Build options
+## 5. Background updates and windows
+
+- **iPhone and iPad.** Leaving the app uploads what is unsent. After that iCloud wakes the app with silent pushes, and every storage is looked at in background
+  refreshes (`AppCapability.backgroundRefresh`). iOS decides when those run, from how the app is used, the battery and the network: seldom sooner than 15 minutes
+  after the last look, often hours later. It starts none with Background App Refresh turned off in the system settings, in Low Power Mode, or after the owner has
+  closed the app in the app switcher. The Simulator refuses to schedule any. No account or team is needed, and Sync Settings says that the system decides.
+- **Mac.** The app goes on running when its last window is closed, and goes on syncing as it does with a window open. Quitting ends that after a last upload.
+- **iPad windows.** The app takes several windows (`multipleWindows: true` in `Project.swift`). iPhone has one, and shows none of the controls that open another.
+
+Row 5.31 of `hardware-checklist-folio.md` says how to start a refresh from Xcode.
+
+## 6. Build options
 
 | Variable | Meaning when unset |
 | -------- | ------------------ |
@@ -93,7 +104,7 @@ The app then says that you need to sign in again; that is Google's rule and not 
 They are read when the workspace is generated, so set all of them every time. The client ids end up in the `ShadowCloudClients` dictionary of the app's Info.plist.
 Tokens never do: they stay in this device's keychain, and storage keys and the encryption keys live there too.
 
-## 6. What still needs a Mac, a device or an account
+## 7. What still needs a Mac, a device or an account
 
 Shadow Folio was written on Linux. Its core and the shared sync modules were built and tested there. The app and its hosted tests were compiled for both platforms and
 run there as well, but against hand-written stand-ins for SwiftUI, UIKit and AppKit. Those cannot show that a call exists in Apple's SDK, how a screen looks or how text
