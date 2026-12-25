@@ -218,7 +218,7 @@ private struct RowPanelItem: View {
   private var shape: RoundedRectangle { RoundedRectangle(cornerRadius: Radius.md, style: .continuous) }
   private static var height: CGFloat { ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : ShadowMetrics.rowMac }
 
-  /// Tab goes on to the next property that is typed into, since the others open a panel.
+  /// Tab goes on to the next property that is typed into, since the others open a panel or ask.
   private func leave(_ exit: CellExit) {
     guard editing == field.key else { return }
     let step = exit == .next ? 1 : exit == .previous ? -1 : 0
@@ -228,7 +228,7 @@ private struct RowPanelItem: View {
     }
     let candidates = step > 0 ? Array(siblings[(index + 1)...]) : siblings[..<index].reversed()
     editing = candidates.first { key in
-      guard let field = detail[key]?.field, field.isEditable, case .text = CellEditorKind(field) else { return false }
+      guard let item = detail[key], item.value != .unsupported, case let field = item.field, field.isEditable, case .text = CellEditorKind(field) else { return false }
       return true
     }
   }

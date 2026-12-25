@@ -32,6 +32,14 @@ extension StoredObject {
     members[name]?.stringValue.flatMap(Value.init(rawValue:)) ?? fallback
   }
 
+  /// Whether a member says something that `value` cannot read.
+  func isUnread<Value: StoredValue>(_ name: String, as type: Value.Type) -> Bool { members[name].map { !$0.isNull && Value(stored: $0) == nil } ?? false }
+
+  /// Whether a member names something that `choice` reads as its fallback.
+  func isUnread<Value: RawRepresentable & CaseIterable & Hashable & Sendable>(_ name: String, choosing type: Value.Type) -> Bool where Value.RawValue == String {
+    members[name].map { !$0.isNull && $0.stringValue.flatMap(Value.init(rawValue:)) == nil } ?? false
+  }
+
   mutating func setChoice<Value: RawRepresentable & CaseIterable & Hashable & Sendable>(_ name: String, _ value: Value, default fallback: Value) where Value.RawValue == String {
     members[name] = value == fallback ? nil : .string(value.rawValue)
   }

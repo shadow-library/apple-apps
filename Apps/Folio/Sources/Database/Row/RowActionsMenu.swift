@@ -147,7 +147,7 @@ struct SelectionBar: View {
     HStack(spacing: Spacing.space2) {
       Text(verbatim: DatabaseWords.name(of: field)).foregroundStyle(ShadowColor.textSecondary).lineLimit(1)
       if snapshot.rows.first?.holds(field.key) == true {
-        CellEditor(rows: rows, field: field, value: common(field.key, rows), lookup: snapshot.lookup, changes: model.changes) { _ in self.field = nil }
+        CellEditor(rows: rows, field: field, value: snapshot.common(field.key, rows), lookup: snapshot.lookup, changes: model.changes) { _ in self.field = nil }
           .id(field.key)
           .padding(.horizontal, Spacing.space2)
           .frame(minHeight: IconButton.side)
@@ -161,13 +161,5 @@ struct SelectionBar: View {
       }
       IconButton(title: Text("Cancel", tableName: "Database"), systemImage: "xmark", identifier: DatabaseAccessibilityID.selectionCancel) { self.field = nil }
     }
-  }
-
-  /// What the rows share, to start from; rows that differ start from nothing.
-  private func common(_ field: FieldKey, _ rows: [PageID]) -> ComputedValue {
-    let chosen = Set(rows)
-    let values = snapshot.rows.lazy.filter { chosen.contains($0.id) }.map { $0[field] }
-    guard let first = values.first, values.allSatisfy({ $0 == first }) else { return .empty }
-    return first
   }
 }

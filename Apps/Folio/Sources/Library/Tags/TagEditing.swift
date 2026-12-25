@@ -100,8 +100,9 @@ struct TagActionsMenu: View {
     }
     .accessibilityIdentifier(LibraryAccessibilityID.tagMenuRename)
     Menu {
+      if tag.hasUnknownColor { NewerMenuChoice() }
       ForEach(FolioColor.allCases, id: \.self) { color in
-        ShadowMenuChoice(isSelected: tag.color == color, identifier: LibraryAccessibilityID.tagMenuColor(color.rawValue)) {
+        ShadowMenuChoice(isSelected: tag.color == color && !tag.hasUnknownColor, identifier: LibraryAccessibilityID.tagMenuColor(color.rawValue)) {
           editing.setColor(color, of: tag)
         } title: {
           Text(FolioPalette.name(color))

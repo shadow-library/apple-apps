@@ -8,6 +8,8 @@ struct PageIconView: View {
   let icon: PageIcon?
   let variant: PageVariant
   var side: CGFloat = 20
+  /// Whether there is one that only a newer version can read, where `icon` is nil.
+  var isNewer = false
   @Environment(FolioServices.self) private var services
 
   var body: some View {
@@ -18,7 +20,7 @@ struct PageIconView: View {
       case .image(let blob):
         AttachmentImage(file: FileReference(blob: blob, name: "", type: "public.image", bytes: 0), side: side, fill: true)
           .clipShape(RoundedRectangle(cornerRadius: side / 5, style: .continuous))
-      case nil: symbol(Self.systemImage(of: variant), ShadowColor.textSecondary)
+      case nil: symbol(isNewer ? NewerVersion.symbol : Self.systemImage(of: variant), ShadowColor.textSecondary)
       }
     }
     .frame(width: side, height: side)

@@ -62,11 +62,11 @@ extension DatabaseEditing {
   func complete(_ options: inout [OptionRecord], of property: PropertyRecord, with drafts: [OptionDraft], _ transaction: inout WriteTransaction) throws(FolioError) {
     let named = Dictionary(options.indices.map { (OptionList.key(options[$0].name), $0) }) { first, _ in first }
     for draft in drafts {
-      guard let index = named[OptionList.key(draft.name)], options[index].group == nil else { continue }
+      guard let index = named[OptionList.key(draft.name)], options[index].group == nil, !options[index].hasUnknownGroup else { continue }
       options[index].group = draft.group
       try OptionRecord.edit(options[index].id, in: &transaction) { $0.group = draft.group }
     }
-    for var draft in drafts where !options.contains(where: { $0.group ?? .todo == draft.group ?? .todo }) {
+    for var draft in drafts where !options.contains(where: { $0.belongs(to: draft.group ?? .todo) }) {
       draft.name = DatabaseNames.free(draft.name, among: options.map(\.name))
       options.append(try addOption(draft, of: property, after: options, &transaction))
     }

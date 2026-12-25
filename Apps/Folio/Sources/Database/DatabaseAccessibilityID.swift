@@ -24,10 +24,13 @@ nonisolated enum DatabaseAccessibilityID {
   static let cellLongText = "folio.database.cell.longtext"
   static let cellOptionsDone = "folio.database.cell.optionsdone"
   static let cellRelationDone = "folio.database.cell.relationdone"
+  static let cellReplace = "folio.database.cell.replace"
+  static let cellReplaceCancel = "folio.database.cell.replacecancel"
   static let cellTagsDone = "folio.database.cell.tagsdone"
   static let cellText = "folio.database.cell.text"
   static let cellTextDone = "folio.database.cell.textdone"
   static let cellUncheck = "folio.database.cell.uncheck"
+  static let chipNewer = "folio.database.chip.newer"
   static let chipRemoveSort = "folio.database.chip.removesort"
   static let chipSort = "folio.database.chip.sort"
   static let choiceCreate = "folio.database.choice.create"
@@ -224,8 +227,9 @@ nonisolated enum DatabaseAccessibilityID {
 
   static let fixed: [String] = [
     addView, barFilter, barGroup, barOptions, barProperties, barSearch, barSort, barViews, cellCheck, cellCheckDone, cellClear, cellDateDone, cellExpand, cellFileDown,
-    cellFileRemove, cellFileUp, cellFilesChoose, cellFilesDone, cellFilesPhotos, cellLink, cellLongText, cellOptionsDone, cellRelationDone, cellTagsDone, cellText,
-    cellTextDone, cellUncheck, chipRemoveSort, chipSort, choiceCreate, choiceSearch, failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep,
+    cellFileRemove, cellFileUp, cellFilesChoose, cellFilesDone, cellFilesPhotos, cellLink, cellLongText, cellOptionsDone, cellRelationDone, cellReplace,
+    cellReplaceCancel, cellTagsDone, cellText, chipNewer, chipRemoveSort,
+    cellTextDone, cellUncheck, chipSort, choiceCreate, choiceSearch, failed, failureOK, filterAddGroup, filterDown, filterDuplicate, filterExactDay, filterKeep,
     filterRemove, filterUp, formulaHelp, formulaHelpSearch, formulaNextRow, formulaPreviousRow, formulaSave, formulaText, gone, groupAll, groupField, groupGranularity,
     groupHidesEmpty, groupStatusParts, kitHide, layoutCardSize, layoutDate, layoutEnd, layoutFits, layoutPreview, layoutScale, layoutSharedLines, layoutWeekStart,
     layoutWraps, mergeCancel, mergeConfirm, newEmpty, newMenu, newPropertyName, newRow, newTemplates, numberCurrency, numberDecimals, numberStyle, openAsPage, openHidden,

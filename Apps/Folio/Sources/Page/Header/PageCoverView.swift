@@ -107,7 +107,7 @@ struct PageCoverView: View {
       .padding(Spacing.space3)
     } else {
       Menu {
-        CoverMenuItems(model: model, cover: cover)
+        CoverMenuItems(model: model, cover: cover, isNewer: false)
       } label: {
         Label {
           Text("Change Cover", tableName: "Page")
@@ -131,9 +131,9 @@ struct PageCoverView: View {
   private func move(by step: Int) { model.coverPlace = model.coverPlace.map { CoverPlacement.fitted($0 + step) } }
 
   private func finishMoving() {
-    guard case .image(let file, let old) = cover, let place = model.coverPlace else { return }
+    guard case .image(_, let old) = cover, let place = model.coverPlace else { return }
     // The picture stays where it was moved to until the page says so too.
-    if place == old { model.coverPlace = nil } else { model.setCover(.image(file, offset: place)) }
+    if place == old { model.coverPlace = nil } else { model.placeCover(at: place) }
   }
 
   private static let controlShape = RoundedRectangle(cornerRadius: Radius.md, style: .continuous)
@@ -145,8 +145,11 @@ struct PageCoverView: View {
 struct CoverMenuItems: View {
   let model: PageModel
   let cover: PageCover?
+  /// Whether there is one that only a newer version can read, where `cover` is nil.
+  let isNewer: Bool
 
   var body: some View {
+    if isNewer { NewerMenuChoice() }
     Section {
       Button {
         model.isChoosingCoverPhoto = true
@@ -185,12 +188,12 @@ struct CoverMenuItems: View {
       }
       .accessibilityIdentifier(PageAccessibilityID.coverColors)
     }
-    if case .image(let file, let place) = cover {
+    if case .image(_, let place) = cover {
       Section {
         Menu {
-          choice(file, place, CoverPlacement.first, Text("Top", tableName: "Page"), PageAccessibilityID.coverTop)
-          choice(file, place, CoverPlacement.middle, Text("Middle", tableName: "Page"), PageAccessibilityID.coverMiddle)
-          choice(file, place, CoverPlacement.last, Text("Bottom", tableName: "Page"), PageAccessibilityID.coverBottom)
+          choice(place, CoverPlacement.first, Text("Top", tableName: "Page"), PageAccessibilityID.coverTop)
+          choice(place, CoverPlacement.middle, Text("Middle", tableName: "Page"), PageAccessibilityID.coverMiddle)
+          choice(place, CoverPlacement.last, Text("Bottom", tableName: "Page"), PageAccessibilityID.coverBottom)
           Divider()
           Button {
             model.coverPlace = place
@@ -208,7 +211,7 @@ struct CoverMenuItems: View {
         .accessibilityIdentifier(PageAccessibilityID.coverPosition)
       }
     }
-    if cover != nil {
+    if cover != nil || isNewer {
       Section {
         Button(role: .destructive) {
           model.setCover(nil)
@@ -224,9 +227,9 @@ struct CoverMenuItems: View {
     }
   }
 
-  private func choice(_ file: FileReference, _ place: Int, _ target: Int, _ title: Text, _ identifier: String) -> some View {
+  private func choice(_ place: Int, _ target: Int, _ title: Text, _ identifier: String) -> some View {
     ShadowMenuChoice(isSelected: place == target, identifier: identifier) {
-      model.setCover(.image(file, offset: target))
+      model.placeCover(at: target)
     } title: {
       title
     }

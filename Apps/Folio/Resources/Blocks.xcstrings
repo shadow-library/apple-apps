@@ -117,16 +117,6 @@
         }
       }
     },
-    "A newer version of Shadow Folio made this block. It stays as it is.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A newer version of Shadow Folio made this block. It stays as it is."
-          }
-        }
-      }
-    },
     "A reusable block can’t show itself.": {
       "localizations": {
         "en": {
@@ -1253,16 +1243,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "New Web Bookmark"
-          }
-        }
-      }
-    },
-    "Newer Block": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Newer Block"
           }
         }
       }

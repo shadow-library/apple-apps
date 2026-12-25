@@ -98,7 +98,7 @@ private struct TemplateEditor: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     if let shown {
-      if shown.template.variant != .block {
+      if let variant = shown.template.variant.known, variant != .block {
         ToolbarItem(placement: .primaryAction) {
           Button {
             isUsing = true
@@ -131,12 +131,14 @@ private struct TemplateEditor: View {
 
   private func more(_ shown: TemplateModel.Shown) -> some View {
     Menu {
-      Button {
-        model.duplicate(shown.template)
-      } label: {
-        Label(title: { Text("Duplicate Template", tableName: "Templates") }, icon: { Image(systemName: "plus.square.on.square") })
+      if shown.template.variant.known != nil {
+        Button {
+          model.duplicate(shown.template)
+        } label: {
+          Label(title: { Text("Duplicate Template", tableName: "Templates") }, icon: { Image(systemName: "plus.square.on.square") })
+        }
+        .accessibilityIdentifier(TemplatesAccessibilityID.editorDuplicate)
       }
-      .accessibilityIdentifier(TemplatesAccessibilityID.editorDuplicate)
       Button(role: .destructive) {
         delete(shown.template)
       } label: {

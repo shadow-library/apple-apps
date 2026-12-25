@@ -5,7 +5,7 @@ nonisolated struct TemplateSection: Equatable, Sendable, Identifiable {
   let id: BlockID
   let page: PageID
   let condition: TemplateCondition?
-  /// The condition is one only a newer version of the app knows, so it is shown and left alone.
+  /// The condition is one only a newer version of the app knows, so it is left alone until another is chosen.
   let isUnreadable: Bool
   /// The first words of what it holds.
   let excerpt: String
@@ -36,7 +36,7 @@ nonisolated struct TemplateSection: Equatable, Sendable, Identifiable {
       guard let block = tree[id], block.type == .conditional else { return nil }
       let condition = block.attributes.condition
       return TemplateSection(
-        id: id, page: page.page.id, condition: condition, isUnreadable: condition == nil && block.attributes.members["condition"] != nil,
+        id: id, page: page.page.id, condition: condition, isUnreadable: block.attributes.holdsUnknownCondition,
         excerpt: excerpt(of: id, in: tree), depth: tree.ancestors(of: id).count { tree[$0]?.type.known == .conditional })
     }
   }

@@ -193,13 +193,7 @@ struct UnknownCard: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
-      Label {
-        Text("A newer version of Shadow Folio made this block. It stays as it is.", tableName: "Blocks")
-      } icon: {
-        Image(systemName: "puzzlepiece")
-      }
-      .shadowFont(.footnote)
-      .foregroundStyle(ShadowColor.textSecondary)
+      NewerNote()
       if !block.text.isEmpty { BlockTextLabel(text: block.text, style: BlockTextStyle(font: layout.font, isSmall: layout.usesSmallText)) }
     }
     .modifier(BlockCard())

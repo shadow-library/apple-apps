@@ -132,6 +132,11 @@ struct GridCellView: View {
 
   private var place: CellPlace { CellPlace(row: row.id, field: column.id, group: group) }
   private var isTitle: Bool { column.id == .title }
+  /// Where several rows are edited, one of them can hold a value that must be asked about.
+  private var edited: ComputedValue {
+    let rows = state.rows(editedAt: place)
+    return rows.count > 1 && model.snapshot?.common(column.id, rows) == .unsupported ? .unsupported : row[column.id]
+  }
   private var toggles: Bool { column.field.shape == .flag && column.field.isEditable }
 
   var body: some View {
@@ -140,7 +145,7 @@ struct GridCellView: View {
     let isInBlock = mark.columns?.contains(column.index) == true
     Group {
       if isEditing {
-        CellEditor(rows: state.rows(editedAt: place), field: column.field, value: row[column.id], lookup: lookup, changes: model.changes, typed: state.typed) { exit in
+        CellEditor(rows: state.rows(editedAt: place), field: column.field, value: edited, lookup: lookup, changes: model.changes, typed: state.typed) { exit in
           state.finishEditing(place, exit, model)
         }
         .padding(.horizontal, Spacing.space2)

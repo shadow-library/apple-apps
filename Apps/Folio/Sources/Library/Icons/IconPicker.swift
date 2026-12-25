@@ -11,9 +11,11 @@ import UniformTypeIdentifiers
 /// An emoji, a symbol in a color, or a picture. Every choice goes to the binding at once.
 struct IconPicker: View {
   @Binding var selection: PageIcon?
+  /// Whether there is one that only a newer version can read, where `selection` is nil.
+  let isNewer: Bool
   @Environment(FolioServices.self) private var services
 
-  var body: some View { IconPickerPanel(selection: $selection, services: services) }
+  var body: some View { IconPickerPanel(selection: $selection, isNewer: isNewer, services: services) }
 }
 
 private struct IconPickerPanel: View {
@@ -31,6 +33,7 @@ private struct IconPickerPanel: View {
   }
 
   @Binding var selection: PageIcon?
+  let isNewer: Bool
   let services: FolioServices
   @State private var kind: Kind
   @State private var query = ""
@@ -42,8 +45,9 @@ private struct IconPickerPanel: View {
 
   private var pictures: IconPictures { hosted ?? own }
 
-  init(selection: Binding<PageIcon?>, services: FolioServices) {
+  init(selection: Binding<PageIcon?>, isNewer: Bool, services: FolioServices) {
     _selection = selection
+    self.isNewer = isNewer
     self.services = services
     _kind = State(initialValue: Kind(of: selection.wrappedValue))
     _recents = State(initialValue: RecentIcons(in: services.defaults))
@@ -63,7 +67,7 @@ private struct IconPickerPanel: View {
         .pickerStyle(.segmented)
         .labelsHidden()
         .accessibilityIdentifier(LibraryAccessibilityID.iconKind)
-        if selection != nil {
+        if selection != nil || isNewer {
           Button {
             selection = nil
           } label: {
@@ -73,6 +77,7 @@ private struct IconPickerPanel: View {
           .accessibilityIdentifier(LibraryAccessibilityID.iconRemove)
         }
       }
+      if isNewer { NewerNote().frame(maxWidth: .infinity, alignment: .leading) }
       if kind == .picture {
         picture
       } else {

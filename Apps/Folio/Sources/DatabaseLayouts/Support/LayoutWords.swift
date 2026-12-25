@@ -58,7 +58,7 @@ nonisolated enum LayoutWords {
     switch field.form {
     case .title: "textformat"
     case .tags: "tag"
-    case .unsupported: "questionmark.square.dashed"
+    case .unsupported: NewerVersion.symbol
     case .type(let type):
       switch type {
       case .text: "text.alignleft"

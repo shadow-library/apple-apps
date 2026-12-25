@@ -102,6 +102,10 @@ nonisolated struct FilterDraft: Equatable {
     root = Self.pruned(root)
   }
 
+  /// Takes out every condition this version can ask. What it cannot stays until it is taken out by itself.
+  mutating func clear() { self = FilterDraft(node?.unknownPart) }
+  var canClear: Bool { !isEmpty && node?.conditions.isEmpty != true }
+
   mutating func duplicate(_ id: UUID) {
     edit(id) { items, index in items.insert(Self.copy(of: items[index]), at: index + 1) }
   }

@@ -59,16 +59,21 @@ Reads say where something is that this version does not know:
 | Not known | Here it is | Said by |
 |---|---|---|
 | A filter's condition, operand or kind of group | left out, like a condition that cannot be asked | `FilterNode.unknown`, `holdsUnknown`, `ViewRecord.unknownParts` |
-| The field of a sort, grouping, column, date or calculation; how a date is grouped | left out; a board groups by what it falls back to, a date by month | `FieldKey.unknown`, `ViewRecord.unknownParts` |
-| A view's layout, card size, preview, scale or icon | a table; the usual one | `ViewRecord.layout`, `unknownParts` |
-| A property's type; what a rollup looks up or works out; a cell's value | `ComputedValue.unsupported`, read-only | the value itself |
+| The field of a sort, grouping, column, date or calculation; how a date is grouped | left out; a board groups by what it falls back to, a date by month | `FieldKey.unknown`, `ViewRecord.unknownParts`, `GroupingRule.hasUnknownGranularity` |
+| A view's layout, card size, preview, scale, icon or a column's calculation | a table; the usual one; none | `ViewRecord.layout`, `unknownParts`, `ViewOptions.hasUnknown…` |
+| A property's type; what a rollup looks up or works out; a cell's value | `ComputedValue.unsupported`, read-only until another value takes its place | the value itself, `PropertyConfig.holdsUnknownRollup` |
+| How a number is written | plain | `PropertyConfig.hasUnknownNumberStyle` |
+| The color of a tag, option or block, an option's part of the work | gray, none; the option shows in the first part and no row is put on it for that part | `hasUnknownColor`, `hasUnknownGroup` |
 | A question's type | a text question | `FormField.unknownType` |
 | How often a template repeats | due on no day | `RecurrenceRule.unknownFrequency` |
 | A section's condition | the section stays | `BlockAttributes.holdsUnknownCondition`, `TemplateInspection.sectionsWithUnknownCondition` |
 | The type of a block, the variant of a page or a template | its words and name; a template of an unknown variant is listed and not used | `StoredChoice.unknown` |
-| A page's icon or cover | none | `hasUnknownIcon`, `hasUnknownCover` |
+| The icon of a page, template or callout, a page's cover | none | `hasUnknownIcon`, `hasUnknownCover` |
+| A page's font, a block's alignment | the usual one | `PageLayout.hasUnknownFont`, `BlockAttributes.hasUnknownAlignment` |
 | A page's container | at the top of the workspace | nothing: the page is there to be moved |
 | A mark, color, font or link of text | plain words | nothing: it is decoration, and the words are there |
+
+Where one of these can be edited, the app says so in one wording, `NewerVersion` and `NewerNote` in `Apps/Folio/Sources/Shared`, and shows what this version makes of it only as such. A picker has a line of its own for it (`StoredPick`) and a sheet holds it as a `StoredDraft`, so that nothing is chosen until the owner chooses it, also what is shown in its place: `setGranularity`, `setType` and `setFrequency` write that, where setting the property to what it already reads as would change nothing. A cell asks before its value is replaced, and a click, a key or a drag that would replace it does nothing and says why.
 
 Ids inside what is not known are followed by their form (a lowercase UUID, wherever it stands): a copy renames them, merging tags or options replaces them, and a version keeps the blobs it names.
 

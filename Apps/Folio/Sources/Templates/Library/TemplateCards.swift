@@ -86,7 +86,7 @@ private struct TemplateCard: View {
 
   private var notes: [String] {
     var notes = [String]()
-    if template.variant == nil { notes.append(String(localized: "Needs a newer version", table: "Templates")) }
+    if template.variant == nil { notes.append(String(localized: NewerVersion.name)) }
     if isUsual { notes.append(String(localized: "Default for new rows", table: "Templates")) }
     if let rule = template.recurrence { notes.append(TemplateWords.repeats(rule)) }
     return notes

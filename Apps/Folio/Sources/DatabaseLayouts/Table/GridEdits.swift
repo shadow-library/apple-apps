@@ -15,7 +15,8 @@ struct GridEdits {
   /// On when every selected row is off, or some are, and off when all are on.
   func toggle(_ place: CellPlace) {
     guard let snapshot = model.snapshot, let field = snapshot.field(place.field), field.isEditable, field.shape == .flag else { return }
-    let selected = Set(rows(with: place, snapshot))
+    let selected = Set(model.writable(rows(with: place, snapshot), [place.field]))
+    guard !selected.isEmpty else { return }
     let isOn = snapshot.rows.lazy.filter { selected.contains($0.id) }.allSatisfy { $0[place.field] == .flag(true) }
     model.set(.checkbox(!isOn), of: place.field, in: Array(selected))
   }
@@ -81,7 +82,9 @@ struct GridEdits {
       defer { state.isPasting = false }
       let paste = try await work(changes.writes)
       changes.register(paste.patch, named: LocalizedStringResource("Edit Cells", table: "DatabaseLayouts"), since: turn)
-      if !paste.skipped.isEmpty {
+      if !paste.kept.isEmpty {
+        window.say(NewerVersion.note, systemImage: NewerVersion.symbol)
+      } else if !paste.skipped.isEmpty {
         window.say(LocalizedStringResource("\(paste.skipped.count) values didn’t fit their column and were left out.", table: "DatabaseLayouts"), intent: .warning)
       }
       done(paste)

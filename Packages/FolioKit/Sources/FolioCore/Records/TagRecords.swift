@@ -15,6 +15,8 @@ public struct TagRecord: IdentifiedFolioRecord, RemovableFolioRecord {
     set { keptColor.value = newValue }
   }
 
+  public var hasUnknownColor: Bool { keptColor.isUnknown }
+
   public init(id: TagID, name: String, color: FolioColor = .gray) {
     self.id = id
     self.name = name

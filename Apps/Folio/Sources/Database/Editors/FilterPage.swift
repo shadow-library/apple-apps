@@ -27,9 +27,9 @@ struct FilterPage: View {
       HStack {
         PanelHeading(title)
         Spacer(minLength: Spacing.space2)
-        if !draft.isEmpty {
+        if draft.canClear {
           Button {
-            editing.edit(scope) { $0 = FilterDraft() }
+            editing.edit(scope) { $0.clear() }
           } label: {
             Text("Remove All", tableName: "Database")
           }
@@ -45,6 +45,7 @@ struct FilterPage: View {
             : Text("Only this window shows the rows that match, until you leave the page.", tableName: "Database"))
       }
       FilterGroupView(group: draft.root, id: nil, depth: 1, scope: scope, snapshot: snapshot, editing: editing, today: model.today)
+      if draft.node?.holdsUnknown == true { NewerNote(consequence: Text("Until then the filter works without it.", tableName: "Database")) }
       if scope == .trial, !draft.isEmpty, !model.isLocked {
         PanelAction(title: Text("Save to View", tableName: "Database"), symbol: "tray.and.arrow.down", identifier: DatabaseAccessibilityID.filterKeep) {
           editing.keepTrial()
@@ -79,7 +80,7 @@ struct FilterGroupView: View {
             .overlay(alignment: .leading) { Capsule().fill(ShadowColor.borderStrong).frame(width: Spacing.space05) }
         case .kept:
           HStack {
-            Text("Made by a newer version of the app", tableName: "Database").foregroundStyle(ShadowColor.textSecondary)
+            Label(title: { Text(NewerVersion.name) }, icon: { Image(systemName: NewerVersion.symbol) }).foregroundStyle(ShadowColor.textSecondary)
             Spacer(minLength: 0)
             IconButton(title: Text("Remove", tableName: "Database"), systemImage: "xmark", identifier: DatabaseAccessibilityID.filterRemoveKept(RowKey.make(item.id))) {
               editing.edit(scope) { $0.remove(item.id) }
@@ -158,6 +159,8 @@ struct FilterConditionView: View {
   let today: CivilDate
 
   private var field: DatabaseField? { snapshot.field(condition.field) }
+  /// Nil also for a property of a newer version, whose values nothing here can be compared with.
+  private var comparedField: DatabaseField? { snapshot.filterFields.first { $0.key == condition.field } }
   private var key: String { RowKey.make(item) }
 
   var body: some View {
@@ -166,17 +169,18 @@ struct FilterConditionView: View {
         ViewThatFits(in: .horizontal) {
           HStack(spacing: Spacing.space2) {
             fieldMenu
-            if field != nil { comparisonMenu }
+            if comparedField != nil { comparisonMenu }
           }
           VStack(alignment: .leading, spacing: Spacing.space1) {
             fieldMenu
-            if field != nil { comparisonMenu }
+            if comparedField != nil { comparisonMenu }
           }
         }
         Spacer(minLength: 0)
         more
       }
-      if let field { FilterOperandView(item: item, condition: condition, field: field, snapshot: snapshot, editing: editing, today: today) }
+      if field != nil, comparedField == nil { NewerNote().padding(.bottom, Spacing.space1) }
+      if let field = comparedField { FilterOperandView(item: item, condition: condition, field: field, snapshot: snapshot, editing: editing, today: today) }
     }
     .padding(.vertical, Spacing.space2)
     .padding(.leading, Spacing.space3)

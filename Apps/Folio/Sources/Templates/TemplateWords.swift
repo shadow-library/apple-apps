@@ -29,6 +29,7 @@ nonisolated enum TemplateWords {
   }
 
   static func every(_ rule: RecurrenceRule) -> String {
+    if rule.unknownFrequency != nil { return String(localized: NewerVersion.name) }
     let every = rule.interval
     return switch rule.frequency {
     case .daily: String(localized: "Every \(every) days", table: "Templates")

@@ -137,6 +137,19 @@ final class TemplateModel {
     }
   }
 
+  /// Nil repeats no more. What else the rule says stays, and one of a newer version gives way to whatever is chosen, also to what this version reads it as.
+  func setFrequency(_ frequency: RecurrenceFrequency?, of template: TemplateRecord) {
+    let present = recurrence(template)
+    guard let frequency else {
+      if present != nil { setRecurrence(nil) }
+      return
+    }
+    guard present?.frequency != frequency || present?.unknownFrequency != nil else { return }
+    var changed = present ?? RecurrenceRule(frequency, start: today)
+    changed.setFrequency(frequency)
+    setRecurrence(changed)
+  }
+
   func setDestination(_ place: PageContainer) { perform { [id] in try await $0.setDestination(place.parent, of: id) } }
 
   /// Makes the page of a day that is already due, which happens by itself only when the app comes to the front.

@@ -18,7 +18,14 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
   let original: FormField?
   var label: String { didSet { followLabel() } }
   var key: String
-  var type: FormFieldType { didSet { fitDefault(from: oldValue) } }
+  var type: FormFieldType {
+    didSet {
+      isNewer = false
+      fitDefault(from: oldValue)
+    }
+  }
+  /// Whether the kind of answer is one that only a newer version knows. It stays, with everything that belongs to it, until another kind is chosen.
+  private(set) var isNewer: Bool
   var help: String
   var isRequired: Bool
   var choices: [Choice]
@@ -33,6 +40,7 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
     label = field?.label ?? ""
     key = field?.key ?? ""
     type = field?.type ?? .text
+    isNewer = field?.unknownType != nil
     help = field?.help ?? ""
     isRequired = field?.isRequired ?? false
     choices = (field?.choices ?? []).map { Choice($0) }
@@ -78,8 +86,9 @@ nonisolated struct QuestionDraft: Equatable, Identifiable {
     var field = original ?? FormField(key: key, label: label)
     field.key = key
     field.label = label.trimmingCharacters(in: .whitespacesAndNewlines)
-    field.type = type
     field.help = help.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !isNewer else { return field }
+    field.setType(type)
     field.isRequired = isRequired && type != .toggle
     field.choices = type == .choice ? choices.map { $0.text.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty } : []
     field.defaultText = defaultText.trimmingCharacters(in: .whitespacesAndNewlines)

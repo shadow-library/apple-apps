@@ -145,7 +145,7 @@ private struct PreviewContent: View {
       } else {
         named
       }
-    case .conditional: ConditionLabel(condition: block.attributes.condition, fields: []).padding(.leading, BlockMeasure.barInset)
+    case .conditional: ConditionLabel(condition: block.attributes.conditionDraft, fields: []).padding(.leading, BlockMeasure.barInset)
     case .pageLink, .databaseView: if let page = block.attributes.page { PreviewLink(page: page) } else { named }
     case .tableRow, .column: named
     case nil: UnknownCard(block: block, layout: look.layout)
@@ -180,7 +180,7 @@ private struct PreviewContent: View {
 
   /// A block that shows something from elsewhere, named by its kind.
   private var named: some View {
-    Label(BlockNames.title(of: block), systemImage: block.type.known.map { BlockNames.systemImage(of: $0) } ?? "puzzlepiece")
+    Label(BlockNames.title(of: block), systemImage: block.type.known.map { BlockNames.systemImage(of: $0) } ?? NewerVersion.symbol)
       .shadowFont(.callout)
       .foregroundStyle(ShadowColor.textSecondary)
       .modifier(BlockCard())

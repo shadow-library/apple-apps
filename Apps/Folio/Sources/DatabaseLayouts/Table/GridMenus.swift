@@ -246,8 +246,11 @@ struct GridCalculationChoices: View {
   let model: DatabaseModel
 
   var body: some View {
-    let current = model.view?.options.calculations[field.key]
-    ShadowMenuChoice(isSelected: current == nil, identifier: DatabaseLayoutsAccessibilityID.tableCalculation("none")) {
+    let options = model.view?.options
+    let current = options?.calculations[field.key]
+    let isNewer = options?.hasUnknownCalculation(of: field.key) == true
+    if isNewer { NewerMenuChoice() }
+    ShadowMenuChoice(isSelected: current == nil && !isNewer, identifier: DatabaseLayoutsAccessibilityID.tableCalculation("none")) {
       LayoutActions(model).calculate(nil, of: field.key)
     } title: {
       Text("None", tableName: "DatabaseLayouts")

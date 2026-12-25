@@ -164,3 +164,25 @@ nonisolated extension DeviceWeek {
   /// ISO weekdays in the order the owner's calendar shows them.
   static var days: [Int] { (0..<7).map { (start - 1 + $0) % 7 + 1 } }
 }
+
+/// The same for a condition that a newer version may have written. That is replaced only by one that is chosen here; until then nothing is taken from the section.
+struct StoredConditionEditor: View {
+  @Binding var condition: StoredDraft<TemplateCondition>
+  let fields: [FormField]
+  @State private var isReplacing = false
+
+  var body: some View {
+    if condition.isNewer { NewerNote(consequence: Text("Until then the section always shows here.", tableName: "Templates")) }
+    if condition.isNewer, !isReplacing {
+      Button {
+        isReplacing = true
+      } label: {
+        Text("Replace Condition", tableName: "Templates")
+      }
+      .buttonStyle(.shadowBordered)
+      .accessibilityIdentifier(TemplatesAccessibilityID.conditionReplace)
+    } else {
+      ConditionEditor(condition: $condition.value, fields: fields)
+    }
+  }
+}
