@@ -23,6 +23,7 @@ final class FolioAppDelegate: NSObject {
   private(set) lazy var deletion = WorkspaceDeletion(vault: vault, sync: sync, holder: holder) { [weak self] in await self?.workspaceOpened() }
   let incoming = IncomingFiles()
   let settingsTabs = FolioAppDelegate.makeSettingsTabs()
+  var scenePhase = ScenePhase.inactive
   private var observers: [any NSObjectProtocol] = []
 
   private static func makeSettingsTabs() -> SettingsTabs {
