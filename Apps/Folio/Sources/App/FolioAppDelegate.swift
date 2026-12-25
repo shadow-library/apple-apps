@@ -76,6 +76,8 @@ final class FolioAppDelegate: NSObject {
   extension FolioAppDelegate: NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
       launched()
+      // With every window closed the app is still running, and an iCloud push is all that would bring it anything.
+      Task { await sync.keepInFront(true) }
       observe(NSWindow.willCloseNotification) { await UnsavedWork.shared.finishAll(within: Self.quitDeadline) }
       observe(NSApplication.didBecomeActiveNotification) { [sync] in await sync.activated() }
       observe(NSWindow.didBecomeMainNotification) { [sync] in await sync.activated() }
