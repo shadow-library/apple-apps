@@ -222,10 +222,11 @@ final class PageSteps {
   private func offers(_ entry: Entry, isUndo: Bool) -> Bool { entry.isAlone && manager?.offers(entry, isUndo: isUndo) == true }
 
   /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way. An
-  /// entry that is gone stands for whichever step is next, so that no press does nothing.
+  /// entry that is gone stands for whichever step is next, so that no press does nothing, unless the press takes back words of a field with it.
   private func answer(_ entry: Entry) {
     guard !isSweeping, let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
     entries[isUndo].removeAll { $0 === entry }
+    if entry.isGone, !entry.isAlone { return }
     var history: UndoTurn.History? = entry.isGone ? (isUndo ? next.undo : next.redo) : entry.history
     while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
     trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)

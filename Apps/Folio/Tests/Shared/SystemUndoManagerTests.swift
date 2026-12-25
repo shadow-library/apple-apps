@@ -22,14 +22,15 @@ struct SystemUndoManagerTests {
       return target
     }
 
-    func add(_ names: String...) {
-      for name in names {
-        manager.register(name, for: target(name)) { [weak self] in
-          guard let self else { return }
-          taken.append(name)
-          (wasUndoing, wasRedoing) = (manager.isUndoing, manager.isRedoing)
-          add(name)
-        }
+    func add(_ names: String...) { for name in names { add(name, takenBackBy: "Not \(name)") } }
+
+    /// What takes a step back has a target of its own.
+    private func add(_ name: String, takenBackBy opposite: String) {
+      manager.register(name, for: target(name)) { [weak self] in
+        guard let self else { return }
+        taken.append(name)
+        (wasUndoing, wasRedoing) = (manager.isUndoing, manager.isRedoing)
+        add(opposite, takenBackBy: name)
       }
     }
 
@@ -77,7 +78,7 @@ struct SystemUndoManagerTests {
   func shouldOfferWhatWasUndone() {
     steps.add("A", "B")
     steps.undo(2)
-    #expect(manager.offers(steps.target("A"), isUndo: false))
+    #expect(manager.offers(steps.target("Not A"), isUndo: false))
   }
 
   @Test("should not take what somebody else registered for a step of the page")
@@ -118,7 +119,7 @@ struct SystemUndoManagerTests {
     steps.add("A")
     steps.undo(2)
     manager.redo()
-    #expect(steps.taken == ["A", "A"])
+    #expect(steps.taken == ["A", "Not A"])
   }
 
   @Test("should offer the step that was undone before a silent one")
@@ -126,7 +127,7 @@ struct SystemUndoManagerTests {
     steps.addSilent()
     steps.add("A")
     steps.undo(2)
-    #expect(manager.offers(steps.target("A"), isUndo: false))
+    #expect(manager.offers(steps.target("Not A"), isUndo: false))
   }
 
   @Test("should say that it undoes while it does")
