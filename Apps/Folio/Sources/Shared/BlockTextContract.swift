@@ -106,6 +106,8 @@ nonisolated enum InlineStyleChange: Hashable {
   case color(FolioColor?)
   case highlight(FolioColor?)
   case link(InlineTarget?)
+  /// No marks and no colors. A link stays.
+  case clear
 }
 
 /// The page's undo, handed to every text view so that the Edit menu, shake and the three-finger gestures act on the page and not on one block.

@@ -3,7 +3,7 @@ import SwiftUI
 
 /// What the Format, Edit and Insert menus ask of the editor that has the caret.
 nonisolated enum EditorCommand: Hashable, CaseIterable {
-  case bold, italic, underline, strikethrough, code, highlight, link
+  case bold, italic, underline, strikethrough, code, highlight, link, clearFormatting
   case text, heading1, heading2, heading3, bulletedList, numberedList, todo, toggle, quote, callout, codeBlock
   case indent, outdent, moveUp, moveDown, duplicate, toggleCheck
   case insertImage, insertFile, insertTable, insertDivider, insertPage, insertDatabase, insertDate, insertTemplate
@@ -221,6 +221,7 @@ private struct FormatCommands: Commands {
       item(.code, Text("Inline Code", tableName: "App"), "e")
       item(.highlight, Text("Highlight", tableName: "App"), "h", [.command, .shift])
       item(.link, Text("Add Link…", tableName: "App"), "k")
+      item(.clearFormatting, Text("Clear Formatting", tableName: "App"), "\\")
       Divider()
       Menu {
         item(.text, Text("Text", tableName: "App"), "0", [.command, .option])

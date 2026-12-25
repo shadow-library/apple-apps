@@ -16,6 +16,7 @@ extension PageEditorModel {
     case .code: restyle(.toggle(.code))
     case .highlight: restyle(.highlight(editor.isHighlighted ? nil : FolioColor.yellow))
     case .link: ask(.link)
+    case .clearFormatting: restyle(.clear)
     case .text: perform { $0.turnInto(.paragraph, ids) }
     case .heading1: perform { $0.turnInto(.heading1, ids) }
     case .heading2: perform { $0.turnInto(.heading2, ids) }

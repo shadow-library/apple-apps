@@ -6,6 +6,8 @@ nonisolated struct SelectionStyle: Hashable {
   var color: FolioColor?
   var highlight: FolioColor?
   var isLink = false
+  /// Whether any of it has a mark or a color.
+  var isFormatted = false
 
   init(_ text: RichText, _ range: Range<Int>, typing: InlineStyle) {
     let styles = range.isEmpty ? [typing] : text.slice(range).spans.map(\.style)
@@ -14,6 +16,7 @@ nonisolated struct SelectionStyle: Hashable {
     color = styles.allSatisfy { $0.color == first.color } ? first.color : nil
     highlight = styles.allSatisfy { $0.highlight == first.highlight } ? first.highlight : nil
     isLink = text.link(at: range) != nil
+    isFormatted = styles.contains(where: \.isFormatted)
   }
 }
 
@@ -22,6 +25,7 @@ nonisolated extension InlineStyle {
   func changed(_ change: InlineStyleChange) -> InlineStyle {
     var style = self
     switch change {
+    case .clear: style = unformatted
     case .toggle(let mark): style.marks.formSymmetricDifference(mark)
     case .color(let color): style.color = color
     case .highlight(let color): style.highlight = color

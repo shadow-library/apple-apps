@@ -67,6 +67,7 @@ No run has been recorded yet.
 | 2.27 | On an iPhone or iPad copy a PDF, then three files at once in the Files app, and paste them with the caret in a text and with a block selected. | Every file becomes an attachment. | |
 | 2.28 | On the Mac press Command-Q while typing into a table cell, a date, a property’s name, a template’s name and the workspace’s name, without leaving the field; on an iPhone, swipe the app away. | What was typed is there after opening again. | |
 | 2.29 | Change the icon, undo that, type a word, undo it and use Redo as often as it is offered; then the other way round: a word first, then the icon. | Only what was undone last comes back. What was given up for something new does not. | |
+| 2.30 | Clear Formatting with Command-Backslash, from the Format menu, the floating bar and the bar above the keyboard (scroll it on an iPhone): on a few words, at a caret after bold words, in a caption, in a table cell, and on several selected blocks. | Marks and colors go in one step to undo; links and the kinds of the blocks stay. It is gray where there is nothing to clear. | |
 
 ## 3. Databases and templates
 
