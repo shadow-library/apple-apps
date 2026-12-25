@@ -24,54 +24,80 @@ enum StepManagers: String, CaseIterable {
   }
 }
 
+extension StepManager {
+  /// What the Edit menu adds to Undo and Redo.
+  var names: (undo: String?, redo: String?) {
+    if let manager = self as? UndoManager { return (manager.undoActionName, manager.redoActionName) }
+    return (self as? OpenUndoManager).map { ($0.held.done.last ?? "", $0.held.undone.last ?? "") } ?? (nil, nil)
+  }
+}
+
 /// Keeps the rules of the system's manager: what is registered is to be undone next, or to be redone while something is undone, and something new forgets what was
 /// undone.
 @MainActor
 final class OpenUndoManager: StepManager {
-  private struct Action {
-    let name: String
-    let target: AnyObject
-    let takeBack: @MainActor () -> Void
+  private struct Group {
+    var name: String
+    var target: AnyObject
+    var parts: [(target: AnyObject, takeBack: @MainActor () -> Void)]
   }
 
-  private var done: [Action] = []
-  private var undone: [Action] = []
+  private var done: [Group] = []
+  private var undone: [Group] = []
   private(set) var isUndoing = false
   private(set) var isRedoing = false
+  private var isGroupMade = false
+  /// While a field that was typed into just now holds its group open, which takes in whatever else is registered.
+  var isHeldOpen = false
 
   /// The names of what can be undone and redone, the next one last.
-  var names: (done: [String], undone: [String]) { (done.map(\.name), undone.map(\.name)) }
+  var held: (done: [String], undone: [String]) { (done.map(\.name), undone.map(\.name)) }
 
   var canUndo: Bool { !done.isEmpty }
   var canRedo: Bool { !undone.isEmpty }
-  var undoActionName: String { done.last?.name ?? "" }
-  var redoActionName: String { undone.last?.name ?? "" }
 
-  func holds(_ count: Int, isUndo: Bool) -> Bool { (isUndo ? done : undone).count == count }
+  func offers(_ target: AnyObject, isUndo: Bool) -> Bool { !isHeldOpen && (isUndo ? done : undone).last?.target === target }
 
   func undo() {
-    guard let action = done.popLast() else { return }
-    isUndoing = true
-    action.takeBack()
+    guard let group = done.popLast() else { return }
+    (isUndoing, isGroupMade) = (true, false)
+    for part in group.parts.reversed() { part.takeBack() }
     isUndoing = false
   }
 
   func redo() {
-    guard let action = undone.popLast() else { return }
-    isRedoing = true
-    action.takeBack()
+    guard let group = undone.popLast() else { return }
+    (isRedoing, isGroupMade) = (true, false)
+    for part in group.parts.reversed() { part.takeBack() }
     isRedoing = false
   }
 
-  func register(_ name: String, for target: AnyObject, _ takeBack: @escaping @MainActor () -> Void) {
-    let action = Action(name: name, target: target, takeBack: takeBack)
-    if isUndoing { undone.append(action) } else { done.append(action) }
-    if !isUndoing, !isRedoing { undone = [] }
+  @discardableResult
+  func register(_ name: String, for target: AnyObject, _ takeBack: @escaping @MainActor () -> Void) -> Bool {
+    let isBusy = isUndoing || isRedoing
+    var side = isUndoing ? undone : done
+    if isBusy ? isGroupMade : isHeldOpen, var group = side.popLast() {
+      if !name.isEmpty { group.name = name }
+      group.target = target
+      group.parts.append((target, takeBack))
+      side.append(group)
+    } else {
+      side.append(Group(name: name, target: target, parts: [(target, takeBack)]))
+    }
+    if isUndoing { undone = side } else { done = side }
+    if isBusy { isGroupMade = true } else { undone = [] }
+    return isBusy || !isHeldOpen
   }
 
   /// As a field does with the words typed into it once it is left.
   func removeAllActions(withTarget target: AnyObject) {
-    done.removeAll { $0.target === target }
-    undone.removeAll { $0.target === target }
+    func rest(of groups: [Group]) -> [Group] {
+      groups.compactMap { group in
+        var group = group
+        group.parts.removeAll { $0.target === target }
+        return group.parts.isEmpty ? nil : group
+      }
+    }
+    (done, undone) = (rest(of: done), rest(of: undone))
   }
 }
