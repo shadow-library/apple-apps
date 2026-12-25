@@ -61,14 +61,37 @@ struct ImportLayout {
     }
     self.base = base
     listings = folders
-    walk(base, holder: nil)
+    walk(base)
     if record != nil { placeByRecord() }
   }
 
   // From the folders.
 
-  private mutating func walk(_ folder: String, holder: Int?, leavingOut note: Int? = nil) {
-    guard let listing = listings[folder] else { return }
+  /// A folder whose own files have their nodes, with the folders in it that are still to be gone into.
+  private struct OpenFolder {
+    let path: String
+    let holder: Int?
+    let named: Directory
+    var rest: ArraySlice<String>
+  }
+
+  /// Goes into every folder in the order of their paths, each with all that is in it before the next.
+  private mutating func walk(_ base: String) {
+    var stack = [open(base, holder: nil)]
+    while var folder = stack.popLast() {
+      guard let path = folder.rest.popFirst() else { continue }
+      stack.append(folder)
+      // A folder of nothing but files still says whose they are.
+      if listings[path]?.isKept ?? false {
+        stack.append(enter(path, in: folder))
+      } else {
+        owners[path] = folder.named[Name(folder: ImportPath.name(of: path), isNotion)]
+      }
+    }
+  }
+
+  private mutating func open(_ folder: String, holder: Int?, leavingOut note: Int? = nil) -> OpenFolder {
+    let listing = listings[folder] ?? Listing()
     owners[folder] = holder.map { [$0] } ?? []
     var tables = [String: Int]()
     for file in listing.tables {
@@ -99,31 +122,28 @@ struct ImportLayout {
         named.add(node, name)
       }
     }
-    for path in listing.folders {
-      // A folder of nothing but files still says whose they are.
-      if listings[path]?.isKept ?? false { enter(path, in: folder, holder, named) } else { owners[path] = named[Name(folder: ImportPath.name(of: path), isNotion)] }
-    }
+    return OpenFolder(path: folder, holder: holder, named: named, rest: listing.folders[...])
   }
 
-  private mutating func enter(_ path: String, in folder: String, _ holder: Int?, _ named: Directory) {
+  private mutating func enter(_ path: String, in folder: OpenFolder) -> OpenFolder {
     let name = Name(folder: ImportPath.name(of: path), isNotion)
     if let item = record?.item(ofFolder: path) {
-      let node = byItem[item] ?? add(record?.items[item].page.variant.known ?? .folder, name.title, in: folder, of: holder, item: item)
+      let node = byItem[item] ?? add(record?.items[item].page.variant.known ?? .folder, name.title, in: folder.path, of: folder.holder, item: item)
       if nodes[node].variant == .folder { nodes[node].isRenamed = record?.isRenamed(path) ?? false }
-      return walk(path, holder: node)
+      return open(path, holder: node)
     }
-    if let found = named[name] {
+    if let found = folder.named[name] {
       // Rows are told by their names, so a database is asked before a page that may only link to them.
       let candidates = found.sorted { (nodes[$0].variant != .database ? 1 : 0, $0) < (nodes[$1].variant != .database ? 1 : 0, $1) }
-      walk(path, holder: candidates[0])
+      let opened = open(path, holder: candidates[0])
       owners[path] = candidates
-      return
+      return opened
     }
     let note = isNotion ? nil : listings[path]?.pages.first { Name(set.files[$0], false).stem == name.stem }
-    let isRow = holder.map { nodes[$0].variant == .database } ?? false
-    let node = add(note != nil || isRow ? .page : .folder, name.title, in: folder, of: holder, item: nil)
+    let isRow = folder.holder.map { nodes[$0].variant == .database } ?? false
+    let node = add(note != nil || isRow ? .page : .folder, name.title, in: folder.path, of: folder.holder, item: nil)
     nodes[node].file = note
-    walk(path, holder: node, leavingOut: note)
+    return open(path, holder: node, leavingOut: note)
   }
 
   private mutating func add(_ variant: PageVariant, _ name: String, in folder: String, of holder: Int?, item: Int?) -> Int {

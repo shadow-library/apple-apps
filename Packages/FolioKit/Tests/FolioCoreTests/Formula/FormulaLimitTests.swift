@@ -1,7 +1,6 @@
 import Foundation
 import ShadowCore
 import ShadowTestSupport
-import Synchronization
 import Testing
 
 @testable import FolioCore
@@ -19,38 +18,28 @@ struct FormulaLimitTests {
     ("true or false and 1 < 2 + 3 * (", "1", ")"), ("[1].map(true and 1 < 2 + 3 * (", "current", ") ? 1 : 2)"), ("1 + 2 * ifs(false, 1, true and 1 < 2 ? ", "3", " : 4)"),
   ]
 
-  /// A worker thread's stack on every Apple system, the smallest a formula is worked out on.
-  private static func onSmallStack<Value: Sendable>(_ work: @escaping @Sendable () -> Value) throws -> Value {
-    let result = Mutex<Value?>(nil)
-    let done = DispatchSemaphore(value: 0)
-    let thread = Thread {
-      let value = work()
-      result.withLock { $0 = value }
-      done.signal()
-    }
-    thread.stackSize = 512 * 1024
-    thread.start()
-    done.wait()
-    return try #require(result.withLock { $0 })
-  }
-
   @Test func shouldReadAndWorkOutTheDeepestFormulaOnASmallStack() throws {
     let sample = sample
     for nest in Self.nests {
       func formula(_ depth: Int) -> String { String(repeating: nest.open, count: depth) + nest.inner + String(repeating: nest.close, count: depth) }
-      func issue(_ depth: Int) -> FormulaFault? {
-        do {
-          _ = try Formula.parse(formula(depth))
-          return nil
-        } catch {
-          return error.issue.fault
+      // What is too deep is found out only at its deepest, so that is read here too.
+      let depths = Array(1...FormulaLimits.depth) + [FormulaLimits.depth + 1, 150]
+      let sources = depths.map(formula)
+      let faults = try SmallStack.run {
+        sources.map { source in
+          do throws(FormulaSyntaxError) {
+            _ = try Formula.parse(source)
+            return FormulaFault?.none
+          } catch {
+            return error.issue.fault
+          }
         }
       }
-      let deepest = try #require((1...FormulaLimits.depth).last { issue($0) == nil }, "\(nest.open)")
-      #expect(deepest >= FormulaLimits.depth / 8, "\(nest.open) \(deepest)")
-      #expect(issue(deepest + 1) == .tooDeep && issue(150) == .tooDeep, "\(nest.open)")
-      let source = formula(deepest)
-      let value = try Self.onSmallStack {
+      let last = try #require(faults.lastIndex(of: nil), "\(nest.open)")
+      #expect(depths[last] >= FormulaLimits.depth / 8, "\(nest.open) \(depths[last])")
+      #expect(faults[(last + 1)...].allSatisfy { $0 == .tooDeep }, "\(nest.open)")
+      let source = sources[last]
+      let value = try SmallStack.run {
         _ = FormulaChecker(sample.text).check(source)
         return FormulaEngine.compile(source).value(for: sample.row)
       }

@@ -94,9 +94,11 @@ struct PageTree {
   func children(of page: PageID) -> [PageID] { children[page] ?? [] }
 
   /// Every page after the one it is in.
-  var ordered: [PageID] {
+  var ordered: [PageID] { ordered(from: bundle.roots) }
+
+  private func ordered(from pages: [PageID]) -> [PageID] {
     var result = [PageID]()
-    var stack = Array(bundle.roots.reversed())
+    var stack = Array(pages.reversed())
     while let next = stack.popLast() {
       result.append(next)
       stack += children(of: next).reversed()
@@ -105,13 +107,18 @@ struct PageTree {
   }
 
   func entry(for id: PageID) -> ImportPlan.Entry? {
-    guard let page = bundle.pages[id]?.page else { return nil }
-    let isDatabase = page.variant == .database
-    // Pages inside rows are found through the database.
-    let inside = children(of: id)
-    return ImportPlan.Entry(
-      id: id, title: page.title, icon: page.icon, variant: page.variant.known ?? .page, rows: isDatabase ? inside.count : 0,
-      children: (isDatabase ? inside.flatMap(children(of:)) : inside).compactMap(entry(for:)))
+    var entries = [PageID: ImportPlan.Entry]()
+    // Each after those in it, so that no page asks for its own.
+    for id in ordered(from: [id]).reversed() {
+      guard let page = bundle.pages[id]?.page else { continue }
+      let isDatabase = page.variant == .database
+      // Pages inside rows are found through the database.
+      let inside = children(of: id)
+      entries[id] = ImportPlan.Entry(
+        id: id, title: page.title, icon: page.icon, variant: page.variant.known ?? .page, rows: isDatabase ? inside.count : 0,
+        children: (isDatabase ? inside.flatMap(children(of:)) : inside).compactMap { entries[$0] })
+    }
+    return entries[id]
   }
 }
 

@@ -13,23 +13,34 @@ extension BlockTree {
   /// `table`, and the blocks of a column are asked for under its own id. What two devices' edits left where it cannot be is drawn too, so that nothing is hidden: a
   /// column without its row as its blocks, a table row without its table as a table, and a block right in a table or in a row of columns nested below it.
   public func rows(in parent: BlockID? = nil, folded: Set<BlockID> = []) -> [BlockRow] {
-    var rows = [BlockRow]()
-    func add(_ parent: BlockID?, _ depth: Int, _ listDepth: Int, _ ids: [BlockID]? = nil) {
+    struct Level {
+      let parent: BlockID?
+      let depth: Int
+      let listDepth: Int
+      var rest: ArraySlice<BlockID>
       var ordinal = 0
-      for id in ids ?? children(of: parent) {
-        guard let block = self[id] else { continue }
-        ordinal = block.type == .numbered ? ordinal + 1 : 0
-        if block.type == .column, parent.flatMap(type(of:)) != .columns {
-          add(id, depth, listDepth)
-          continue
-        }
-        let hides = hidesChildren(id, folded)
-        let number = ordinal > 0 ? ListNumber.text(ordinal, depth: listDepth) : nil
-        rows.append(BlockRow(id: id, depth: depth, number: number, isFoldable: block.isFoldable, isFolded: hides))
-        if !hides { add(id, depth + 1, listDepth + (ordinal > 0 ? 1 : 0), loose(in: id)) }
-      }
     }
-    add(parent, 0, 0)
+    var rows = [BlockRow]()
+    var open = [Level(parent: parent, depth: 0, listDepth: 0, rest: children(of: parent)[...])]
+    while var level = open.popLast() {
+      guard let id = level.rest.popFirst() else { continue }
+      guard let block = self[id] else {
+        open.append(level)
+        continue
+      }
+      level.ordinal = block.type == .numbered ? level.ordinal + 1 : 0
+      open.append(level)
+      if block.type == .column, level.parent.flatMap(type(of:)) != .columns {
+        open.append(Level(parent: id, depth: level.depth, listDepth: level.listDepth, rest: children(of: id)[...]))
+        continue
+      }
+      let hides = hidesChildren(id, folded)
+      let number = level.ordinal > 0 ? ListNumber.text(level.ordinal, depth: level.listDepth) : nil
+      rows.append(BlockRow(id: id, depth: level.depth, number: number, isFoldable: block.isFoldable, isFolded: hides))
+      guard !hides else { continue }
+      let inner = loose(in: id) ?? children(of: id)
+      open.append(Level(parent: id, depth: level.depth + 1, listDepth: level.listDepth + (level.ordinal > 0 ? 1 : 0), rest: inner[...]))
+    }
     return rows
   }
 

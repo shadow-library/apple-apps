@@ -126,22 +126,21 @@ extension BlockTree {
   /// Takes away what is left empty where blocks were taken out: a column, a table without rows, and a row of columns that has one column left, whose blocks take
   /// its place.
   mutating func tidy(_ parent: BlockID?) {
-    guard let parent, let type = type(of: parent) else { return }
-    let inner = children(of: parent)
-    switch type {
-    case .column, .table:
-      if type == .table, !inner.contains(where: { self.type(of: $0) == .tableRow }) { releaseChildren(of: parent) }
-      guard children(of: parent).isEmpty else { return }
-      let outer = self.parent(of: parent)
+    var next = parent
+    while let parent = next, let type = type(of: parent) {
+      let inner = children(of: parent)
+      switch type {
+      case .column, .table:
+        if type == .table, !inner.contains(where: { self.type(of: $0) == .tableRow }) { releaseChildren(of: parent) }
+        guard children(of: parent).isEmpty else { return }
+        next = self.parent(of: parent)
+      case .columns:
+        guard inner.count < 2 else { return }
+        next = self.parent(of: parent)
+        if let last = inner.first, let position = position(of: parent) { move(self.type(of: last) == .column ? children(of: last) : [last], to: position) }
+      default: return
+      }
       remove(parent)
-      tidy(outer)
-    case .columns:
-      guard inner.count < 2 else { return }
-      let outer = self.parent(of: parent)
-      if let last = inner.first, let position = position(of: parent) { move(self.type(of: last) == .column ? children(of: last) : [last], to: position) }
-      remove(parent)
-      tidy(outer)
-    default: return
     }
   }
 }

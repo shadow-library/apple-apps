@@ -144,8 +144,10 @@ public struct BlockTree: Sendable {
     return result
   }
 
-  public func branch(of id: BlockID) -> BlockBranch? { self[id].map { block in BlockBranch(block, children(of: id).compactMap(branch(of:))) } }
-  public var branches: [BlockBranch] { roots.compactMap(branch(of:)) }
+  /// A block with everything in it. What is nested too deeply stands at the deepest level there is (`FlatBranches.deepest`).
+  public func branch(of id: BlockID) -> BlockBranch? { FlatBranches([id], in: self).branches.first }
+  public var branches: [BlockBranch] { branches(atMost: FlatBranches.deepest) }
+  func branches(atMost deepest: Int) -> [BlockBranch] { FlatBranches(roots, in: self).branches(atMost: deepest) }
 
   // Every change goes through these; an edit is made of them.
 

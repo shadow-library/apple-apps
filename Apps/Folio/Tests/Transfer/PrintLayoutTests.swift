@@ -122,6 +122,23 @@ struct PrintLayoutTests {
     #expect(zip(placed, [0, 188.3, 376.6]).allSatisfy { ($0.minX - $1).magnitude < 0.01 })
   }
 
+  /// On a worker thread as in the app, whose stack is small on Apple’s systems.
+  @Test("should print blocks nested as deep as they go")
+  func shouldPrintWhatIsNestedDeeply() async throws {
+    let holders: [BlockType] = [.callout, .quote, .toggle, .bulleted, .numbered, .todo]
+    var branch = BlockBranch(Block(.paragraph, "w0."))
+    for level in 1..<60 { branch = BlockBranch(Block(holders[level % holders.count], RichText("w\(level).")), [branch]) }
+    let bench = try TransferBench()
+    let workspace = try bench.workspace("Notes")
+    let page = try await PageWrites(workspace).createPage(PageDraft(title: "Deep", blocks: [branch])).page
+    let document = try await ExportJob.exporter(workspace, locale: Locale(identifier: "en_US")).printDocument(.pages([page], withSubpages: true))
+    let composer = PrintBench.composer(CGSize(width: 500, height: 700), language: document.language)
+    let printed = try await Task.detached { try PrintLayout.sheets(of: document, hasContents: false, composer: composer) }.value
+    let words = printed.sheets.flatMap(PrintBench.lines).joined()
+    #expect((0..<60).filter { !words.contains("w\($0).") } == [])
+    #expect(printed.sheets.joined().allSatisfy { $0.frame.width >= 0 && $0.frame.minX >= -0.1 && $0.frame.maxX <= 500.1 })
+  }
+
   @Test("should make one sheet of a page with nothing on it")
   func shouldPrintAnEmptyPage() async throws {
     let printed = try layout(try await document(""), hasContents: true)

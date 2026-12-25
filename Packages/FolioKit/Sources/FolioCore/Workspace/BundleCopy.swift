@@ -133,8 +133,14 @@ extension RichText {
 
 extension BlockTree {
   func renamed(_ ids: BundleIDs) -> BlockTree {
-    func rename(_ branch: BlockBranch) -> BlockBranch { BlockBranch(branch.block.renamed(ids), branch.children.map(rename)) }
-    return BlockTree(ids(page), branches.map(rename))
+    var renamed = BlockTree(ids(page))
+    var open: [BlockID?] = [nil]
+    while let parent = open.popLast() {
+      let blocks = children(of: parent).compactMap { self[$0] }
+      renamed.insert(blocks.map { BlockBranch($0.renamed(ids)) }, at: BlockPosition(parent: parent.map(ids.callAsFunction), index: 0))
+      open += blocks.map(\.id)
+    }
+    return renamed
   }
 
   /// The same blocks in the same order, down to the ranks and to what was read of them. Two that get one id are one block, of which both were read.

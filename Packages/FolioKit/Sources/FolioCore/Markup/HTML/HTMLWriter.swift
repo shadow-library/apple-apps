@@ -206,44 +206,77 @@ struct HTMLBlockWriter {
 
   private func inline(_ words: RichText) -> String { HTMLInlineWriter.text(words, links, isFragment: isFragment) }
 
+  // What goes from a block to those in it does little else, since a build without optimization keeps room on the stack for all that a function names.
+
   private mutating func write(_ branch: BlockBranch) {
-    let block = branch.block
-    switch block.type.known {
+    switch branch.block.type.known {
+    case .column, .conditional: for child in branch.children { write(child) }
+    case .synced, .databaseView: expand(branch)
     case .bulleted, .numbered, .todo:
-      openList(block.type.known)
-      text += "<li" + attributes(block) + ">"
-      text += block.type == .todo ? "<label>" + Self.checkbox(block.isChecked) + " " + inline(block.text) + "</label>" : inline(block.text)
+      writeItem(branch.block)
       if !branch.children.isEmpty {
         text += "\n"
         write(branch.children)
       }
       text += "</li>\n"
-      return
-    case .column, .conditional:
-      for child in branch.children { write(child) }
-      return
-    case .synced, .databaseView:
-      expand(branch)
-      return
-    default: openList(nil)
-    }
-    switch block.type.known {
-    case .paragraph, nil:
-      if block.type == .paragraph || !block.text.isBlank { text += "<p" + attributes(block) + ">" + inline(block.text) + "</p>\n" }
-      writeNested(branch.children)
+    case .toggle: writeToggle(branch)
     case .heading1, .heading2, .heading3:
-      if block.attributes.isToggleable {
-        writeToggle(branch, heading(block))
-      } else {
-        text += heading(block) + "\n"
-        writeNested(branch.children)
-      }
-    case .toggle: writeToggle(branch, nil)
+      if branch.block.attributes.isToggleable { writeToggle(branch) } else { writeLine(branch) }
+    case .paragraph, nil: writeLine(branch)
     case .quote:
-      text += "<blockquote" + attributes(block) + ">\n<p>" + inline(block.text) + "</p>\n"
+      writeQuote(branch.block)
       write(branch.children)
       text += "</blockquote>\n"
-    case .callout: writeCallout(branch)
+    case .callout:
+      writeCallout(branch.block)
+      write(branch.children)
+      text += "</div>\n</aside>\n"
+    case .columns:
+      openList(nil)
+      text += "<div" + attributes(branch.block, ["columns"]) + ">\n"
+      for column in branch.children { writeColumn(column) }
+      text += "</div>\n"
+    default:
+      openList(nil)
+      writeLeaf(branch)
+    }
+  }
+
+  private mutating func writeItem(_ block: Block) {
+    openList(block.type.known)
+    text += "<li" + attributes(block) + ">"
+    text += block.type == .todo ? "<label>" + Self.checkbox(block.isChecked) + " " + inline(block.text) + "</label>" : inline(block.text)
+  }
+
+  private mutating func writeLine(_ branch: BlockBranch) {
+    openList(nil)
+    if let words = line(branch.block) { text += words + "\n" }
+    if branch.children.isEmpty { return }
+    text += "<div class=\"indented\">\n"
+    write(branch.children)
+    text += "</div>\n"
+  }
+
+  private mutating func line(_ block: Block) -> String? {
+    if block.type.known?.isHeading ?? false { return heading(block) }
+    return block.type == .paragraph || !block.text.isBlank ? "<p" + attributes(block) + ">" + inline(block.text) + "</p>" : nil
+  }
+
+  private mutating func writeQuote(_ block: Block) {
+    openList(nil)
+    text += "<blockquote" + attributes(block) + ">\n<p>" + inline(block.text) + "</p>\n"
+  }
+
+  private mutating func writeColumn(_ column: BlockBranch) {
+    let share = column.block.attributes.columnPermille.map { " style=\"width:\(Self.percent($0))\"" } ?? ""
+    text += "<div class=\"column\"" + share + ">\n"
+    write(column.block.type == .column ? column.children : [column])
+    text += "</div>\n"
+  }
+
+  private mutating func writeLeaf(_ branch: BlockBranch) {
+    let block = branch.block
+    switch block.type.known {
     case .code: writeCode(block)
     case .divider: text += "<hr" + attributes(block) + ">\n"
     case .image, .file: writeFile(block)
@@ -255,25 +288,9 @@ struct HTMLBlockWriter {
     case .tableRow:
       let cells = block.attributes.cells
       text += "<p>" + cells.keys.sorted { ($0.count, $0) < ($1.count, $1) }.compactMap { cells[$0] }.map(inline).joined(separator: " | ") + "</p>\n"
-    case .columns:
-      text += "<div" + attributes(block, ["columns"]) + ">\n"
-      for column in branch.children {
-        let share = column.block.attributes.columnPermille.map { " style=\"width:\(Self.percent($0))\"" } ?? ""
-        text += "<div class=\"column\"" + share + ">\n"
-        write(column.block.type == .column ? column.children : [column])
-        text += "</div>\n"
-      }
-      text += "</div>\n"
     case .contents: writeContents(block)
-    case .bulleted, .numbered, .todo, .column, .conditional, .synced, .databaseView: break
+    default: break
     }
-  }
-
-  private mutating func writeNested(_ children: [BlockBranch]) {
-    guard !children.isEmpty else { return }
-    text += "<div class=\"indented\">\n"
-    write(children)
-    text += "</div>\n"
   }
 
   /// Below a page's title every heading stands one level lower, so that the outline a screen reader tells is true. The class keeps the level it has here.
@@ -283,20 +300,23 @@ struct HTMLBlockWriter {
     return "<" + tag + attributes(block, hasTitle && !isFragment ? ["heading-\(level)"] : [], isHeading: true) + ">" + inline(block.text) + "</" + tag + ">"
   }
 
-  private mutating func writeToggle(_ branch: BlockBranch, _ heading: String?) {
-    let title = heading.map { "<summary>" + $0 } ?? "<summary" + attributes(branch.block) + ">" + inline(branch.block.text)
-    text += "<details open>\n" + title + "</summary>\n"
+  private mutating func writeToggle(_ branch: BlockBranch) {
+    writeSummary(branch.block)
     write(branch.children)
     text += "</details>\n"
   }
 
-  private mutating func writeCallout(_ branch: BlockBranch) {
-    let block = branch.block
+  private mutating func writeSummary(_ block: Block) {
+    openList(nil)
+    let title = block.type.known?.isHeading ?? false ? "<summary>" + heading(block) : "<summary" + attributes(block) + ">" + inline(block.text)
+    text += "<details open>\n" + title + "</summary>\n"
+  }
+
+  private mutating func writeCallout(_ block: Block) {
+    openList(nil)
     let mark = block.attributes.icon.flatMap(icon)
     text += "<aside" + attributes(block, mark == nil ? ["callout", "no-icon"] : ["callout"], isBackground: true) + " role=\"note\">\n" + (mark.map { $0 + "\n" } ?? "")
     text += "<div class=\"callout-text\">\n<p>" + inline(block.text) + "</p>\n"
-    write(branch.children)
-    text += "</div>\n</aside>\n"
   }
 
   private mutating func writeCode(_ block: Block) {
