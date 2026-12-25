@@ -195,6 +195,47 @@ struct PageRecoveryTests {
     }
   }
 
+  @Test func shouldBringBackARowWithItsDatabaseWhoseDeletionIsStillToCome() async throws {
+    var (cut, count) = (0, 0)
+    repeat {
+      let (desk, away, database) = try await Self.tasks()
+      try await desk.pages.trash([database])
+      try await Self.upload(desk, to: away)
+      try await desk.pages.emptyTrash()
+      let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      for part in [lines.prefix(cut), lines.dropFirst(cut)] {
+        _ = try await away.workspace.store.applyRemote(Array(part))
+        try await Self.keep(away)
+      }
+      let found = try await Self.tasks(on: away)
+      #expect(found == ["Tasks: Call [\"Done\"] [\"asked\"]", "Weekly [\"asked\"]"], "in parts of \(cut) and \(lines.count - cut)")
+      try await FolioReconcilerTests.expectEqualToRebuild(away.workspace.store)
+      (cut, count) = (cut + 1, lines.count)
+    } while cut <= count
+  }
+
+  @Test func shouldBringBackARowWhoseNewDatabaseTheOwnerDeletedMeanwhile() async throws {
+    let (desk, away, database) = try await Self.tasks()
+    let later = try await desk.databases.addRow(to: database, title: "Later")
+    try await Self.upload(desk, to: away)
+    try await away.edit(later) { $0.insert([BlockBranch(Block(.paragraph, "asked later"))], at: BlockPosition(index: 0)) }
+    try await desk.pages.trash([database])
+    try await Self.upload(desk, to: away)
+    try await desk.pages.emptyTrash()
+    let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+    let last = try #require(try await away.workspace.read { reads in try PagePurge(database, in: reads).pages.compactMap { try reads.page($0) } }.last { $0.id != database })
+    let cut = try #require(lines.firstIndex { String(decoding: $0, as: UTF8.self).contains(last.id.text) })
+    _ = try await away.workspace.store.applyRemote(Array(lines[..<cut]))
+    try await Self.keep(away)
+    let new = Self.recovered(database)
+    #expect(try await away.titles(in: .database(new)).count == 1)
+    try await away.pages.trash([new])
+    try await away.pages.deleteForever([new])
+    _ = try await away.workspace.store.applyRemote(Array(lines[cut...]))
+    try await Self.keep(away)
+    #expect(try await away.titles(in: .workspace) == [last.title])
+  }
+
   /// Making pages anew takes several writes, and the next part of a sync can come between any two.
   @Test func shouldTakeInWhatIsLostWhilePagesAreMadeAnew() async throws {
     var turn = 0

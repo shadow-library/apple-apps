@@ -78,13 +78,13 @@ struct LostPages {
     for (page, _) in pages { if let fate = try fate(of: page) { try lose(page, fate) } }
     for template in templates { if let fate = try fate(of: template) { try lose(template, fate) } }
 
+    let going = lost.keys.filter { purges[$0] == nil }.sorted()
+    for page in try going.compactMap({ ref in try PageID(ref).flatMap { _ in try record(PageRecord.self, ref) } }) {
+      pieces[page.id, default: []] += try piecesLeft(on: page.id).pieces
+      try putLost(page)
+    }
     for (page, left) in pages {
-      let isLost = lost[page.ref] != nil
-      try LostRecordTable.settle(page.id, isLost: isLost, in: database)
-      if isLost {
-        try LostRecordTable.put(try returning(page), on: page.id, .lost, in: database)
-        for piece in pieces[page.id] ?? [] { try LostRecordTable.put(piece.record, removed: piece.removed, on: page.id, .lost, in: database) }
-      }
+      if lost[page.ref] != nil { try putLost(page) } else { try LostRecordTable.settle(page.id, isLost: false, in: database) }
       let inside = try pagesInside(page)
       if left.isAny || !inside.isEmpty { try LostRecordTable.putGone(page.id, in: database) }
       let standing = try standing(of: page.id)
@@ -93,15 +93,21 @@ struct LostPages {
         try LostRecordTable.put(inner, on: page.id, .thrownAway, in: database)
       }
     }
-    for template in templates {
+    for template in try templates + going.compactMap({ ref in try TemplateID(ref).flatMap { _ in try record(TemplateRecord.self, ref) } }) {
       guard let fate = lost[template.ref] else { continue }
       try LostRecordTable.put(template, removed: fate == .trashed ? removal(of: template) : nil, on: template.root, .lost, in: database)
     }
     try noteWaiting()
   }
 
+  private mutating func putLost(_ page: PageRecord) throws {
+    try LostRecordTable.settle(page.id, isLost: true, in: database)
+    try LostRecordTable.put(try returning(page), on: page.id, .lost, in: database)
+    for piece in pieces[page.id] ?? [] { try LostRecordTable.put(piece.record, removed: piece.removed, on: page.id, .lost, in: database) }
+  }
+
   private mutating func noteWaiting() throws {
-    for (page, pieces) in pieces where purges[page.ref] == nil {
+    for (page, pieces) in pieces where purges[page.ref] == nil && lost[page.ref] == nil {
       guard try isHere(page.ref) else { continue }
       let standing = try standing(of: page)
       for piece in pieces {
@@ -148,13 +154,14 @@ struct LostPages {
     return try standing(of: template.id).isInTrash ? lost[template.root.ref] : .live
   }
 
-  /// With the database that a row or a template needs.
+  /// With the database that a row or a template needs, and the template that a page is the content of. The deletion of a large one can arrive in parts, and what it is
+  /// needed by first.
   private mutating func lose(_ page: PageRecord, _ fate: Fate) throws {
     guard lost[page.ref].map({ $0 < fate }) ?? true else { return }
     lost[page.ref] = fate
     switch page.place.container {
-    case .database(let id): if purges[id.ref] != nil, let database = try record(PageRecord.self, id.ref) { try lose(database, fate) }
-    case .template(let id): if purges[id.ref] != nil, let template = try record(TemplateRecord.self, id.ref) { try lose(template, fate) }
+    case .database(let id): if try isGoing(id.ref, standing(of: id)), let database = try record(PageRecord.self, id.ref) { try lose(database, fate) }
+    case .template(let id): if try isGoing(id.ref, standing(of: id)), let template = try record(TemplateRecord.self, id.ref) { try lose(template, fate) }
     case .workspace, .page: break
     }
   }
@@ -162,8 +169,10 @@ struct LostPages {
   private mutating func lose(_ template: TemplateRecord, _ fate: Fate) throws {
     guard lost[template.ref].map({ $0 < fate }) ?? true else { return }
     lost[template.ref] = fate
-    if let id = template.database, purges[id.ref] != nil, let database = try record(PageRecord.self, id.ref) { try lose(database, fate) }
+    if let id = template.database, try isGoing(id.ref, standing(of: id)), let database = try record(PageRecord.self, id.ref) { try lose(database, fate) }
   }
+
+  private func isGoing(_ ref: EntityRef, _ standing: Standing) throws -> Bool { try purges[ref] != nil || standing.isInTrash && isHere(ref) }
 
   /// The page as it comes back: out of the trash, or in it since the owner put it there.
   private mutating func returning(_ page: PageRecord) throws -> PageRecord {
