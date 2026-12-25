@@ -18,14 +18,13 @@ struct PageRecovery {
     guard try await workspace.read({ reads in try reads.run { try !LostRecordTable.pending(in: $0).isEmpty } }) else { return }
     // What a run that was stopped had made is made up to what there is now: the page can have gone since.
     try await workspace.write { _, transaction in try IndexReads(transaction).run { database in try LostRecordTable.startOver(in: database) } }
-    for kind in Self.kinds {
-      while try await workspace.write({ moment, transaction in try Self.recover(kind, at: moment, in: &transaction) }) {}
-    }
-    while try await workspace.write({ _, transaction in try Self.clearUp(in: &transaction) }) {}
-    try await workspace.write { moment, transaction in
-      try Self.keepInTrash(at: moment, in: &transaction)
-      try IndexReads(transaction).run { database in try LostRecordTable.forgetRecovered(in: database) }
-    }
+    // A sync can come between any two of these writes, and what it lost or deleted is then taken in as well.
+    repeat {
+      for kind in Self.kinds {
+        while try await workspace.write({ moment, transaction in try Self.recover(kind, at: moment, in: &transaction) }) {}
+      }
+      while try await workspace.write({ _, transaction in try Self.clearUp(in: &transaction) }) {}
+    } while try await !workspace.write({ moment, transaction in try Self.finish(at: moment, in: &transaction) })
   }
 
   static func recovered<Scope>(_ id: FolioID<Scope>) -> FolioID<Scope> { FolioID(recovered(id.uuid)) }
@@ -231,7 +230,7 @@ struct PageRecovery {
   /// One page at a time. Returns whether there may be more.
   private static func clearUp(in transaction: inout WriteTransaction) throws(FolioError) -> Bool {
     let reads = IndexReads(transaction)
-    guard let gone = try reads.run({ database in try LostRecordTable.noted(.lost, of: LostRecordTable.gone, limit: 1, in: database) }).first else { return false }
+    guard let gone = try reads.run({ database in try LostRecordTable.goneSettled(in: database) }) else { return false }
     let page = gone.page
     if try isPurged(page.ref, in: transaction) {
       let times = try times(page, in: transaction)
@@ -283,6 +282,23 @@ struct PageRecovery {
       try PageRecord.edit(row.id, in: &transaction) { $0.place.move(to: .database(copy), rank: $0.place.rank) }
     }
     for template in try reads.records(TemplateRecord.self, owner: page.text) { try TemplateRecord.edit(template.id, in: &transaction) { $0.database = copy } }
+  }
+
+  /// Returns whether everything noted was made anew: a sync can have lost more meanwhile, or have deleted a page that was just made, with half of what was on it.
+  private static func finish(at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> Bool {
+    let reads = IndexReads(transaction)
+    let (isAnyLost, pages) = try reads.run { database in
+      (try LostRecordTable.hasLost(in: database), try LostRecordTable.noted(.recovered, of: FolioKind.page.rawValue, limit: .max, in: database))
+    }
+    guard !isAnyLost else { return false }
+    for page in pages where page.record(PageRecord.self) != nil {
+      guard try state(of: recovered(page.page, times: times(page.page, in: transaction)).ref, in: transaction) == nil else { continue }
+      try reads.run { database in try LostRecordTable.startOver(in: database) }
+      return false
+    }
+    try keepInTrash(at: moment, in: &transaction)
+    try reads.run { database in try LostRecordTable.forgetRecovered(in: database) }
+    return true
   }
 
   /// Pages that were in the trash with the one around them, and would be at the top of the workspace now that it is gone.

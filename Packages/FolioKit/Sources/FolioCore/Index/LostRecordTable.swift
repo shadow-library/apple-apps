@@ -98,6 +98,15 @@ enum LostRecordTable {
     try noted("kind = ? AND state = ? ORDER BY key LIMIT ?", [kind, state.rawValue, limit], in: database)
   }
 
+  /// A page that is gone and is not itself still to be made anew, since what it left goes on in the new one.
+  static func goneSettled(in database: Database) throws -> Noted? {
+    try noted(
+      "kind = ? AND key NOT IN (SELECT key FROM \(name) WHERE kind = ? AND state = ?) ORDER BY key LIMIT 1", [gone, FolioKind.page.rawValue, State.lost.rawValue], in: database
+    ).first
+  }
+
+  static func hasLost(in database: Database) throws -> Bool { try has("state = ?", [State.lost.rawValue], in: database) }
+
   static func noted(_ ref: EntityRef, in database: Database) throws -> Noted? {
     try noted("kind = ? AND key = ?", [ref.kind.rawValue, ref.key.rawValue], in: database).first
   }
