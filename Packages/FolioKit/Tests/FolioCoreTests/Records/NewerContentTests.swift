@@ -132,7 +132,7 @@ struct NewerContentTests {
     editor.toggle(.italic)
     #expect(text() == [["t": "Say ", "m": "i"], ["t": "loOOud", "m": "biw", "voice": "deep"], ["t": "er", "m": "biw"], " words"])
     editor.clearFormatting()
-    #expect(text() == ["Say ", ["t": "loOOud", "voice": "deep"], "er words"])
+    #expect(text() == ["Say ", ["t": "loOOud", "voice": "deep"], "er words"] && !editor.canClearFormatting)
     editor.undo()
     editor.undo()
     editor.undo()

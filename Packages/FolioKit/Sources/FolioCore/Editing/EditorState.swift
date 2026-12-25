@@ -12,8 +12,8 @@ public struct EditorState: Sendable {
   public internal(set) var selection: EditorSelection = .none
   /// Blocks whose nested blocks are hidden on this device. A command that puts the selection inside one opens it.
   public private(set) var folded: Set<BlockID>
-  /// Marks each undo step made from now on, for a screen with a second history beside this one, which has to know what was done last. Undoing and redoing a step keep
-  /// its mark.
+  /// Marks each step made, undone or redone from now on, for a screen with a second history beside this one: with marks that only grow, the greater one was last. Typing
+  /// that goes on keeps the mark it began with, so what is done beside the text has to end it (`endTyping`).
   public var stepMark = 0
   /// The blocks that differ from what is stored.
   public internal(set) var dirtyBlocks: Set<BlockID> = []
@@ -21,7 +21,8 @@ public struct EditorState: Sendable {
   let makeID: @Sendable () -> UUID
   var past = [EditStep]()
   var future = [EditStep]()
-  var stepsMade = 0
+  /// Every step ever made, so that a screen can tell a command that made some from one that made none.
+  public internal(set) var stepsMade = 0
   var typing: OpenTyping?
   var caretStyle: CaretStyle?
   var dismissedTrigger: TextSelection?
@@ -44,9 +45,12 @@ public struct EditorState: Sendable {
   public var isDirty: Bool { !dirtyBlocks.isEmpty }
   public var canUndo: Bool { !past.isEmpty }
   public var canRedo: Bool { !future.isEmpty }
-  /// The marks of the steps that Undo and Redo would take next.
+  /// The marks of the steps that Undo and Redo would take next: when the one was made or redone, and the other undone.
   public var undoMark: Int? { past.last?.mark }
   public var redoMark: Int? { future.last?.mark }
+  public var undoCount: Int { past.count }
+  /// How many of the steps can be redone that were undone after a mark.
+  public func redoCount(since mark: Int = .min) -> Int { future.count { $0.mark > mark } }
 
   /// The text with the caret or the selected range in it.
   public var focusedText: RichText? {
@@ -98,24 +102,37 @@ public struct EditorState: Sendable {
 
   // Undoing
 
+  /// Nil when nothing is left of what was done after a mark.
   @discardableResult
-  public mutating func undo() -> EditorSelection? {
-    while let step = past.popLast() {
+  public mutating func undo(since mark: Int = .min) -> EditorSelection? {
+    while let step = past.last, step.mark > mark {
+      past.removeLast()
       guard let taken = apply(step.patch.inverse) else { continue }
-      future.append(EditStep(patch: taken.inverse, before: step.before, after: step.after, mark: step.mark))
+      future.append(EditStep(patch: taken.inverse, before: step.before, after: step.after, mark: stepMark))
       return arrive(step.before)
     }
     return nil
   }
 
+  /// Nil when nothing is left of what was undone after a mark.
   @discardableResult
-  public mutating func redo() -> EditorSelection? {
-    while let step = future.popLast() {
+  public mutating func redo(since mark: Int = .min) -> EditorSelection? {
+    while let step = future.last, step.mark > mark {
+      future.removeLast()
       guard let made = apply(step.patch) else { continue }
-      past.append(EditStep(patch: made, before: step.before, after: step.after, mark: step.mark))
+      past.append(EditStep(patch: made, before: step.before, after: step.after, mark: stepMark))
       return arrive(step.after)
     }
     return nil
+  }
+
+  /// Something was done beside the text, so what is typed next is a step of its own.
+  public mutating func endTyping() { typing = nil }
+
+  /// Something new was done beside the text, in place of what was undone in it.
+  public mutating func forgetUndone() {
+    typing = nil
+    future = []
   }
 
   /// What the patch changed now, or nil when other devices left nothing of it to change.

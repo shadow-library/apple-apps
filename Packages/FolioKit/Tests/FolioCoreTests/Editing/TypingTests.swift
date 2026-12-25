@@ -77,7 +77,7 @@ struct TypingTests {
     #expect(!editor.canRedo && editor.redo() == nil)
   }
 
-  @Test func shouldKeepTheMarkOfAStepThroughUndoAndRedo() {
+  @Test func shouldMarkWhenAStepWasMadeUndoneAndRedone() {
     var editor = EditorState(sketch: "p abc")
     editor.caret("abc", 3)
     #expect(editor.undoMark == nil && editor.redoMark == nil)
@@ -85,14 +85,95 @@ struct TypingTests {
     editor.type("d", at: Self.start)
     editor.stepMark = 5
     editor.type("e", at: Self.start)
-    #expect(editor.undoMark == 5, "typing that goes on is as new as its last letter")
+    #expect(editor.undoMark == 4, "typing that goes on is one step")
+    editor.stepMark = 6
     editor.toggle(.bold, over: editor.id("abcde"))
+    editor.stepMark = 7
+    editor.undo()
+    #expect(editor.undoMark == 4 && editor.redoMark == 7)
+    editor.stepMark = 8
+    editor.undo()
+    #expect(editor.sketch == "p abc" && editor.undoMark == nil && editor.redoMark == 8)
+    #expect(editor.redoCount() == 2 && editor.redoCount(since: 7) == 1 && editor.redoCount(since: 8) == 0)
     editor.stepMark = 9
-    editor.undo()
-    editor.undo()
-    #expect(editor.sketch == "p abc" && editor.undoMark == nil && editor.redoMark == 5)
     editor.redo()
-    #expect(editor.undoMark == 5 && editor.redoMark == 5)
+    #expect(editor.undoMark == 9 && editor.redoMark == 7 && editor.undoCount == 1)
+  }
+
+  @Test func shouldRedoOnlyWhatWasUndoneSinceAMark() {
+    var editor = EditorState(sketch: "p a\np b")
+    for (mark, words) in ["a", "b"].enumerated() {
+      editor.stepMark = mark
+      editor.toggle(.bold, over: editor.id(words))
+    }
+    editor.stepMark = 3
+    editor.undo()
+    editor.stepMark = 5
+    editor.undo()
+    #expect(editor.redo(since: 5) == nil && editor.redoCount() == 2, "nothing is forgotten by asking")
+    #expect(editor.redo(since: 4) != nil && editor.redo(since: 4) == nil)
+    #expect(editor.redo() != nil && !editor.canRedo)
+  }
+
+  @Test func shouldLeaveOutAnUndoneStepThatIsGoneWithoutGoingBackFurther() {
+    var editor = EditorState(sketch: "p a\np b")
+    let (first, second) = (editor.id("a"), editor.id("b"))
+    editor.toggle(.bold, over: first)
+    editor.delete([second])
+    editor.stepMark = 1
+    // Elsewhere the second block is deleted too, so that redoing its deletion has nothing to do.
+    let stored = editor.tree
+    editor.undo()
+    editor.rebase(onto: StoredBlocks(editor.tree))
+    editor.undo()
+    editor.stepMark = 2
+    editor.redo()
+    editor.rebase(onto: StoredBlocks(stored))
+    #expect(editor.redoCount() == 1 && editor.redo(since: 0) == nil && !editor.canRedo)
+  }
+
+  @Test func shouldUndoOnlyWhatWasDoneSinceAMarkAlsoPastAStepThatIsGone() {
+    var editor = EditorState(sketch: "p a\np b")
+    let (first, second) = (editor.id("a"), editor.id("b"))
+    editor.stepMark = 1
+    editor.toggle(.bold, over: first)
+    editor.stepMark = 3
+    editor.toggle(.bold, over: second)
+    #expect(editor.undo(since: 3) == nil && editor.undoCount == 2, "nothing is forgotten by asking")
+    // Elsewhere the second block is deleted, so that nothing is left of its step.
+    var elsewhere = editor
+    elsewhere.delete([second])
+    editor.rebase(onto: StoredBlocks(editor.tree))
+    editor.rebase(onto: StoredBlocks(elsewhere.tree))
+    #expect(editor.undo(since: 2) == nil && editor.undoCount == 1 && !editor.canRedo)
+    #expect(editor.undo(since: 0) != nil && editor.tree[first]?.text == "a")
+  }
+
+  @Test func shouldEndTypingAndForgetWhatWasUndoneWhenToldOfAStepElsewhere() {
+    var editor = EditorState(sketch: "p")
+    editor.focusEnd()
+    editor.type("one", at: Self.start)
+    editor.endTyping()
+    editor.type("two", at: Self.start)
+    #expect(editor.undoCount == 2)
+    editor.undo()
+    editor.endTyping()
+    #expect(editor.canRedo && editor.sketch == "p one")
+    editor.forgetUndone()
+    #expect(!editor.canRedo && editor.redo() == nil && editor.undoCount == 1)
+  }
+
+  @Test func shouldRedoAfterTheCaretMovedOrABlockWasFolded() {
+    var editor = EditorState(sketch: "toggle one\n  p two\np three")
+    let (toggle, last) = (editor.id("one"), editor.id("three"))
+    editor.toggle(.bold, over: last)
+    editor.undo()
+    editor.select(.caret(toggle, 1))
+    editor.setFolded(true, toggle)
+    editor.toggle(.italic)
+    editor.selectAll()
+    editor.setFolded(false, toggle)
+    #expect(editor.canRedo && editor.redo() != nil)
   }
 
   @Test func shouldLimitTheStepsItKeeps() {

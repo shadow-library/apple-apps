@@ -75,22 +75,6 @@ extension PageModel {
     }
   }
 
-  /// The text of the page and everything around it, taken back in the order it was done.
-  var undoTurn: UndoTurn {
-    let text = editor.flatMap { $0.isEditable ? $0.steps : nil }
-    return UndoTurn(text: text ?? UndoTurn.Ends(), page: window.steps.ends)
-  }
-
-  func undo() {
-    if undoTurn.undo == .text, editor?.undo() == true { return }
-    if undoTurn.undo == .page { window.steps.undo() }
-  }
-
-  func redo() {
-    if undoTurn.redo == .text, editor?.redo() == true { return }
-    if undoTurn.redo == .page { window.steps.redo() }
-  }
-
   func showFind() { if let editor, editor.phase == .ready { find.show(on: editor) } }
   func findNext() { if find.isShown { find.next() } else { showFind() } }
   func findPrevious() { if find.isShown { find.previous() } else { showFind() } }

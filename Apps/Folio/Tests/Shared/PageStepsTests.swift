@@ -9,6 +9,36 @@ import Testing
 @MainActor
 @Suite("Undoing on a page", TestTimeLimit.standard)
 struct PageStepsTests {
+  /// A page as its screens open it, in one window or in more.
+  @MainActor
+  private final class OpenPages {
+    let bench: LibraryBench
+    private let services: FolioServices
+    private var tasks: [Task<Void, Never>] = []
+
+    init() async throws {
+      bench = try await LibraryBench()
+      services = LibraryServices.make(bench.workspace, defaults: try LibraryBench.defaults())
+    }
+
+    func show(in window: FolioWindowModel) async throws -> PageModel {
+      let model = PageModel(page: bench.plan, services: services, window: window)
+      model.appear()
+      tasks.append(Task { await model.follow() })
+      try await LibraryBench.until { model.contents.state.value != nil }
+      tasks.append(Task { await model.openText(isEditable: true) })
+      try await LibraryBench.until { model.editor?.phase == .ready }
+      return model
+    }
+
+    func until(icon: PageIcon?) async throws { try await LibraryBench.until { try await self.bench.workspace.read { try $0.page(self.bench.plan)?.icon } == icon } }
+
+    func close() async {
+      for task in tasks { task.cancel() }
+      await services.editors.flush(bench.plan)
+    }
+  }
+
   /// A number that can be set and taken back, without a store.
   @MainActor
   private final class Dial {
@@ -25,7 +55,7 @@ struct PageStepsTests {
   @Test("should undo and redo step by step, and forget what was undone once something new is done")
   func shouldStep() {
     let dial = Dial()
-    #expect(dial.steps.ends == UndoTurn.Ends())
+    #expect(dial.steps.next == UndoTurn())
     for value in 1...3 { dial.set(value) }
     dial.steps.undo()
     dial.steps.undo()
@@ -44,12 +74,12 @@ struct PageStepsTests {
   func shouldForgetAPage() {
     let dial = Dial()
     let (first, second) = (UUID(), UUID())
-    dial.steps.show(first)
+    dial.steps.show(first, text: nil)
     dial.set(1)
-    dial.steps.show(first)
+    dial.steps.show(first, text: nil)
     #expect(dial.steps.done.count == 1, "a page that is told twice that it is there is the same page")
     let begun = dial.steps.turn
-    dial.steps.show(second)
+    dial.steps.show(second, text: nil)
     #expect(dial.steps.done.isEmpty)
     dial.set(2)
     dial.steps.leave(first)
@@ -60,99 +90,117 @@ struct PageStepsTests {
     #expect(dial.steps.done.isEmpty)
   }
 
-  @Test("should take back whichever was done last, the text or what is around it")
+  @Test("should take back whichever was done last, and bring back whichever was undone last, the text or what is around it")
   func shouldTellTheTurn() {
-    func turn(text: Int?, _ textAgain: Int?, page: Int?, _ pageAgain: Int?) -> UndoTurn {
-      UndoTurn(text: UndoTurn.Ends(done: text, undone: textAgain), page: UndoTurn.Ends(done: page, undone: pageAgain))
+    func turn(text: Int?, _ textAgain: Int?, page: Int?, _ pageAgain: Int?, newest: Int = 0) -> UndoTurn {
+      UndoTurn(text: UndoTurn.Ends(done: text, undone: textAgain), page: UndoTurn.Ends(done: page, undone: pageAgain), newest: newest)
     }
     #expect(turn(text: nil, nil, page: nil, nil).undo == nil && turn(text: nil, nil, page: nil, nil).redo == nil)
-    #expect(turn(text: 0, nil, page: nil, nil).undo == .text && turn(text: nil, nil, page: 1, nil).undo == .page)
-    #expect(turn(text: 4, nil, page: 5, nil).undo == .page, "the fifth step was made after the words")
-    #expect(turn(text: 5, nil, page: 5, nil).undo == .text)
-    #expect(turn(text: nil, 4, page: nil, 5).redo == .text && turn(text: nil, 5, page: nil, 5).redo == .page, "what was done first comes back first")
-    #expect(turn(text: nil, nil, page: 6, 7).redo == .page && turn(text: 6, 6, page: 6, nil).redo == .text)
-    #expect(turn(text: 7, nil, page: nil, 7).redo == nil, "words were typed after the step was undone")
-    #expect(turn(text: nil, 4, page: 5, nil).redo == nil, "a step was made after the words were undone")
+    #expect(turn(text: 1, nil, page: nil, nil).undo == .text && turn(text: nil, nil, page: 1, nil).undo == .page)
+    #expect(turn(text: 4, nil, page: 5, nil).undo == .page && turn(text: 5, nil, page: 4, nil).undo == .text)
+    #expect(turn(text: nil, 4, page: nil, 5).redo == .page && turn(text: nil, 5, page: nil, 4).redo == .text)
+    #expect(turn(text: nil, 4, page: 3, nil, newest: 3).redo == .text && turn(text: nil, 4, page: 5, nil, newest: 5).redo == nil)
+    #expect(turn(text: nil, 4, page: nil, 6, newest: 5).redo == .page, "the words stay forgotten once the newer step is undone")
   }
 
   @Test("should take back the words of a page and its icon in the order they were changed")
   func shouldMergeWithTheText() async throws {
-    let bench = try await LibraryBench()
-    let services = LibraryServices.make(bench.workspace, defaults: try LibraryBench.defaults())
+    let open = try await OpenPages()
     let window = FolioWindowModel()
-    let model = PageModel(page: bench.plan, services: services, window: window)
-    let following = Task { await model.follow() }
-    defer { following.cancel() }
-    try await LibraryBench.until { model.contents.state.value != nil }
-    let showing = Task { await model.openText(isEditable: true) }
-    defer { showing.cancel() }
-    try await LibraryBench.until { model.editor?.phase == .ready }
-    let editor = try #require(model.editor)
-    window.steps.show(model.view)
-    func icon() async throws -> PageIcon? { try await bench.workspace.read { try $0.page(bench.plan)?.icon } }
+    let model = try await open.show(in: window)
+    let (editor, steps) = (try #require(model.editor), window.steps)
     func words() -> [String] { editor.editor.tree.roots.compactMap { editor.editor.tree[$0]?.text.plain }.filter { !$0.isEmpty } }
 
-    #expect(model.undoTurn == UndoTurn())
+    #expect(steps.next == UndoTurn())
     editor.perform { $0.insert([BlockBranch(Block(.paragraph, "One"))], at: BlockPosition(index: 0)) }
     model.setIcon(.emoji("🌿"))
-    try await LibraryBench.until { try await icon() == .emoji("🌿") }
+    try await open.until(icon: .emoji("🌿"))
     editor.perform { $0.insert([BlockBranch(Block(.paragraph, "Two"))], at: BlockPosition(index: 0)) }
     #expect(words() == ["Two", "One"])
 
-    model.undo()
-    #expect(words() == ["One"] && model.undoTurn.undo == .page)
-    model.undo()
-    try await LibraryBench.until { try await icon() == nil }
-    #expect(words() == ["One"] && model.undoTurn.undo == .text)
-    model.undo()
-    #expect(words().isEmpty && model.undoTurn.undo == nil && model.undoTurn.redo == .text)
-    model.redo()
-    model.redo()
-    try await LibraryBench.until { try await icon() == .emoji("🌿") }
-    model.redo()
-    #expect(words() == ["Two", "One"] && model.undoTurn.redo == nil)
+    steps.undo()
+    #expect(words() == ["One"] && steps.next.undo == .page)
+    steps.undo()
+    try await open.until(icon: nil)
+    #expect(words() == ["One"] && steps.next.undo == .text)
+    steps.undo()
+    #expect(words().isEmpty && steps.next.undo == nil && steps.next.redo == .text)
+    steps.redo()
+    steps.redo()
+    try await open.until(icon: .emoji("🌿"))
+    steps.redo()
+    #expect(words() == ["Two", "One"] && steps.next.redo == nil)
     editor.setEditable(false)
-    #expect(model.undoTurn.undo == .page, "a text that is only read has nothing to take back")
+    #expect(steps.next.undo == .page, "a text that is only read has nothing to take back")
     model.leave()
-    #expect(window.steps.done.isEmpty)
-    await editor.flush()
+    #expect(steps.next == UndoTurn())
+    await open.close()
   }
 
   @Test("should pass over words another device deleted, and take back what was done before them")
   func shouldPassOverWordsThatAreGone() async throws {
-    let bench = try await LibraryBench()
-    let services = LibraryServices.make(bench.workspace, defaults: try LibraryBench.defaults())
+    let open = try await OpenPages()
     let window = FolioWindowModel()
-    let model = PageModel(page: bench.plan, services: services, window: window)
-    let following = Task { await model.follow() }
-    defer { following.cancel() }
-    try await LibraryBench.until { model.contents.state.value != nil }
-    let showing = Task { await model.openText(isEditable: true) }
-    defer { showing.cancel() }
-    try await LibraryBench.until { model.editor?.phase == .ready }
-    let editor = try #require(model.editor)
-    window.steps.show(model.view)
-    func icon() async throws -> PageIcon? { try await bench.workspace.read { try $0.page(bench.plan)?.icon } }
+    let model = try await open.show(in: window)
+    let (editor, steps) = (try #require(model.editor), window.steps)
+    let manager = OpenUndoManager()
+    steps.manager = manager
 
     model.setIcon(.emoji("🌿"))
-    try await LibraryBench.until { try await icon() == .emoji("🌿") }
+    try await open.until(icon: .emoji("🌿"))
     let words = Block(.paragraph, "One")
     editor.perform { $0.insert([BlockBranch(words)], at: BlockPosition(index: 0)) }
     await editor.flush()
-    let saver = EditorSaver(bench.workspace)
-    var elsewhere = try await saver.open(bench.plan)
+    let saver = EditorSaver(open.bench.workspace)
+    var elsewhere = try await saver.open(open.bench.plan)
     _ = elsewhere.delete([words.id])
     _ = try await saver.save(try #require(elsewhere.beginCommit()))
     try await LibraryBench.until { !editor.editor.tree.contains(words.id) }
-    #expect(editor.canUndo && model.undoTurn.undo == .text)
+    #expect(steps.next.undo == .text)
 
-    model.undo()
-    #expect(!editor.canUndo && model.undoTurn.undo == nil)
-    try await LibraryBench.until { try await icon() == nil }
-    model.redo()
-    try await LibraryBench.until { try await icon() == .emoji("🌿") }
+    steps.undo()
+    #expect(steps.next.undo == nil && !manager.canUndo)
+    try await open.until(icon: nil)
+    steps.redo()
+    try await open.until(icon: .emoji("🌿"))
     model.leave()
-    await editor.flush()
+    await open.close()
+  }
+
+  @Test("should give up an undone icon for words in the same window, and keep it for the other window on the page")
+  func shouldUndoInTwoWindows() async throws {
+    let open = try await OpenPages()
+    let (one, other) = (FolioWindowModel(), FolioWindowModel())
+    let model = try await open.show(in: one)
+    let second = try await open.show(in: other)
+    let editor = try #require(model.editor)
+    #expect(second.editor === editor)
+    let line = Block(.paragraph, "")
+    func words() -> String? { editor.editor.tree[line.id]?.text.plain }
+
+    model.setIcon(.emoji("🌿"))
+    second.setCover(.color(.green))
+    one.steps.undo()
+    other.steps.undo()
+    editor.activate(model.view)
+    editor.perform { $0.insert([BlockBranch(line)], at: BlockPosition(index: 0)) }
+    editor.type("Word", at: .text(line.id), selection: 4..<4, typed: false)
+    #expect(one.steps.next.redo == nil && other.steps.next.redo == .page)
+    one.steps.undo()
+    one.steps.redo()
+    #expect(words() == "Word" && one.steps.next.redo == nil && one.steps.undone.isEmpty)
+    try await open.until(icon: nil)
+
+    other.steps.undo()
+    #expect(words() == "" && one.steps.next.redo == .text, "the words are the same in both windows")
+    second.setIcon(.emoji("🌵"))
+    #expect(other.steps.next.redo == nil && one.steps.next.redo == .text)
+    one.steps.redo()
+    #expect(words() == "Word")
+    second.leave()
+    #expect(other.steps.next == UndoTurn() && one.steps.next.undo == .text)
+    model.leave()
+    await open.close()
   }
 
   @Test("should leave no step on the next page for a value or a cover that is saved once its own page has gone")
@@ -172,7 +220,7 @@ struct PageStepsTests {
     try await LibraryBench.until { model.contents.state.value != nil }
 
     let begun = steps.turn
-    steps.show(UUID())
+    steps.show(UUID(), text: nil)
     cell(since: begun).apply { writes in try await writes.set(.option(high), of: .property(priority), in: [row]) }
     model.setCover(.color(.green), since: begun)
     try await open.until(priority, of: row, is: .option(high))

@@ -34,6 +34,7 @@ nonisolated struct EditorCommandState: Equatable {
     guard hasWords else { return }
     possible.formUnion(Self.marks.map(\.command))
     possible.insert(.highlight)
+    if editor.canClearFormatting { possible.insert(.clearFormatting) }
     let marks = editor.activeMarks
     active.formUnion(Self.marks.filter { marks.contains($0.mark) }.map(\.command))
     if editor.isHighlighted { active.insert(.highlight) }

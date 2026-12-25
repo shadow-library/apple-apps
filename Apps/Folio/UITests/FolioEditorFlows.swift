@@ -101,6 +101,45 @@ nonisolated final class FolioEditorFlows: XCTestCase {
     ).run(in: self)
   }
 
+  #if os(iOS)
+    /// The Mac formats from its menu, in the flow of its menus.
+    @MainActor
+    func testShouldFormatAWordAndClearIt() throws {
+      let bar = TextBlockAccessibilityID.Bar.touch
+      let (line, bold, clear) = (FolioRow.text(Seeded.block("trip-plan", "day-2")), bar.id("bold"), bar.id("clear-formatting"))
+      try Flow(
+        id: "folio.editor.format", title: "A word is made bold from the bar above the keyboard, and its formatting is cleared", app: FolioFlows.app, tags: ["editor"],
+        launch: FolioFlows.workspace, devices: [.phone, .pad], coverageExemptions: .folio,
+        steps: [
+          Step("Select a word and make it bold", expected: "Bold is on, and there is something to clear.") { context in
+            try context.waitForLaunch()
+            try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
+            try context.reveal(line).coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0.5)).withOffset(CGVector(dx: 24, dy: 0)).doubleTap()
+            try context.waitFor(bold)
+            XCTAssertFalse(context.element(bold).isSelected, "the word is plain at first")
+            XCTAssertFalse(context.element(clear).isEnabled, "a plain word has nothing to clear")
+            try context.tap(bold)
+          } assertions: { context in
+            try context.waitUntil("Bold to be on") { context.element(bold).isSelected }
+            try context.waitUntil("“\(clear)” to be enabled") { context.element(clear).isEnabled }
+          },
+          Step("Clear its formatting", expected: "Bold is off, nothing is left to clear, and the words are the same.") { context in
+            if context.isPhone {
+              // A phone's bar runs past the screen's side.
+              let start = context.element(bar.id("code")).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+              start.press(forDuration: 0.05, thenDragTo: start.withOffset(CGVector(dx: -180, dy: 0)), withVelocity: .slow, thenHoldForDuration: 0.1)
+            }
+            try context.pressEnabled(clear)
+          } assertions: { context in
+            try context.waitUntil("“\(clear)” to be disabled") { !context.element(clear).isEnabled }
+            XCTAssertFalse(context.element(bold).isSelected, "the word is plain again")
+            try context.requireValue(line, "Saturday: walk to the old mill", because: "only the look of the words changes")
+          },
+        ]
+      ).run(in: self)
+    }
+  #endif
+
   @MainActor
   func testShouldFoldAToggleAndFindAWord() throws {
     let toggle = Seeded.block("every-block", "toggle")

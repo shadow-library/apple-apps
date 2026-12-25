@@ -126,7 +126,9 @@ struct ShortcutTests {
     editor.type("/head")
     let id = editor.tree.roots[0]
     let heading = try #require(SlashCommand.all.first { $0.id == "heading_1" })
+    let made = editor.stepsMade
     #expect(editor.apply(heading) == .done(.caret(id, 0)))
+    #expect(editor.stepsMade == made + 1)
     #expect(editor.sketch == "h1")
     #expect(editor.undo() == .caret(id, 5))
     #expect(editor.sketch == "p /head" && editor.trigger == nil)
@@ -179,6 +181,59 @@ struct ShortcutTests {
     #expect(editor.tree[editor.id("one")]?.text == RichText("one", InlineStyle(color: .red, highlight: .yellow)))
     editor.clearFormatting()
     #expect(editor.tree[editor.id("one")]?.text == "one")
+  }
+
+  @Test func shouldClearFormattingAsOneStepAndOnlyWhereThereIsSome() {
+    var editor = EditorState(sketch: "h1 one\np two\ncode x")
+    let (one, two) = (editor.id("one"), editor.id("two"))
+    editor.select(.blocks(editor.tree.roots))
+    #expect(!editor.canClearFormatting)
+    editor.select(.text(TextSelection(.text(two), 0..<2)))
+    editor.setLink("example.com")
+    #expect(!editor.canClearFormatting, "a link is no formatting")
+    editor.toggle([.bold, .code])
+    editor.setHighlight(.green)
+    #expect(editor.canClearFormatting)
+    editor.select(.text(TextSelection(.text(two), 2..<3)))
+    #expect(!editor.canClearFormatting)
+    editor.select(.blocks([one, two]))
+    editor.toggle(.italic)
+    #expect(editor.canClearFormatting)
+    let made = editor.stepsMade
+    editor.clearFormatting()
+    #expect(editor.stepsMade == made + 1 && !editor.canClearFormatting)
+    #expect(editor.tree[two]?.text == RichText("tw", InlineStyle(target: .url("https://example.com"))) + "o")
+    #expect(editor.tree[one]?.text == "one" && editor.tree.type(of: one) == .heading1, "the block stays what it is")
+    editor.undo()
+    #expect(editor.tree[one]?.text == RichText("one", InlineStyle(marks: .italic)) && editor.canClearFormatting)
+  }
+
+  @Test func shouldClearTheStyleOfWhatIsTypedNext() {
+    var editor = EditorState(sketch: "p\ncode x")
+    editor.select(.caret(editor.tree.roots[0], 0))
+    #expect(!editor.canClearFormatting)
+    editor.toggle(.bold)
+    #expect(editor.canClearFormatting)
+    editor.clearFormatting()
+    #expect(!editor.canClearFormatting && !editor.canUndo, "nothing on the page changed")
+    editor.type("a")
+    #expect(editor.tree[editor.tree.roots[0]]?.text == "a")
+    editor.caret("x", 1)
+    #expect(!editor.canClearFormatting && editor.clearFormatting() == nil)
+  }
+
+  @Test func shouldClearTheFormattingOfACaptionAndACell() throws {
+    var editor = EditorState(sketch: "image\ntable a\n  row a=one")
+    let (image, table) = (editor.tree.roots[0], editor.tree.roots[1])
+    let row = try #require(editor.tree.children(of: table).first)
+    for place in [TextPlace.caption(image), .cell(row, column: "a")] {
+      if case .caption = place { editor.setText("one", of: place, selection: 3..<3, at: .distantPast) }
+      editor.select(.text(TextSelection(place, 0..<3)))
+      editor.toggle(.bold)
+      #expect(editor.canClearFormatting && editor.tree.text(at: place) == RichText("one", InlineStyle(marks: .bold)))
+      editor.clearFormatting()
+      #expect(!editor.canClearFormatting && editor.tree.text(at: place) == "one")
+    }
   }
 
   @Test func shouldSetChangeAndRemoveALink() {

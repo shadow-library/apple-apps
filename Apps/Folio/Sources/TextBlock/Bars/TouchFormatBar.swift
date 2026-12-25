@@ -98,6 +98,7 @@
         MarkButtons(controller: controller, place: .touch)
         TextColorMenu(controller: controller, place: .touch)
         LinkButton(controller: controller, place: .touch)
+        ClearFormattingButton(controller: controller, place: .touch)
       }
       if controller.isLine || controller.isCode {
         divider

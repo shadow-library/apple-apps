@@ -1645,12 +1645,12 @@
         }
       }
     },
-    "No page shows this block yet. Type / in a page and choose Synced Block, or insert it from a template.": {
+    "No page shows this block yet. Type / in a page and choose Reusable Block, or insert it from a template.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "No page shows this block yet. Type / in a page and choose Synced Block, or insert it from a template."
+            "value": "No page shows this block yet. Type / in a page and choose Reusable Block, or insert it from a template."
           }
         }
       }

@@ -44,10 +44,10 @@ struct PageOptionsMenu: View {
 
   /// The rows of a locked database can still change, so that it keeps both.
   private var history: some View {
-    let turn = model.undoTurn
+    let steps = model.window.steps
     return ControlGroup {
-      item(Text("Undo", tableName: "Page"), "arrow.uturn.backward", PageAccessibilityID.optionsUndo) { model.undo() }.disabled(turn.undo == nil)
-      item(Text("Redo", tableName: "Page"), "arrow.uturn.forward", PageAccessibilityID.optionsRedo) { model.redo() }.disabled(turn.redo == nil)
+      item(Text("Undo", tableName: "Page"), "arrow.uturn.backward", PageAccessibilityID.optionsUndo) { steps.undo() }.disabled(steps.next.undo == nil)
+      item(Text("Redo", tableName: "Page"), "arrow.uturn.forward", PageAccessibilityID.optionsRedo) { steps.redo() }.disabled(steps.next.redo == nil)
     }
   }
 

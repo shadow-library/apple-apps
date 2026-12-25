@@ -11,10 +11,11 @@ struct BlockWords: View {
   var label: Text?
   var focused: (Bool) -> Void = { _ in }
   @Environment(EditorCommands.self) private var commands: EditorCommands?
+  @Environment(FolioWindowModel.self) private var window
 
   var body: some View {
     BlockTextEditor(
-      block: block.id, text: block.block.text(at: place), style: marked, focus: focus, isEditable: context.isEditable, undo: context.model.textUndo,
+      block: block.id, text: block.block.text(at: place), style: marked, focus: focus, isEditable: context.isEditable, undo: window.steps.textUndo,
       commands: commands?.target(for: context.model, in: context.view), identifier: BlocksAccessibilityID.text(place), label: label
     ) { event in
       switch event {
@@ -82,7 +83,7 @@ struct TextLine: View {
       return LineMarker.Actions(check: nil, fold: { context.model.setFolded(!row.isFolded, row.id) }, icon: nil)
     }
     return LineMarker.Actions(
-      check: { context.model.perform(caret: .stays) { $0.toggleCheck([row.id]) } }, fold: { context.model.setFolded(!row.isFolded, row.id) },
+      check: { context.perform(caret: .stays) { $0.toggleCheck([row.id]) } }, fold: { context.model.setFolded(!row.isFolded, row.id) },
       icon: { context.surface.sheet = .icon(row.id) })
   }
 

@@ -2,15 +2,18 @@ import FolioCore
 import Foundation
 import Observation
 
-/// What the Undo command can take back on the page in a window, apart from the words of its text, which have a history of their own: the title, the icon, and the rows
-/// and cells of a database. The window's undo manager, which the Edit menu and the gestures ask, hears of every step, and the buttons of a page follow this.
+/// The history of a window: what Undo and Redo take next on the page it shows. The words of the text have a history of their own, which every window that shows them
+/// shares; everything else, such as the title, the icon, and the rows and cells of a database, is kept here. Whatever offers Undo or Redo goes through this, and the
+/// window's undo manager, which the Edit menu asks while no text has the caret, hears of every step made in the window.
 @MainActor
 @Observable
 final class PageSteps {
   struct Step {
-    /// How many steps had been made when this one was, itself included.
+    /// Tells the step from every other, however often it is undone and redone.
     let number: Int
     let name: LocalizedStringResource
+    /// When it was made, redone or undone last.
+    let time: Int
     fileprivate let takeBack: @MainActor () -> Void
   }
 
@@ -19,94 +22,227 @@ final class PageSteps {
     fileprivate let number: Int
   }
 
-  /// Every step made in any window, since they can all show the same text.
-  private(set) static var made = 0
-
   private(set) var done: [Step] = []
   private(set) var undone: [Step] = []
-  @ObservationIgnored weak var manager: UndoManager?
+  /// When something new was done last in this window, in the text or around it.
+  private var newest = 0
+  private weak var text: PageEditorModel?
+  @ObservationIgnored weak var manager: (any StepManager)? {
+    didSet { if manager !== oldValue { empty(oldValue) } }
+  }
+  @ObservationIgnored private var entries = Entries()
   @ObservationIgnored private var view: UUID?
   @ObservationIgnored private var turns = 0
   /// The step that is being taken back, and whether that is to undo it.
   @ObservationIgnored private var running: (number: Int, isUndo: Bool)?
+  /// Counts what was undone and redone.
+  @ObservationIgnored private var taken = 0
+
+  private static var clock = 0
+
+  /// Later than every moment before, in all windows, since they can show the same text.
+  static func now() -> Int {
+    clock += 1
+    return clock
+  }
 
   var turn: Turn { Turn(number: turns) }
-  var ends: UndoTurn.Ends { UndoTurn.Ends(done: done.last?.number, undone: undone.last?.number) }
 
-  /// A page comes on screen, often before the one it takes the place of has gone.
-  func show(_ view: UUID) {
-    guard self.view != view else { return }
-    self.view = view
-    clear()
+  var next: UndoTurn {
+    UndoTurn(text: text?.ends ?? UndoTurn.Ends(), page: UndoTurn.Ends(done: done.last?.time, undone: undone.last?.time), newest: newest)
+  }
+
+  /// Handed to every text view of the page.
+  var textUndo: BlockTextUndo {
+    BlockTextUndo(
+      canUndo: { [weak self] in self?.next.undo != nil }, canRedo: { [weak self] in self?.next.redo != nil }, undo: { [weak self] in self?.undo() },
+      redo: { [weak self] in self?.redo() }, undoName: { [weak self] in self?.next.undo == .page ? self?.done.last?.name : nil },
+      redoName: { [weak self] in self?.next.redo == .page ? self?.undone.last?.name : nil })
+  }
+
+  /// A page comes on screen, often before the one it takes the place of has gone. Its text can still have to be opened.
+  func show(_ view: UUID, text: PageEditorModel?) {
+    if self.view != view {
+      clear()
+      self.view = view
+    }
+    if let text { follow(text, in: view) }
+  }
+
+  /// The text of the page on screen is open, or was opened anew.
+  func follow(_ text: PageEditorModel, in view: UUID) {
+    guard self.view == view, text !== self.text else { return }
+    self.text?.part(from: view)
+    self.text = text
+    text.join(self, in: view)
   }
 
   /// Undo acts on what is on screen, and a page that has gone is no target for it.
-  func leave(_ view: UUID) {
-    guard self.view == view else { return }
-    self.view = nil
-    clear()
-  }
+  func leave(_ view: UUID) { if self.view == view { clear() } }
 
-  /// `name` is what the Edit menu adds to Undo. What takes a step back registers the opposite one before it returns. Gives the step's number, or nil when its page has
-  /// gone meanwhile.
+  /// `name` is what the Edit menu adds to Undo. What takes a step back registers the opposite one before it returns, unless nothing was left to take back. Gives the
+  /// step's number, or nil when its page has gone meanwhile.
   @discardableResult
   func register(_ name: LocalizedStringResource, since turn: Turn, takeBack: @escaping @MainActor () -> Void) -> Int? {
     guard turn == self.turn else { return nil }
-    if running == nil { Self.made += 1 }
-    let step = Step(number: running?.number ?? Self.made, name: name, takeBack: takeBack)
-    switch running?.isUndo {
-    case true?: undone.append(step)
-    case false?: done.append(step)
-    case nil:
-      done.append(step)
-      undone = []
+    let time = Self.now()
+    let step = Step(number: running?.number ?? time, name: name, time: time, takeBack: takeBack)
+    if running?.isUndo == true { undone.append(step) } else { done.append(step) }
+    if running == nil {
+      begin(.page, name, at: time)
+      text?.stepped(beside: self)
     }
-    manager?.registerUndo(withTarget: self) { steps in steps.run(step.number) }
-    manager?.setActionName(String(localized: name))
     return step.number
   }
 
-  func undo() {
-    guard let step = done.last else { return }
-    // The manager keeps its own order, which the Edit menu goes on from.
-    if let manager, manager.canUndo { manager.undo() } else { run(step.number) }
+  /// New steps of the text were made in this window.
+  func textStepped(_ count: Int, at time: Int) {
+    for _ in 0..<count { begin(.text, at: time) }
+    // The text keeps only so many of them.
+    trim(.text, isUndo: true, to: text?.count(isUndo: true, since: newest) ?? 0, fromStart: true)
   }
 
-  func redo() {
-    guard let step = undone.last else { return }
-    if let manager, manager.canRedo { manager.redo() } else { run(step.number) }
+  /// The text can have fewer steps left than were made here: another window took them back, or it is only read now.
+  func textChanged() {
+    for isUndo in [true, false] { trim(.text, isUndo: isUndo, to: text?.count(isUndo: isUndo, since: newest) ?? 0) }
   }
+
+  func undo() { go(isUndo: true) }
+  func redo() { go(isUndo: false) }
 
   /// Takes one step back while it is what Undo would take next, so that it is not left to be undone again. False when something else was done since, which may be known
   /// only to the manager, such as the words typed into a field.
   func undo(step number: Int) -> Bool {
-    guard let last = done.last, last.number == number else { return false }
+    guard next.undo == .page, let last = done.last, last.number == number else { return false }
     if let manager, manager.canUndo, manager.undoActionName != String(localized: last.name) { return false }
     undo()
     return true
   }
 
-  private func run(_ number: Int) {
-    let isUndo = done.last?.number == number
-    guard isUndo || undone.last?.number == number, let step = isUndo ? done.popLast() : undone.popLast() else { return }
-    running = (number, isUndo)
-    defer { running = nil }
-    step.takeBack()
+  /// Through the manager wherever it would take the same step, so that its own order stays right. It would take another one after words were typed into a field, which
+  /// are no step of the page, and after another window wrote in the text.
+  private func go(isUndo: Bool) {
+    while let history = isUndo ? next.undo : next.redo {
+      let before = (taken, next)
+      if let manager, let entry = entries[isUndo].last, entry.history == history, manager.offers(entry.name, isUndo: isUndo) {
+        if isUndo { manager.undo() } else { manager.redo() }
+        drop([entry], isUndo: isUndo)
+        if taken != before.0 { return }
+      } else {
+        let isTaken = run(history, isUndo: isUndo)
+        trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
+        // A manager can hear of a step that is redone past it only as of a new one.
+        if isTaken, !isUndo { enter(history, history == .page ? done.last?.name : nil) }
+        if isTaken || next == before.1 { return }
+      }
+    }
+  }
+
+  /// False when nothing was left of the step.
+  private func run(_ history: UndoTurn.History, isUndo: Bool) -> Bool {
+    switch history {
+    case .text:
+      // The text passes over steps that nothing is left of, but not over one around it whose turn is before the next words.
+      let limit = isUndo ? done.last?.time ?? .min : max(newest, undone.last?.time ?? .min)
+      guard let text, isUndo ? text.undo(since: limit) : text.redo(since: limit) else { return false }
+    case .page:
+      guard let step = isUndo ? done.popLast() : undone.popLast() else { return false }
+      running = (step.number, isUndo)
+      step.takeBack()
+      running = nil
+      text?.endTyping()
+      // The words of a field can be the same again by now, or the field gone.
+      guard (isUndo ? undone : done).last?.number == step.number else { return false }
+    }
+    taken += 1
+    return true
+  }
+
+  /// What is undone in a window is gone once something new is done in it.
+  private func begin(_ history: UndoTurn.History, _ name: LocalizedStringResource? = nil, at time: Int) {
+    newest = time
+    if !undone.isEmpty { undone = [] }
+    enter(history, name)
   }
 
   private func clear() {
+    if let view { text?.part(from: view) }
+    (view, text) = (nil, nil)
+    (done, undone, newest) = ([], [], 0)
     turns += 1
-    (done, undone) = ([], [])
-    manager?.removeAllActions(withTarget: self)
+    empty(manager)
+  }
+
+  // The undo manager
+
+  /// One step as the undo manager holds it. One of the text has no name and stands for whichever is the text's last by then.
+  private final class Entry {
+    let history: UndoTurn.History
+    let name: String
+
+    init(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
+      self.history = history
+      self.name = name.map { String(localized: $0) } ?? ""
+    }
+  }
+
+  private struct Entries {
+    private var sides: [Bool: [Entry]] = [:]
+
+    subscript(isUndo: Bool) -> [Entry] {
+      get { sides[isUndo] ?? [] }
+      set { sides[isUndo] = newValue }
+    }
+  }
+
+  /// Tells the manager of a new step, for which it forgets what was undone.
+  private func enter(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
+    drop(entries[false], isUndo: false)
+    add(Entry(history, name), isUndo: true)
+  }
+
+  private func add(_ entry: Entry, isUndo: Bool) {
+    guard let manager else { return }
+    entries[isUndo].append(entry)
+    manager.register(entry.name, for: entry) { [weak self] in self?.answer(entry) }
+  }
+
+  /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way.
+  private func answer(_ entry: Entry) {
+    guard let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
+    entries[isUndo].removeAll { $0 === entry }
+    var history: UndoTurn.History? = entry.history
+    while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
+    trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
+    guard let history else { return }
+    add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil), isUndo: !isUndo)
+  }
+
+  private func drop(_ dropped: [Entry], isUndo: Bool) {
+    for entry in dropped where entries[isUndo].contains(where: { $0 === entry }) {
+      entries[isUndo].removeAll { $0 === entry }
+      manager?.removeAllActions(withTarget: entry)
+    }
+  }
+
+  private func trim(_ history: UndoTurn.History, isUndo: Bool, to count: Int, fromStart: Bool = false) {
+    let held = entries[isUndo].filter { $0.history == history }
+    let excess = max(held.count - count, 0)
+    drop(Array(fromStart ? held.prefix(excess) : held.suffix(excess)), isUndo: isUndo)
+  }
+
+  private func empty(_ manager: (any StepManager)?) {
+    for entry in entries[true] + entries[false] { manager?.removeAllActions(withTarget: entry) }
+    entries = Entries()
   }
 }
 
-/// Which of a page's two histories the next Undo or Redo belongs to, so that one button takes back whatever was done last. A step of the text knows how many of the
-/// others had been made before it.
+/// Which of a page's two histories the next Undo or Redo belongs to, so that one button takes back whatever was done last. Every step knows when it was made or
+/// redone, and when it was undone.
 nonisolated struct UndoTurn: Equatable {
   enum History { case text, page }
 
-  /// The newest step to undo and the next to redo.
+  /// When the newest step to undo was done, and the next to redo undone.
   struct Ends: Equatable {
     var done: Int?
     var undone: Int?
@@ -114,17 +250,14 @@ nonisolated struct UndoTurn: Equatable {
 
   var text = Ends()
   var page = Ends()
+  /// When something new was done last in the window. Words undone before that are gone for it, though another window can still bring them back.
+  var newest = 0
 
-  var undo: History? {
-    guard let step = text.done else { return page.done == nil ? nil : .page }
-    return page.done.map { step < $0 } ?? false ? .page : .text
-  }
+  var undo: History? { Self.later(text.done, page.done) }
+  var redo: History? { Self.later(text.undone.flatMap { $0 > newest ? $0 : nil }, page.undone) }
 
-  /// The older of the two, since it was undone last. What was undone before something new was done is not offered any more.
-  var redo: History? {
-    let text = self.text.undone.flatMap { step in page.done.map { step < $0 } ?? false ? nil : step }
-    let page = self.page.undone.flatMap { step in self.text.done.map { step <= $0 } ?? false ? nil : step }
+  private static func later(_ text: Int?, _ page: Int?) -> History? {
     guard let text else { return page == nil ? nil : .page }
-    return page.map { text < $0 } ?? true ? .text : .page
+    return page.map { $0 > text } ?? false ? .page : .text
   }
 }

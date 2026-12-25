@@ -234,7 +234,7 @@ private struct TemplateUsesSection: View {
       Text("Shown on", tableName: "Templates").setupHeader()
     } footer: {
       if model.uses.isEmpty {
-        Text("No page shows this block yet. Type / in a page and choose Synced Block, or insert it from a template.", tableName: "Templates")
+        Text("No page shows this block yet. Type / in a page and choose Reusable Block, or insert it from a template.", tableName: "Templates")
       } else {
         Text("A change to its content shows on all of them.", tableName: "Templates")
       }

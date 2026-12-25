@@ -16,6 +16,7 @@ struct FloatingFormatBar: View {
       Divider().frame(height: Spacing.space5)
       TextColorMenu(controller: controller, place: .floating)
       LinkButton(controller: controller, place: .floating)
+      ClearFormattingButton(controller: controller, place: .floating)
     }
     .padding(Spacing.space1)
     .fixedSize()

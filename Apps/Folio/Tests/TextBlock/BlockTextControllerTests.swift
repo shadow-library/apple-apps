@@ -51,6 +51,22 @@ struct BlockTextControllerTests {
     #expect(bench.taken().contains("restyle 4-4 marks 1"))
   }
 
+  @Test func shouldClearFormattingOfSelectedWordsAndOfWhatIsTypedNext() {
+    let bench = TextBench("One " + RichText("two", InlineStyle(marks: .bold, color: .red)))
+    bench.select(0..<3)
+    #expect(!bench.controller.selectionStyle.isFormatted)
+    bench.select(0..<7)
+    #expect(bench.controller.selectionStyle.isFormatted, "a part of the selection is enough")
+    bench.controller.restyle(.clear)
+    #expect(bench.taken().last == "restyle 0-7 clear")
+    bench.select(7..<7)
+    #expect(bench.controller.selectionStyle.isFormatted)
+    bench.controller.restyle(.clear)
+    #expect(!bench.controller.selectionStyle.isFormatted)
+    bench.type("!")
+    #expect(bench.text == "One " + RichText("two", InlineStyle(marks: .bold, color: .red)) + "!")
+  }
+
   @Test func shouldForgetTheStyleAskedForWhenTheCaretMoves() {
     let bench = TextBench("One two")
     bench.select(7..<7)

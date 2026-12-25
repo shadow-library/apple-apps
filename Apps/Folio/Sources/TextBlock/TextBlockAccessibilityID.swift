@@ -10,7 +10,7 @@ nonisolated enum TextBlockAccessibilityID {
     func id(_ element: String) -> String { "\(rawValue).\(element)" }
 
     fileprivate var elements: [String] {
-      let format = ["turn-into", "bold", "italic", "underline", "strikethrough", "code", "color", "link"]
+      let format = ["turn-into", "bold", "italic", "underline", "strikethrough", "code", "color", "link", "clear-formatting"]
       return switch self {
       case .floating: format
       case .touch: format + ["add-block", "outdent", "indent", "move-up", "move-down", "undo", "redo", "hide-keyboard"]

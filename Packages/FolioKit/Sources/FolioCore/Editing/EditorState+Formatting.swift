@@ -23,14 +23,14 @@ extension EditorState {
   @discardableResult
   public mutating func setHighlight(_ color: FolioColor?) -> EditorSelection? { restyle { $0.highlight = color } }
 
-  /// Takes marks and colors away, those of newer builds too, but neither a link nor what else a newer build says of the words.
+  /// Takes marks and colors away from the words, but neither their links nor what the blocks are.
   @discardableResult
-  public mutating func clearFormatting() -> EditorSelection? {
-    restyle { style in
-      let rest = style.rest.without("m", "c", "h")
-      style = InlineStyle(target: style.target)
-      style.rest = rest
-    }
+  public mutating func clearFormatting() -> EditorSelection? { restyle { $0 = $0.unformatted } }
+
+  /// Whether any of the selected words has a mark or a color, or the next typed character would get one.
+  public var canClearFormatting: Bool {
+    if case .text(let current) = selection, tree.type(of: current.place.block) == .code { return false }
+    return isCaret ? typingStyle.isFormatted : selectedTexts.contains { text, range in text.slice(range).spans.contains(where: \.style.isFormatted) }
   }
 
   /// The link the caret is in or the selection starts in, with the whole of its text, for showing and changing it.

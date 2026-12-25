@@ -34,7 +34,7 @@ struct PageEditorsTests {
     try await until { try await stored(page) == ["Words"] }
     let again = Task { await editors.show(page) }
     #expect(editors.model(for: page) === model)
-    #expect(model.canUndo)
+    #expect(model.ends.done != nil)
     again.cancel()
   }
 

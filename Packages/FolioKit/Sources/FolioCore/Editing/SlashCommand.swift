@@ -147,5 +147,6 @@ extension EditorState {
     let patch = past.suffix(count).reduce(BlockPatch()) { $0.followed(by: $1.patch) }
     past.removeLast(count)
     past.append(EditStep(patch: patch, before: selection, after: last.after, mark: stepMark))
+    stepsMade -= count - 1
   }
 }
