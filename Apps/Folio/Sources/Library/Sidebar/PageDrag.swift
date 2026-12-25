@@ -11,6 +11,17 @@ enum PageDrag {
   /// What the last drag began with. A drop target has to answer at once, long before the dragged data is there to be read.
   private(set) static var pages: [PageID] = []
 
+  /// On iOS the row that was asked last need not be the one that is dragged.
+  static func pages(in providers: [NSItemProvider]) -> [PageID] {
+    #if os(macOS)
+      pages
+    #else
+      pages(named: DragName.names(in: providers))
+    #endif
+  }
+
+  static func pages(named names: [String]) -> [PageID] { names.compactMap { PageID($0) } }
+
   static func begin(_ page: PageSummary) -> NSItemProvider {
     pages = [page.id]
     let provider = NSItemProvider()
@@ -20,6 +31,7 @@ enum PageDrag {
     link.attributes.page = page.id
     register(name, as: type, in: provider)
     register(BlockClipboard.data([BlockBranch(link)]), as: UTType(exportedAs: BlockClipboard.format), in: provider)
+    DragName.put(page.id.text, on: provider)
     return provider
   }
 

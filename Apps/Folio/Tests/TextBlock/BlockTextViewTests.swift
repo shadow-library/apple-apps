@@ -247,8 +247,9 @@ struct BlockTextViewTests {
   #if canImport(UIKit)
     private func moveKey(_ input: String, possible: Set<EditorCommand>) -> UIKeyCommand? {
       let commands = EditorCommandTarget(isActive: { _ in false }, canPerform: { possible.contains($0) }, perform: { _ in })
-      let (view, _) = view("One", commands: commands)
-      return view.keyCommands?.first { $0.input == input && $0.modifierFlags == [.command, .shift] }
+      let (view, controller) = view("One", commands: commands)
+      // The view does not keep its controller, and without one it has only the system's keys.
+      return withExtendedLifetime(controller) { view.keyCommands?.first { $0.input == input && $0.modifierFlags == [.command, .shift] } }
     }
 
     @Test("should take Shift-Command-Up before the system selects text with it")

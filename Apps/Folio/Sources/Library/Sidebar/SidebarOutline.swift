@@ -145,18 +145,26 @@ final class SidebarOutline {
 
   // Dragging
 
-  func dragged(over page: PageID, height fraction: CGFloat, depth: Int) {
+  func drag(_ pages: [PageID], over page: PageID, height fraction: CGFloat, depth: Int) {
     guard let tree = library.tree, let index = index[page] else { return clearDrop() }
-    show(OutlineDrop.plan(PageDrag.pages, onto: index, height: fraction, depth: depth, lines: lines, tree: tree))
+    show(OutlineDrop.plan(pages, onto: index, height: fraction, depth: depth, lines: lines, tree: tree))
   }
 
   /// Only the line the pointer is still over may clear the mark: the next line is entered before the last one is left.
   func dragLeft(_ page: PageID) { if drop?.line == page { clearDrop() } }
 
-  func performDrop() -> Bool {
+  /// Between two lines, or below the last one, where no line took them.
+  func insert(_ pages: [PageID], at index: Int) {
+    guard let line = lines.indices.contains(index) ? lines[index] : lines.last else { return }
+    drag(pages, over: line.id, height: lines.indices.contains(index) ? 0 : 1, depth: 0)
+    performDrop(pages)
+  }
+
+  @discardableResult
+  func performDrop(_ pages: [PageID]) -> Bool {
     defer { clearDrop() }
     guard let drop else { return false }
-    actions.move(PageDrag.pages, to: drop.container, at: drop.position)
+    actions.move(pages, to: drop.container, at: drop.position)
     return true
   }
 
