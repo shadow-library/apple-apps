@@ -303,25 +303,3 @@ extension PropertyRecord {
   /// Whether its values are its own, not worked out from others or the other side of a relation.
   fileprivate var holdsValues: Bool { type.known.map { !$0.isComputed } ?? false && config.mirrors == nil }
 }
-
-extension ViewRecord {
-  /// The view with other tags in its filter and among its hidden groups; one without another is left out.
-  func mappingTags(_ other: (TagID) -> TagID?) -> ViewRecord {
-    var view = self
-    view.filter = filter?.mappingTags(other)
-    if let hidden = grouping?.hidden, grouping?.field == .tags { view.grouping?.hidden = hidden.map { name in TagID(name).flatMap(other)?.text ?? name } }
-    return view
-  }
-}
-
-extension FilterNode {
-  fileprivate func mappingTags(_ other: (TagID) -> TagID?) -> FilterNode {
-    switch self {
-    case .all(let nodes): .all(nodes.map { $0.mappingTags(other) })
-    case .any(let nodes): .any(nodes.map { $0.mappingTags(other) })
-    case .unknown: self
-    case .condition(let condition):
-      if case .tags(let tags) = condition.operand { .condition(FilterCondition(condition.field, condition.comparison, .tags(tags.compactMap(other)))) } else { self }
-    }
-  }
-}

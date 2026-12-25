@@ -56,7 +56,7 @@ extension PageWrites {
     _ original: PageRecord, to placement: PagePlacement, _ rank: Rank, _ suffix: String, _ moment: EditMoment, in reads: IndexReads,
     _ transaction: inout WriteTransaction
   ) throws(FolioError) -> PageID {
-    var bundle = try reads.addingRowTemplates(to: reads.bundle(of: [original.id]))
+    var bundle = try reads.keepingLinks(in: reads.addingRowTemplates(to: reads.bundle(of: [original.id])))
     let ids = BundleIDs(of: bundle) { (moment.newID() as PageID).uuid }
     bundle = bundle.renamed(ids)
     for id in bundle.pages.keys {

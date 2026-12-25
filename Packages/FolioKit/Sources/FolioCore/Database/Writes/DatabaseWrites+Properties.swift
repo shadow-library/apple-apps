@@ -89,23 +89,10 @@ extension DatabaseEditing {
     return try addProperty(draft, to: related, at: .last, in: nil, besides: names, &transaction)
   }
 
-  /// The links a property holds as its far side shows them: by the row they lead to, in the order of the rows that hold them.
-  func links(from near: PropertyRecord) throws(FolioError) -> [PageID: [PageID]] {
-    var links = [PageID: [PageID]]()
-    guard let related = near.config.relatedDatabase else { return links }
-    let rows = Set(try ranks(ofRowsIn: related).map(\.id))
-    let cells = Dictionary(try cells(of: near).map { ($0.row, $0.value) }) { first, _ in first }
-    for row in try ranks(ofRowsIn: near.database) {
-      guard case .relation(let targets) = cells[row.id] else { continue }
-      for target in targets where rows.contains(target) { links[target, default: []].append(row.id) }
-    }
-    return links
-  }
-
   /// Gives the links a far side shows to the far side itself, which holds them from then on. With `mirroring` the former near side mirrors it in turn, so that a
   /// property brought back, or changed back to a relation, is two-way again with whatever links there are then.
   func handOver(from near: PropertyRecord, to far: PropertyRecord, mirroring: Bool, _ transaction: inout WriteTransaction) throws(FolioError) {
-    let links = try links(from: near)
+    let links = try reads.links(from: near)
     // What the far side held before it became one is older than what the near side says.
     for row in Set(try cells(of: far).map(\.row)).union(links.keys).sorted() {
       try write(links[row].map { .relation($0) }, of: far.id, in: row, &transaction)
@@ -203,7 +190,7 @@ extension DatabaseWrites {
         try own.create(in: &transaction)
       }
       if let near = try editing.reads.nearSide(of: property) {
-        for (row, links) in try editing.links(from: near) { try editing.write(.relation(links), of: copy, in: row, &transaction) }
+        for (row, links) in try editing.reads.links(from: near) { try editing.write(.relation(links), of: copy, in: row, &transaction) }
       } else {
         for cell in try editing.cells(of: property) { try editing.write(cell.value.replacing(options), of: copy, in: cell.row, &transaction) }
       }

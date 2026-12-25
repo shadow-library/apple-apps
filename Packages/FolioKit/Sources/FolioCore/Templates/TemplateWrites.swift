@@ -47,7 +47,7 @@ public struct TemplateWrites: Sendable {
     try await workspace.write { moment, transaction in
       let reads = IndexReads(transaction)
       guard let source = try reads.page(page) else { throw FolioError.absent(page.ref) }
-      let bundle = try reads.addingRowTemplates(to: TemplateSource.bundle(of: page, including: parts, reads))
+      let bundle = try reads.keepingLinks(in: reads.addingRowTemplates(to: TemplateSource.bundle(of: page, including: parts, reads)))
       let database: PageID? = if case .database(let id) = source.place.container { id } else { nil }
       let variant: TemplateVariant = source.variant == .database ? .database : .page
       let ids = BundleIDs(renaming: bundle) { _ in moment.newUUID() }

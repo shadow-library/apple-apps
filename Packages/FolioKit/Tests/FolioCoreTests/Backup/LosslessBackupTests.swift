@@ -72,7 +72,9 @@ struct LosslessBackupTests {
     let url = try await BackupExporter(full.desk.workspace, appVersion: "1").export(to: folder.file("a.foliobackup")).url
     let other = try TestDesk(seed: 2)
     let copied = try await BackupRestorer(other.workspace).restoreAsCopy(from: url, folder: "Copy")
-    #expect(copied.missing.isEmpty && copied.templates.count == TemplateVariant.allCases.count)
+    let templates = try await other.workspace.read { try $0.templates() }
+    #expect(copied.missing.isEmpty && templates.count == TemplateVariant.allCases.count)
+    #expect(Set(copied.templates) == Set(templates.filter { $0.database == nil }.map(\.id)) && copied.templates.count < templates.count)
     let (before, after) = (try await fields(full.desk), try await fields(other))
     for kind in [FolioKind.block, .property, .option, .cell, .view, .pageTag, .tag, .template, .page] {
       let (expected, found) = (Self.comparable(before[kind] ?? [], kind), Self.comparable(after[kind] ?? [], kind))
