@@ -34,6 +34,17 @@ struct SystemUndoManagerTests {
       }
     }
 
+    /// One that is redone as nothing but a mark.
+    func addMarking() {
+      manager.register("Marking", for: target("Marking")) { [weak self] in
+        guard let self else { return }
+        manager.register("Marked", for: target("Marked")) { [weak self] in
+          guard let self else { return }
+          manager.register("", for: target("Mark")) {}
+        }
+      }
+    }
+
     /// One that nothing is left of.
     func addSilent() { manager.register("Silent", for: target("Silent")) {} }
 
@@ -79,6 +90,52 @@ struct SystemUndoManagerTests {
     steps.add("A", "B")
     steps.undo(2)
     #expect(manager.offers(steps.target("Not A"), isUndo: false))
+  }
+
+  @Test("should know whose step it undoes once it was redone")
+  func shouldOfferWhatWasRedone() {
+    steps.add("B", "A")
+    steps.undo(2)
+    manager.redo()
+    #expect(manager.offers(steps.target("B"), isUndo: true))
+  }
+
+  @Test("should know the mark that a redo leaves")
+  func shouldOfferAMark() {
+    steps.addMarking()
+    steps.undo()
+    manager.redo()
+    #expect(manager.offers(steps.target("Mark"), isUndo: true))
+  }
+
+  @Test("should have nothing to undo once the mark of a redo is taken back")
+  func shouldBeRidOfAMark() {
+    steps.addMarking()
+    steps.undo()
+    manager.redo()
+    steps.undo()
+    #expect(manager.canUndo == false)
+  }
+
+  @Test("should have nothing to redo once the mark of a redo is taken back")
+  func shouldNotRedoAMark() {
+    steps.addMarking()
+    steps.undo()
+    manager.redo()
+    steps.undo()
+    #expect(manager.canRedo == false)
+  }
+
+  @Test("should offer the step that was redone before a mark, once that is taken back")
+  func shouldOfferBelowAMark() {
+    steps.add("A")
+    steps.addMarking()
+    // What was undone last is redone first.
+    steps.undo(2)
+    manager.redo()
+    manager.redo()
+    steps.undo()
+    #expect(manager.offers(steps.target("A"), isUndo: true))
   }
 
   @Test("should not take what somebody else registered for a step of the page")
