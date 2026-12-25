@@ -47,7 +47,7 @@ struct ArchiveScratch {
     let parts = reader.manifest.parts.filter { Self.kinds.contains($0.kind) }
     for (index, part) in parts.enumerated() {
       try Task.checkCancellation()
-      let entities = try reader.records(part).filter { !Self.isRemoved($0) }
+      let entities = try reader.records(part).filter { part.kind == .template || !Self.isRemoved($0) }
       do {
         _ = try await VaultStore.importEntities([StoreImport(store: workspace.store, entities: entities, kinds: [part.kind.entityKind], guardedBy: .eachEntityAbsent)])
       } catch StoreError.importRefused(let reason) {
@@ -55,6 +55,8 @@ struct ArchiveScratch {
       }
       progress(BackupProgress(.checking, index + 1, of: parts.count))
     }
+    // A deleted reusable block is still shown where it was put, and is no part of a copy: each place gets its words.
+    for deleted in try await workspace.read({ reads in try DeletedTemplates.load(in: reads).templates }) { try await TemplateWrites(workspace).deleteForever(deleted.id) }
   }
 
   private static func isRemoved(_ entity: ImportedEntity) -> Bool {

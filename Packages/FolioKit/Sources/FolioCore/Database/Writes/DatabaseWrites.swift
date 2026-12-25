@@ -37,16 +37,7 @@ struct DatabaseEditing {
     return property
   }
 
-  /// Every row in the owner's order, those in the trash included, since they keep their places.
-  func ranks(ofRowsIn database: PageID) throws(FolioError) -> [(id: PageID, rank: Rank)] {
-    try reads.run { connection in
-      let sql = "SELECT key, rank FROM \(IndexTable.name(of: .page)) WHERE owner = ? ORDER BY parent, rank, key"
-      let rows = try Row.fetchCursor(connection, sql: sql, arguments: [ContainerKey.text(.database(database))])
-      var ranks = [(id: PageID, rank: Rank)]()
-      while let row = try rows.next() { if let id = PageID(row[0] as String), let rank = Rank(row[1]) { ranks.append((id, rank)) } }
-      return ranks
-    }
-  }
+  func ranks(ofRowsIn database: PageID) throws(FolioError) -> [(id: PageID, rank: Rank)] { try reads.ranks(ofRowsIn: database) }
 
   func cells(of property: PropertyRecord) throws(FolioError) -> [(row: PageID, value: CellValue)] { try reads.cells(of: property) }
 

@@ -130,6 +130,7 @@ extension IndexReads {
       case .workspace, .page: break
       }
       if page.variant == .database { content.database = try databaseContent(of: page.id) }
+      for view in content.database?.views ?? [] { tagIDs.formUnion(view.namedTags) }
       bundle.pages[page.id] = content
       guard case .withDescendants = scope else { continue }
       queue += try (pages(in: .page(page.id)) + pages(in: .database(page.id))).filter { includingTrashed || $0.trashedAt == nil }

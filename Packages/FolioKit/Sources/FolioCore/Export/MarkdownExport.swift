@@ -158,6 +158,7 @@ struct MarkdownExport: Sendable {
     let items = content.order.compactMap { id -> ExportSidecar.Item? in
       guard let page = content.pages[id] else { return nil }
       used.formUnion(page.tags)
+      for view in content.tables[id]?.database.views ?? [] { used.formUnion(view.namedTags) }
       let place = paths[id]
       var record = page.record
       // Pages moved into one another by two devices have no outermost one but the one the export starts from.

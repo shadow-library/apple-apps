@@ -17,6 +17,10 @@ extension SetImport {
         place: PagePlace(container(of: node), rank: ranks[node] ?? .first), summary: page.content.summary ?? "", editedAt: max(page.content.editedAt ?? created, created),
         layout: page.content.layout)
       record.isLocked = page.content.isLocked
+      if let own = page.item.flatMap({ item in self.record.flatMap { recorded?[$0.items[item]]?.page } }) {
+        if record.icon == nil, own.hasUnknownIcon { record.keptIcon = own.keptIcon }
+        if record.cover == nil, own.hasUnknownCover { record.keptCover = own.keptCover }
+      }
       let branches = finisher.finished((page.content.table.map { [$0] } ?? []) + page.content.branches, of: node)
       bundle.pages[page.id] = PageContent(
         record, blocks: BlockTree(page.id, branches), tags: tags(of: node, in: &bundle), cells: page.cells.mapValues { finisher.finished($0) }, database: page.database)
@@ -38,7 +42,7 @@ extension SetImport {
   /// A page whose file could not be read is left out unless something is in it.
   private func shownNodes() -> [Bool] {
     var shown = nodes.map { node in
-      node.row != nil || (node.isRead && (node.variant != .database || node.file != nil || node.table.map { !$0.columns.isEmpty || !$0.rows.isEmpty } ?? false))
+      node.row != nil || (node.isRead && (node.variant != .database || node.file != nil || node.item != nil || node.table.map { !$0.columns.isEmpty || !$0.rows.isEmpty } ?? false))
     }
     for node in nodes.indices where shown[node] {
       var next = nodes[node].parent
@@ -76,11 +80,17 @@ extension SetImport {
 
   private mutating func tags(of node: Int, in bundle: inout ContentBundle) -> [TagID] {
     var ids = [TagID]()
+    func add(_ text: String) throws(FolioError) -> TagID {
+      let name = try TagName.valid(text)
+      let id = TagName.id(for: name)
+      if bundle.tags[id] == nil { bundle.tags[id] = TagRecord(id: id, name: name, color: tagColors[TagName.folded(name)] ?? .gray) }
+      return id
+    }
+    let named = Set((nodes[node].database?.views ?? []).flatMap(\.namedTags))
+    for tag in named.isEmpty ? [] : record?.tags.values.sorted(by: { $0.id < $1.id }) ?? [] where named.contains(TagName.id(for: tag.name)) { _ = try? add(tag.name) }
     for text in nodes[node].content.tags ?? [] {
       do {
-        let name = try TagName.valid(text)
-        let id = TagName.id(for: name)
-        if bundle.tags[id] == nil { bundle.tags[id] = TagRecord(id: id, name: name, color: tagColors[TagName.folded(name)] ?? .gray) }
+        let id = try add(text)
         if !ids.contains(id) { ids.append(id) }
       } catch {
         if error.reason == .tagNameLong { notes.add(.tagLeftOut, path(of: node), text) }
