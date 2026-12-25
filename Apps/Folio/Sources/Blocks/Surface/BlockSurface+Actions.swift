@@ -110,22 +110,6 @@ extension BlockSurface {
 
   // Blocks and pages
 
-  /// Moves blocks to the end of another page. They are saved there before they leave this one, so a failure can only leave them in both.
-  func move(_ ids: [BlockID], of model: PageEditorModel, to page: PageID, titled title: String) {
-    guard let services, page != model.page else { return }
-    let branches = model.editor.copy(ids)
-    guard !branches.isEmpty else { return }
-    window?.perform { [weak self] in
-      try await BlockMoves.append(branches, to: page, editors: services.editors, workspace: services.workspace)
-      model.perform { $0.delete(ids) }
-      let message = LocalizedStringResource("Moved to “\(title)”", table: "Blocks")
-      let button = ShadowToastButton(LocalizedStringResource("Open", table: "Blocks"), identifier: BlocksAccessibilityID.menu("moved-open")) { [weak self] in
-        self?.window?.navigator.push(.page(page))
-      }
-      self?.window?.say(message, systemImage: "arrow.turn.down.right", action: button)
-    }
-  }
-
   func unlink(_ id: BlockID, of model: PageEditorModel) {
     guard let services else { return }
     let failure: FolioErrors.Headline = { _ in String(localized: "The block could not be unlinked.", table: "Blocks") }
@@ -148,5 +132,24 @@ extension BlockSurface {
       queue.append(contentsOf: next.children)
     }
     return titles
+  }
+}
+
+/// What needs the view as well, whose step it is.
+extension BlockContext {
+  /// Moves blocks to the end of another page. They are saved there before they leave this one, so a failure can only leave them in both.
+  func move(_ ids: [BlockID], to page: PageID, titled title: String) {
+    guard let services = surface.services, page != model.page else { return }
+    let branches = model.editor.copy(ids)
+    guard !branches.isEmpty else { return }
+    surface.window?.perform { [weak window = surface.window] in
+      try await BlockMoves.append(branches, to: page, editors: services.editors, workspace: services.workspace)
+      perform { $0.delete(ids) }
+      let message = LocalizedStringResource("Moved to “\(title)”", table: "Blocks")
+      let button = ShadowToastButton(LocalizedStringResource("Open", table: "Blocks"), identifier: BlocksAccessibilityID.menu("moved-open")) { [weak window] in
+        window?.navigator.push(.page(page))
+      }
+      window?.say(message, systemImage: "arrow.turn.down.right", action: button)
+    }
   }
 }

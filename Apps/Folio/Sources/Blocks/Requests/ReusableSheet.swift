@@ -92,18 +92,19 @@ struct ReusableSheet: View {
   }
 
   private func insert(_ template: TemplateSummary) {
-    let model = context.model
     guard !isBusy else { return }
+    let page = context.model.page
     isBusy = true
     failure = nil
     Task {
       do {
         if isSynced {
-          let block = try await SyncedBlocks(services.workspace).block(template.id, for: model.page)
+          let block = try await SyncedBlocks(services.workspace).block(template.id, for: page)
+          let model = context.activated()
           model.show(block, at: model.editor.selection.blockIDs.last)
         } else {
-          let blocks = try await TemplateRunner(services.workspace, language: .device).blocks(of: template.id, for: model.page)
-          model.perform { $0.put(blocks, after: $0.selection.blockIDs.last) }
+          let blocks = try await TemplateRunner(services.workspace, language: .device).blocks(of: template.id, for: page)
+          context.perform { $0.put(blocks, after: $0.selection.blockIDs.last) }
         }
         dismiss()
       } catch {

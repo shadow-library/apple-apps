@@ -133,9 +133,12 @@ struct BlockContext {
   var tree: BlockTree { model.editor.tree }
 
   /// A change made in this view without its caret, such as a box that is ticked. The page can be open in another window too, whose step it would be otherwise.
-  func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) {
+  func perform(caret rule: CaretRule = .follows, _ command: (inout EditorState) -> EditorSelection?) { activated().perform(caret: rule, command) }
+
+  /// For what goes in at the caret of this view after something else was on screen, such as a sheet: the caret can be in another window by then.
+  func activated() -> PageEditorModel {
     model.activate(view)
-    model.perform(caret: rule, command)
+    return model
   }
 
   /// How the words at a place are set. Everything that depends on the page is decided here.

@@ -347,6 +347,27 @@ struct PageHistoryTests {
     }
   }
 
+  @Test("should put what a sheet or the selection bar does where the caret of its own window is, as a step of that window")
+  func shouldKnowTheWindowOfASheet() async throws {
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let (one, other) = (Window(bench.model), Window(bench.model))
+    let context = BlockContext(model: bench.model, surface: BlockSurface(), view: one.view, layout: PageLayout(), isCompact: false)
+    one.write("One", in: line.id)
+    for window in [one, other] {
+      window.set(1)
+      window.steps.undo()
+    }
+    other.write(" two", in: todo.id)
+    other.set(2)
+    other.steps.undo()
+    #expect(one.steps.next.redo == .page && other.steps.next.redo == .page)
+    context.activated().insert(Block(.bookmark))
+    let tree = bench.model.editor.tree
+    #expect(tree.roots.map { tree[$0]?.type.known } == [.paragraph, .bookmark, .todo], "not after the block the other window is in")
+    #expect(one.steps.next.redo == nil && other.steps.next.redo == .page)
+  }
+
   @Test("should forget words for good that were undone in the only window")
   func shouldForgetForGood() async throws {
     let bench = try await EditorBench([line])

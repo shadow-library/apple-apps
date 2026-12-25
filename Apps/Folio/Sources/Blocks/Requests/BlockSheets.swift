@@ -94,7 +94,7 @@ private struct AddressSheet: View {
     } else {
       var new = Block(.bookmark)
       fill(&new.attributes)
-      context.model.insert(new)
+      context.activated().insert(new)
     }
     dismiss()
   }
@@ -130,7 +130,7 @@ private struct DateMentionSheet: View {
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.dateCancel) { dismiss() },
         confirm: ShadowSheetConfirm(Text("Insert", tableName: "Blocks"), submitShortcut: true, identifier: BlocksAccessibilityID.dateInsert) {
           let date = value ?? DateValue(today)
-          context.model.mention(.date(date), named: DateText.string(date))
+          context.activated().mention(.date(date), named: DateText.string(date))
           dismiss()
         }
       )

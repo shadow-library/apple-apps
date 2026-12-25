@@ -100,7 +100,7 @@ struct PageChoiceSheet: View {
   }
 
   private func take(_ match: QuickOpenMatch) {
-    let (model, page) = (context.model, match.page.id)
+    let (model, page) = (context.activated(), match.page.id)
     let name = match.page.title.isEmpty ? String(localized: "Untitled", table: "Blocks") : match.page.title
     switch purpose {
     case .link:
@@ -108,15 +108,14 @@ struct PageChoiceSheet: View {
       block.attributes.page = page
       model.insert(block)
     case .mention: model.mention(.page(page), named: name)
-    case .database: show(page)
-    case .move(let blocks): context.surface.move(blocks, of: model, to: page, titled: name)
+    case .database: show(page, in: model)
+    case .move(let blocks): context.move(blocks, to: page, titled: name)
     }
     dismiss()
   }
 
   /// A block that has lost its database takes the new one; otherwise a view of it is put at the caret.
-  private func show(_ database: PageID) {
-    let model = context.model
+  private func show(_ database: PageID, in model: PageEditorModel) {
     if case .blocks(let ids) = model.editor.selection, ids.count == 1, let id = ids.first, let block = model.editor.tree[id], block.type == .known(.databaseView),
       block.attributes.page == nil
     {
