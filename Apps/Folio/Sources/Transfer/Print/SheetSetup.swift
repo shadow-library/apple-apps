@@ -45,5 +45,8 @@ nonisolated struct SheetSetup: Hashable, Sendable {
     return CGRect(x: side, y: side, width: size.width - side * 2, height: size.height - side - bottom)
   }
 
+  /// Where a reader that is led to a place has the top of its window, counted from the foot of the paper. A little of what is above stays in sight.
+  func top(of y: CGFloat) -> CGFloat { min(size.height - content.minY - y + 8, size.height) }
+
   private static let footer: CGFloat = 46
 }

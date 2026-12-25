@@ -138,6 +138,19 @@ struct PrintLayoutTests {
     #expect(page.children.first?.children.map(\.title) == ["Deep", "Middle"])
   }
 
+  @Test("should lead an entry of the outline to its sheet, with a little of what is above it")
+  func shouldPlaceAnOutline() {
+    let page = PrintPlace.page(PageID.new())
+    let entry = PrintOutline(title: "One", place: page).entry([page: PrintedSheets.Place(sheet: 2, y: 100)], on: SheetSetup(paper: .letter))
+    #expect(entry == PDFOutlineEntry(title: "One", sheet: 2, top: 643))
+  }
+
+  @Test("should lead an entry of the outline nowhere when its place is on no sheet")
+  func shouldPlaceNothing() {
+    let entry = PrintOutline(title: "One", place: .page(PageID.new())).entry([:], on: SheetSetup())
+    #expect(entry == PDFOutlineEntry(title: "One", sheet: nil, top: 0))
+  }
+
   @Test("should turn tabs into the spaces they take up")
   func shouldExpandTabs() {
     let width = CodeIndent.width

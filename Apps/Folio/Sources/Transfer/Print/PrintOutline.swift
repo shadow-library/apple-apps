@@ -1,6 +1,5 @@
 import CoreGraphics
 import FolioCore
-import Foundation
 
 /// The pages and headings that a reader shows beside a PDF.
 nonisolated struct PrintOutline: Hashable, Sendable {
@@ -22,11 +21,10 @@ nonisolated struct PrintOutline: Hashable, Sendable {
     return found
   }
 
-  /// As the system takes it: sheets count from 1.
-  func dictionary(_ places: [PrintPlace: PrintedSheets.Place]) -> [CFString: Any] {
-    var members: [CFString: Any] = [kCGPDFOutlineTitle: title]
-    if let place = places[place] { members[kCGPDFOutlineDestination] = place.sheet + 1 }
-    if !children.isEmpty { members[kCGPDFOutlineChildren] = children.map { $0.dictionary(places) } }
-    return members
+  /// As it goes into the file. What stands on no sheet is listed and leads nowhere.
+  func entry(_ places: [PrintPlace: PrintedSheets.Place], on setup: SheetSetup) -> PDFOutlineEntry {
+    let found = places[place]
+    return PDFOutlineEntry(
+      title: title, sheet: found?.sheet, top: found.map { Int(setup.top(of: $0.y).rounded(.up)) } ?? 0, children: children.map { $0.entry(places, on: setup) })
   }
 }
