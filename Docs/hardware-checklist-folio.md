@@ -91,7 +91,7 @@ No run has been recorded yet.
 | 3.10 | Fill in a template's form by keyboard with a required answer missing. | The question scrolls into view and has the keyboard. | |
 | 3.11 | In a time zone far from GMT, set a repeating template's first day. | The chosen day is the one stored and the first of the next pages. | |
 | 3.12 | Hold an arrow key on a card and on a timeline bar, with Shift and Option too. | The row moves once for each repeat, and Undo takes the steps back. | |
-| 3.13 | Select rows of several groups and drag one of them to another group, on a board, a gallery, a table, a list and a timeline. | All of them move, also in a sorted view. | |
+| 3.13 | On a Mac, an iPad and an iPhone, select rows of several groups and drag one of them to another group, on a board, a gallery, a table, a list and a timeline. Then drag a row between two others in a list without a sort. | All of them move, also in a sorted view; in the list a line shows where the row lands. | |
 | 3.14 | In a list, click, Command-click, Shift-click and double-click a row, and drag one and several into another app. | A plain click still chooses; the other app gets the rows as text. | |
 | 3.15 | Copy one empty cell and paste it over a filled one, on an iPhone. Then copy a table in another app and choose Paste in a cell's menu, on an iPhone and an iPad: allow it, refuse it, and once more with Paste from Other Apps set to Deny in the Settings app. | The cell is empty. When it is allowed the table lands; otherwise nothing changes, and a message says why and what to do. What was copied in the app itself raises no question. | |
 | 3.16 | Edit a formula in the middle, and choose completions there. | The caret stays where the word was put. | |
@@ -108,7 +108,7 @@ No run has been recorded yet.
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 4.1 | Go through home, a page, a database and settings with VoiceOver, on iPhone and Mac. | Everything has a name; drags have an action that does the same. | |
+| 4.1 | Go through home, a page, a database and settings with VoiceOver, on iPhone and Mac. | Everything has a name; drags have an action that does the same. In a page, the rotor finds its headings, and a block offers its actions while its text is read. | |
 | 4.2 | Set the largest accessibility text size, then Increase Contrast, Reduce Motion and Reduce Transparency. | Text wraps instead of being cut. | |
 | 4.3 | Switch between light and dark with a page of every block open. | Colors follow at once, also inside text. | |
 | 4.4 | Use a right-to-left system language. | Lists, toggles and tables mirror. | |

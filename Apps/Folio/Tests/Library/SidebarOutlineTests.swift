@@ -44,6 +44,19 @@ struct SidebarOutlineTests {
     #expect(window.shown == [bench.work, bench.home, bench.archive])
   }
 
+  @Test("should put pages let go between two lines before the lower one, and below the last line behind it")
+  func shouldInsertBetweenLines() async throws {
+    let window = try await Window()
+    let (bench, library) = (window.bench, window.services.library)
+    func order() -> [PageID] { library.tree?.children(of: nil).map(\.id) ?? [] }
+    window.outline.insert([bench.archive], at: 0)
+    try await LibraryBench.until { order() == [bench.archive, bench.work, bench.home] }
+    window.outline.refresh()
+    window.outline.insert([bench.archive], at: 3)
+    try await LibraryBench.until { order() == [bench.work, bench.home, bench.archive] }
+    #expect(window.outline.drop == nil)
+  }
+
   @Test("should keep what was revealed when the owner goes on from the sidebar")
   func shouldKeepRevealed() async throws {
     let window = try await Window()

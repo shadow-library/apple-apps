@@ -4,6 +4,8 @@ import Foundation
 public enum ArchiveName {
   /// Below the 255 bytes a file system allows, so that a few folders deep still fit in one archive path.
   public static let maximumBytes = 160
+  private static let diskBytes = 255
+  private static let longestEnding = 32
 
   private static let reserved: Set<String> = Set(["con", "prn", "aux", "nul"] + (1...9).flatMap { ["com\($0)", "lpt\($0)"] })
   /// What systems leave beside other files, which programs that read an archive pass over.
@@ -14,6 +16,23 @@ public enum ArchiveName {
     let ending = suffix.isEmpty ? "" : "." + suffix
     let name = stem(title, fallback: fallback, bytes: maximumBytes - ending.utf8.count) + ending
     return systemNames.contains(name.lowercased()) ? "_" + name : name
+  }
+
+  /// A name a file came with, changed only where a disk would refuse it, or would hide the file.
+  public static func local(_ given: String, fallback: String) -> String {
+    var scalars = String.UnicodeScalarView()
+    for scalar in given.unicodeScalars {
+      switch scalar {
+      case "/", ":": scalars.append("-")
+      default: scalars.append(isRefused(scalar) ? " " : scalar)
+      }
+    }
+    if scalars.first == nil || scalars.first == "." { scalars.insert(contentsOf: fallback.unicodeScalars, at: scalars.startIndex) }
+    let name = String(scalars)
+    guard name.utf8.count > diskBytes else { return name }
+    let ending = name.lastIndex(of: ".").map { String(name[$0...]) }.flatMap { $0.utf8.count <= longestEnding ? $0 : nil } ?? ""
+    let stem = cut(String(name.dropLast(ending.count)), to: diskBytes - ending.utf8.count)
+    return (stem.isEmpty ? fallback : stem) + ending
   }
 
   static func stem(_ title: String, fallback: String, bytes: Int) -> String {
@@ -39,7 +58,7 @@ public enum ArchiveName {
       switch scalar {
       case "/", "\\", ":", "|": scalars.append("-")
       case "*", "?", "\"", "<", ">": scalars.append(" ")
-      default: scalars.append(isControl(scalar) || scalar.properties.isWhitespace ? " " : scalar)
+      default: scalars.append(isUnwanted(scalar) || scalar.properties.isWhitespace ? " " : scalar)
       }
     }
     return String(trimmed(String(scalars).split(separator: " ").joined(separator: " ")[...]))
@@ -65,10 +84,18 @@ public enum ArchiveName {
   }
 
   /// Joiners stay, since scripts and emoji are spelled with them; what turns text around or is invisible goes.
-  private static func isControl(_ scalar: Unicode.Scalar) -> Bool {
+  private static func isUnwanted(_ scalar: Unicode.Scalar) -> Bool {
     switch scalar.properties.generalCategory {
-    case .control, .lineSeparator, .paragraphSeparator: true
+    case .lineSeparator, .paragraphSeparator: true
     case .format: scalar != "\u{200C}" && scalar != "\u{200D}" && !(0xE0020...0xE007F).contains(scalar.value)
+    default: isRefused(scalar)
+    }
+  }
+
+  /// Apple's file system makes no file whose name has a code point without a character.
+  private static func isRefused(_ scalar: Unicode.Scalar) -> Bool {
+    switch scalar.properties.generalCategory {
+    case .control, .unassigned: true
     default: false
     }
   }

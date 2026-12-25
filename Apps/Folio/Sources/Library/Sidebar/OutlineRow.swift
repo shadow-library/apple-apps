@@ -7,7 +7,9 @@ struct OutlineRow: View {
   let line: SidebarTree.Line
   let outline: SidebarOutline
   @State private var isHovered = false
-  @State private var size = CGSize.zero
+  #if os(macOS)
+    @State private var size = CGSize.zero
+  #endif
   @Environment(\.layoutDirection) private var direction
 
   var body: some View {
@@ -25,20 +27,24 @@ struct OutlineRow: View {
     .frame(minHeight: Self.isTouch ? ShadowMetrics.rowTouch : ShadowMetrics.controlMacSm)
     .contentShape(Rectangle())
     .onHover { isHovered = $0 }
-    .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
     .overlay { OutlineDropMark(page: line.id, outline: outline) }
     #if os(macOS)
       // The list drags its rows by itself; `onDrag` would take the click that chooses one.
       .itemProvider { PageDrag.begin(line.page) }
-    #else
-      .onDrag { PageDrag.begin(line.page) }
+      .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
+      .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(place: place, size: size))
     #endif
-    .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(page: line.id, outline: outline, size: size, isMirrored: direction == .rightToLeft))
     .contextMenu {
       PageActionsMenu(page: line.id, known: line.page)
       OutlineStepItems(page: line.id, outline: outline)
     }
+    #if os(iOS)
+      .itemProvider { PageDrag.begin(line.page) }
+      .background { ListRowDrop(type: PageDrag.type, hover: { place.hover($0) }, leave: place.leave, take: { place.take($0) }) }
+    #endif
   }
+
+  private var place: OutlineDropPlace { OutlineDropPlace(page: line.id, outline: outline, isMirrored: direction == .rightToLeft) }
 
   private var chevron: some View {
     toggle
@@ -160,6 +166,11 @@ struct OutlinePageLabel: View {
   private static var iconSide: CGFloat { ShadowDensity.current == .touch ? Spacing.space6 : Spacing.space5 }
 }
 
+/// Around a row that takes what is dragged over it.
+struct OutlineDropFrame: View {
+  var body: some View { RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2).allowsHitTesting(false) }
+}
+
 /// Reads the drop by itself, so that a drag over the tree redraws only the lines it touches.
 private struct OutlineDropMark: View {
   let page: PageID
@@ -168,7 +179,7 @@ private struct OutlineDropMark: View {
   var body: some View {
     if let drop = outline.drop, drop.line == page {
       switch drop.mark {
-      case .inside: RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2)
+      case .inside: OutlineDropFrame()
       case .above(let depth): line(depth, .top)
       case .below(let depth): line(depth, .bottom)
       }
@@ -184,30 +195,39 @@ private struct OutlineDropMark: View {
   }
 }
 
-private struct OutlineDropDelegate: DropDelegate {
+/// A row of the tree while pages are dragged over it.
+private struct OutlineDropPlace {
   let page: PageID
   let outline: SidebarOutline
-  let size: CGSize
   let isMirrored: Bool
 
-  func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [PageDrag.type]) }
-
-  func dropEntered(info: DropInfo) { update(info) }
-
-  func dropUpdated(info: DropInfo) -> DropProposal? {
-    update(info)
-    return DropProposal(operation: outline.drop == nil ? .forbidden : .move)
+  func hover(_ pages: [PageID], at point: CGPoint, in size: CGSize) -> Bool {
+    let x = isMirrored ? size.width - point.x : point.x
+    outline.drag(pages, over: page, height: size.height > 0 ? point.y / size.height : 0.5, depth: Int(max(x - OutlineRow.step, 0) / OutlineRow.step))
+    return outline.drop != nil
   }
 
-  func dropExited(info: DropInfo) { outline.dragLeft(page) }
+  func leave() { outline.dragLeft(page) }
 
-  func performDrop(info: DropInfo) -> Bool {
-    update(info)
-    return outline.performDrop()
-  }
-
-  private func update(_ info: DropInfo) {
-    let x = isMirrored ? size.width - info.location.x : info.location.x
-    outline.dragged(over: page, height: size.height > 0 ? info.location.y / size.height : 0.5, depth: Int(max(x - OutlineRow.step, 0) / OutlineRow.step))
-  }
+  #if os(iOS)
+    func hover(_ drag: ListRowDrop.Drag) -> Bool { hover(PageDrag.pages(named: drag.names), at: drag.point, in: drag.size) }
+    func take(_ drag: ListRowDrop.Drag) { if hover(drag) { outline.performDrop(PageDrag.pages(named: drag.names)) } }
+  #endif
 }
+
+#if os(macOS)
+  private struct OutlineDropDelegate: DropDelegate {
+    let place: OutlineDropPlace
+    let size: CGSize
+
+    func validateDrop(info: DropInfo) -> Bool { info.hasItemsConforming(to: [PageDrag.type]) }
+    func dropEntered(info: DropInfo) { _ = place.hover(PageDrag.pages, at: info.location, in: size) }
+    func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: place.hover(PageDrag.pages, at: info.location, in: size) ? .move : .forbidden) }
+    func dropExited(info: DropInfo) { place.leave() }
+
+    func performDrop(info: DropInfo) -> Bool {
+      _ = place.hover(PageDrag.pages, at: info.location, in: size)
+      return place.outline.performDrop(PageDrag.pages)
+    }
+  }
+#endif

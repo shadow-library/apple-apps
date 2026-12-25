@@ -49,6 +49,10 @@ struct BlockTextRendering {
     if theme.isUnderlined(style) { attributes[.underlineStyle] = NSUnderlineStyle.single.rawValue }
     if theme.isStruck(style) { attributes[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
     if !isEditable, style.target != nil { markAsLink(&attributes) }
+    #if canImport(UIKit)
+      // VoiceOver can go through a text view by its paragraphs, where the view's own traits are not heard.
+      if case .heading(let level) = theme.style.role { attributes[.accessibilityTextHeadingLevel] = level }
+    #endif
     return attributes
   }
 

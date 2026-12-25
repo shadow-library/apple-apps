@@ -103,10 +103,7 @@ struct WorkspaceList: View {
     Section {
       if kind == .screen, library.waitingCount > 0 { conflicts }
       place(.trash, Text("Trash", tableName: "Workspace"), "trash")
-        .onDrop(of: [PageDrag.type], isTargeted: nil) { _ in
-          actions.trash(PageDrag.pages)
-          return true
-        }
+        .takesPages { actions.trash($0) }
       #if os(iOS)
         // The Mac has the app menu and Command-comma for this; an iPad's sidebar is the only way there.
         if kind == .sidebar { place(.settings, Text("Settings", tableName: "Workspace"), "gearshape") }
@@ -152,11 +149,18 @@ struct WorkspaceList: View {
             PageActionsMenu(page: line.page.id, known: line.page)
             FavoriteStepItems(page: line.page.id, actions: actions)
           }
+          #if os(iOS)
+            .modifier(
+              ListRowInsertion(type: PageDrag.type, accepts: { !$0.isEmpty }) { names, edge in
+                let ids = pages.map(\.id)
+                add(PageDrag.pages(named: names), to: ids, at: (ids.firstIndex(of: line.page.id) ?? ids.count) + (edge == .bottom ? 1 : 0))
+              })
+          #endif
           .tag(line.id)
           .typeSelectEquivalent(PageWords.text(line.page))
       }
       .onMove { from, to in move(pages.map(\.id), from: from, to: to) }
-      .onInsert(of: [PageDrag.type]) { index, _ in add(PageDrag.pages, to: pages.map(\.id), at: index) }
+      .onInsert(of: [PageDrag.type]) { index, providers in add(PageDrag.pages(in: providers), to: pages.map(\.id), at: index) }
     }
   }
 
@@ -182,14 +186,15 @@ struct WorkspaceList: View {
           .listRowSeparator(.hidden)
           .swipeActions(edge: .trailing) { if kind == .screen { trashButton(line.id) } }
       }
+      #if os(iOS)
+        // A list lets its rows be dragged only where it also takes something between them.
+        .onInsert(of: [PageDrag.type]) { index, providers in outline.insert(PageDrag.pages(in: providers), at: index) }
+      #endif
     } header: {
       header(Text("Pages", tableName: "Workspace"))
         .frame(maxWidth: .infinity, alignment: .leading)
         .contentShape(Rectangle())
-        .onDrop(of: [PageDrag.type], isTargeted: nil) { _ in
-          actions.move(PageDrag.pages, to: .workspace, at: .first)
-          return true
-        }
+        .takesPages { actions.move($0, to: .workspace, at: .first) }
     }
   }
 
@@ -209,10 +214,7 @@ struct WorkspaceList: View {
           .accessibilityAddTraits(.isButton)
           .accessibilityIdentifier(LibraryAccessibilityID.tag(item.tag.id))
           .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.tag(item.tag.id))) })
-          .onDrop(of: [PageDrag.type], isTargeted: nil) { _ in
-            actions.add(item.tag, to: PageDrag.pages)
-            return true
-          }
+          .takesPages { actions.add(item.tag, to: $0) }
           .contextMenu { TagActionsMenu(tag: item.tag, editing: editing) }
           .tag(SidebarItem.place(.tag(item.tag.id)))
           .typeSelectEquivalent(Text(verbatim: item.tag.name))
@@ -288,6 +290,36 @@ struct WorkspaceList: View {
   }
 
   private static let recentCount = 12
+}
+
+extension View {
+  /// A row or a header that does something with the pages dropped on it.
+  fileprivate func takesPages(perform: @escaping ([PageID]) -> Void) -> some View { modifier(PageTarget(perform: perform)) }
+}
+
+private struct PageTarget: ViewModifier {
+  let perform: ([PageID]) -> Void
+  @State private var isTargeted = false
+
+  func body(content: Content) -> some View {
+    content
+      .overlay { if isTargeted { OutlineDropFrame() } }
+      #if os(macOS)
+        .onDrop(of: [PageDrag.type], isTargeted: $isTargeted) { providers in
+          perform(PageDrag.pages(in: providers))
+          return true
+        }
+      #else
+        .background {
+          ListRowDrop(
+            type: PageDrag.type,
+            hover: { drag in
+              isTargeted = !drag.names.isEmpty
+              return isTargeted
+            }, leave: { isTargeted = false }, take: { perform(PageDrag.pages(named: $0.names)) })
+        }
+      #endif
+  }
 }
 
 private struct FavoriteLine: Identifiable {

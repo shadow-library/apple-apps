@@ -68,7 +68,7 @@ nonisolated enum ProvidedFile {
     let given = name.replacing("/", with: "-")
     let ending = url.pathExtension
     let file = given.isEmpty ? url.lastPathComponent : (given as NSString).pathExtension.isEmpty && !ending.isEmpty ? "\(given).\(ending)" : given
-    let target = folder.appending(path: file, directoryHint: .notDirectory)
+    let target = folder.appending(path: ArchiveName.local(file, fallback: "Attachment"), directoryHint: .notDirectory)
     try FileManager.default.copyItem(at: url, to: target)
     return target
   }

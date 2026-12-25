@@ -106,8 +106,7 @@ final class AttachmentStore {
   private nonisolated static func copy(_ source: URL, named name: String) async throws -> URL {
     let folder = FileManager.default.temporaryDirectory.appending(path: "Attachments/\(UUID().uuidString)", directoryHint: .isDirectory)
     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-    let safe = name.replacing("/", with: "-").replacing(":", with: "-")
-    let target = folder.appending(path: safe.isEmpty || safe.hasPrefix(".") ? "Attachment\(safe)" : safe, directoryHint: .notDirectory)
+    let target = folder.appending(path: ArchiveName.local(name, fallback: "Attachment"), directoryHint: .notDirectory)
     try FileManager.default.copyItem(at: source, to: target)
     return target
   }

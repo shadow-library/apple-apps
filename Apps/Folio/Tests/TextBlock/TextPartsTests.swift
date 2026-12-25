@@ -5,6 +5,10 @@ import Testing
 
 @testable import Folio
 
+#if canImport(UIKit)
+  import UIKit
+#endif
+
 @Suite("Text parts", TestTimeLimit.quick)
 @MainActor
 struct TextPartsTests {
@@ -27,6 +31,16 @@ struct TextPartsTests {
     #expect(!BlockTextRendering.hasForeignParts(shown))
     #expect(shown.length == TextUnits(mixed).shownLength)
   }
+
+  #if canImport(UIKit)
+    @Test func shouldTellTheLevelOfAHeadingWithItsWords() {
+      func level(_ role: BlockTextStyle.Role) -> Int? {
+        rendering(role).attributed("Packing").attribute(.accessibilityTextHeadingLevel, at: 0, effectiveRange: nil) as? Int
+      }
+      #expect(level(.heading(2)) == 2)
+      #expect(level(.body) == nil)
+    }
+  #endif
 
   @Test func shouldTakeWordsOfTheSystemAsTyped() {
     let shown = NSMutableAttributedString(attributedString: rendering().attributed("One "))

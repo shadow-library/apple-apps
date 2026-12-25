@@ -91,6 +91,9 @@ private struct RowList: View {
         } header: {
           LayoutGroupHeading(group: group, isFolded: isFolded, model: model, folds: folds, snapshot: snapshot, identifier: DatabaseLayoutsAccessibilityID.listGroup(group.key))
             .textCase(nil)
+            #if os(iOS)
+              .modifier(ListRowInsertion(type: .folioRows, accepts: { accepts($0, in: group.key) }) { _, _ in insert(at: 0, among: group.rows, in: group.key) })
+            #endif
         }
       }
     }
@@ -102,17 +105,35 @@ private struct RowList: View {
       let place = RowPlace(row: row.id, group: group)
       ListRow(row: row, group: group, model: model, snapshot: snapshot)
         .modifier(LayoutListRowDrag(row: row, group: group, model: model))
+        #if os(iOS)
+          .modifier(
+            ListRowInsertion(type: .folioRows, accepts: { accepts($0, in: group) }) { _, edge in
+              insert(at: (rows.firstIndex { $0.id == row.id } ?? rows.count) + (edge == .bottom ? 1 : 0), among: rows, in: group)
+            })
+        #endif
         .listRowBackground(background(place))
         .listRowSeparatorTint(ShadowColor.borderSubtle)
         .tag(place)
         .id(place)
     }
-    if actions.canArrange || group != nil && actions.canChangeGroup(snapshot) {
-      content.onInsert(of: [.folioRows]) { index, _ in insert(at: index, among: rows, in: group) }
-    } else {
-      content
-    }
+    #if os(macOS)
+      if actions.canArrange || group != nil && actions.canChangeGroup(snapshot) {
+        content.onInsert(of: [.folioRows]) { index, _ in insert(at: index, among: rows, in: group) }
+      } else {
+        content
+      }
+    #else
+      // A list lets its rows be dragged only where it also takes something between them.
+      content.onInsert(of: [.folioRows]) { index, providers in if accepts(DragName.names(in: providers), in: group) { insert(at: index, among: rows, in: group) } }
+    #endif
   }
+
+  #if os(iOS)
+    private func accepts(_ names: [String], in group: RowGroup.Key?) -> Bool {
+      guard LayoutDrag.shared.settle(on: names), let (moved, taken) = LayoutDrag.shared.rows(in: model.database) else { return false }
+      return actions.canDrop(moved, from: taken, to: group, snapshot)
+    }
+  #endif
 
   private func background(_ place: RowPlace) -> Color? {
     #if os(macOS)

@@ -74,7 +74,7 @@ public final class FlowContext {
     for _ in 0..<maximumScrolls {
       let area = uncoveredArea(around: identifier)
       let frame = currentFrame(of: target)
-      if let frame, canBeHit(target), RevealPolicy.isClear(frame, in: area) { return target }
+      if let frame, canBeHit(target, in: area), RevealPolicy.isClear(frame, in: area) { return target }
       let direction = RevealPolicy.direction(of: frame, in: area, searchingTowardsEnd: searchingTowardsEnd)
       scrollDrag(direction, in: area, towards: identifier)
       lastDirection = direction
@@ -97,7 +97,7 @@ public final class FlowContext {
     guard target.exists || target.waitForExistence(timeout: remaining(timeout, since: start)) else {
       throw FlowStepError(.elementNotRevealed(identifier: identifier, direction: lastDirection, existed: false), file: file, line: line)
     }
-    guard waitUntilHittable(target, timeout: remaining(timeout, since: start)) else {
+    guard waitUntilHittable(target, in: uncoveredArea(around: identifier), timeout: remaining(timeout, since: start)) else {
       throw FlowStepError(.elementNotRevealed(identifier: identifier, direction: lastDirection, existed: true), file: file, line: line)
     }
     return target
@@ -169,15 +169,19 @@ public final class FlowContext {
     element.tapOrClick()
   }
 
-  /// A Mac segmented picker is a radio group that XCUITest never reports hittable, though its segments are.
-  private func canBeHit(_ element: XCUIElement) -> Bool {
+  /// A Mac segmented picker is a radio group that XCUITest never reports hittable, though its segments are. On iOS a text view may not be
+  /// either, since its paragraphs are elements of their own, so its place has to do.
+  private func canBeHit(_ element: XCUIElement, in area: CGRect) -> Bool {
     guard let snapshot = try? element.snapshot() else { return false }
+    #if os(iOS)
+      if snapshot.elementType == .textView, RevealPolicy.isClear(snapshot.frame, in: area) { return true }
+    #endif
     return element.isHittable || (snapshot.elementType == .radioGroup && element.radioButtons.firstMatch.isHittable)
   }
 
-  private func waitUntilHittable(_ element: XCUIElement, timeout: TimeInterval) -> Bool {
+  private func waitUntilHittable(_ element: XCUIElement, in area: CGRect, timeout: TimeInterval) -> Bool {
     let deadline = Date().addingTimeInterval(timeout)
-    while !canBeHit(element) {
+    while !canBeHit(element, in: area) {
       guard Date() < deadline else { return false }
       RunLoop.current.run(until: Date().addingTimeInterval(0.25))
     }
