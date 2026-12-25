@@ -105,29 +105,31 @@ struct PageFolderView: View {
     .pageFrame(layout)
   }
 
-  @ViewBuilder
   private func ending(isEmpty: Bool) -> some View {
-    if isEmpty {
-      ShadowContentUnavailable(
-        Text("Nothing in this folder yet", tableName: "Page"), systemImage: "folder",
-        message: Text("Pages, databases and folders you add stay in your own order.", tableName: "Page"),
-        identifier: PageAccessibilityID.folderEmpty
-      ) {
-        if isEditable {
-          Button {
-            model.addPage()
-          } label: {
-            Text("New Page", tableName: "Page")
-          }
-          .buttonStyle(.shadowFilled)
-          .accessibilityIdentifier(PageAccessibilityID.folderNewPage)
-          addMenu
-        }
-      }
-      .padding(.vertical, Spacing.space8)
-    } else if header.standing == .live {
-      BacklinksSection(model: model, title: header.page.title, isBlank: true).padding(.top, Spacing.space6)
+    VStack(alignment: .leading, spacing: 0) {
+      if isEmpty { empty }
+      if header.standing == .live { BacklinksSection(model: model, title: header.page.title, isBlank: true).padding(.top, Spacing.space6) }
     }
+  }
+
+  private var empty: some View {
+    ShadowContentUnavailable(
+      Text("Nothing in this folder yet", tableName: "Page"), systemImage: "folder",
+      message: Text("Pages, databases and folders you add stay in your own order.", tableName: "Page"),
+      identifier: PageAccessibilityID.folderEmpty
+    ) {
+      if isEditable {
+        Button {
+          model.addPage()
+        } label: {
+          Text("New Page", tableName: "Page")
+        }
+        .buttonStyle(.shadowFilled)
+        .accessibilityIdentifier(PageAccessibilityID.folderNewPage)
+        addMenu
+      }
+    }
+    .padding(.vertical, Spacing.space8)
   }
 
   private func step(_ page: PageSummary, by step: Int, _ title: Text, _ systemImage: String, _ identifier: String) -> some View {
