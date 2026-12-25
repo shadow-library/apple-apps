@@ -14,27 +14,33 @@ final class SheetWork {
   func run(_ work: @escaping @MainActor () async throws -> Void) {
     guard !isBusy else { return }
     isBusy = true
-    Task {
-      await perform(work)
-      isBusy = false
-    }
+    hold(
+      Task {
+        await perform(work)
+        isBusy = false
+      })
   }
 
   /// What closes the sheet. Return pressed again while it closes must not do the same thing twice, so a sheet that did what it was for stays busy.
   func finish(_ work: @escaping @MainActor () async throws -> Void) {
     guard !isBusy else { return }
     isBusy = true
-    Task { if await !perform(work) { isBusy = false } }
+    hold(Task { if await !perform(work) { isBusy = false } })
   }
 
   /// Small changes made one after the other, each kept in its turn.
   func add(_ work: @escaping @MainActor () async throws -> Void) {
     let before = last
-    last = Task {
+    let task = Task {
       await before?.value
       await perform(work)
     }
+    last = task
+    hold(task)
   }
+
+  /// The app waits for it when it quits.
+  private func hold(_ task: Task<Void, Never>) { UnsavedWork.shared.hold(task) }
 
   @discardableResult
   private func perform(_ work: @MainActor () async throws -> Void) async -> Bool {
