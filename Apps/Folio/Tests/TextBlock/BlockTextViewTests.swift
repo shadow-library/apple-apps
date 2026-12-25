@@ -18,13 +18,19 @@ import Testing
 struct BlockTextViewTests {
   private let words: RichText = "One " + RichText("bold", InlineStyle(marks: .bold)) + " on " + .day("2026-03-09") + " and " + .link("a site", "https://example.com")
 
-  private func view(_ text: RichText, role: BlockTextStyle.Role = .body, report: @escaping (BlockTextEvent) -> Void = { _ in }) -> (BlockTextView, BlockTextController) {
+  /// Six lines at a width of 400.
+  private let paragraph = RichText(String(repeating: "word ", count: 60))
+  private let emptyLineBelow: RichText = "One\nTwo\n"
+
+  private func view(
+    _ text: RichText, role: BlockTextStyle.Role = .body, width: CGFloat = 400, commands: EditorCommandTarget? = nil, report: @escaping (BlockTextEvent) -> Void = { _ in }
+  ) -> (BlockTextView, BlockTextController) {
     var style = BlockTextStyle()
     style.role = role
-    let input = BlockTextController.Input(text: text, theme: BlockTextTheme(style: style), onEvent: report)
+    let input = BlockTextController.Input(text: text, theme: BlockTextTheme(style: style), commands: commands, onEvent: report)
     let controller = BlockTextController(input)
     let view = BlockTextView(controller)
-    view.frame = CGRect(x: 0, y: 0, width: 400, height: 100)
+    view.frame = CGRect(x: 0, y: 0, width: width, height: 100)
     view.configure(input)
     controller.attach(view, input)
     return (view, controller)
@@ -68,6 +74,114 @@ struct BlockTextViewTests {
     #expect(long.height(at: 400) == long.height(at: 400))
   }
 
+  @Test("should be as high at a narrower width as a text that is that narrow")
+  func shouldMeasureANarrowerWidthThanItsOwn() {
+    let (wide, _) = view(paragraph, width: 400)
+    let (narrow, _) = view(paragraph, width: 200)
+    _ = wide.height(at: 400)
+    #expect(wide.height(at: 200) == narrow.height(at: 200))
+  }
+
+  @Test("should be as high at a wider width as a text that is that wide")
+  func shouldMeasureAWiderWidthThanItsOwn() {
+    let (wide, _) = view(paragraph, width: 400)
+    let (narrow, _) = view(paragraph, width: 200)
+    _ = narrow.height(at: 200)
+    #expect(narrow.height(at: 400) == wide.height(at: 400))
+  }
+
+  @Test("should have the same height at its own width after it was asked about another")
+  func shouldMeasureItsOwnWidthAgainAfterAnother() {
+    let (text, _) = view(paragraph)
+    let before = text.height(at: 400)
+    _ = text.height(at: 200)
+    #expect(text.height(at: 400) == before)
+  }
+
+  @Test("should be as high where a paragraph is shown as it was measured elsewhere")
+  func shouldMeasureAParagraphAsItIsShown() {
+    let (asked, _) = view(paragraph, width: 400)
+    let (shown, _) = view(paragraph, width: 150)
+    #expect(asked.height(at: 150) == shown.height(at: 150))
+  }
+
+  @Test("should be as high where an empty last line is shown as it was measured elsewhere")
+  func shouldMeasureAnEmptyLastLineAsItIsShown() {
+    let (asked, _) = view(emptyLineBelow, width: 400)
+    let (shown, _) = view(emptyLineBelow, width: 150)
+    #expect(asked.height(at: 150) == shown.height(at: 150))
+  }
+
+  @Test("should be as high where a mention is shown as it was measured elsewhere")
+  func shouldMeasureAMentionAsItIsShown() {
+    let (asked, _) = view(words, width: 400)
+    let (shown, _) = view(words, width: 150)
+    #expect(asked.height(at: 150) == shown.height(at: 150))
+  }
+
+  /// As on a page: asked before it has a place, then given one.
+  @Test("should be as high in its place as it was measured before it had one")
+  func shouldBeAsHighInItsPlaceAsItWasMeasuredBefore() {
+    let (text, _) = view(paragraph, width: 0)
+    let asked = text.height(at: 200)
+    text.frame.size.width = 200
+    text.sizeChanged()
+    #expect(text.height(at: 200) == asked)
+  }
+
+  @Test("should be as high in its place as it was measured before it had one, with an empty last line")
+  func shouldBeAsHighInItsPlaceWithAnEmptyLastLine() {
+    let (text, _) = view(emptyLineBelow, width: 0)
+    let asked = text.height(at: 200)
+    text.frame.size.width = 200
+    text.sizeChanged()
+    #expect(text.height(at: 200) == asked)
+  }
+
+  /// As when the owner types after a resize: the height comes from the view's own layout again.
+  @Test("should measure its new width once its frame was narrowed")
+  func shouldMeasureItsNewWidthAfterItsFrameIsNarrowed() {
+    let (resized, _) = view(paragraph, width: 400)
+    let (narrow, _) = view(paragraph, width: 200)
+    _ = resized.height(at: 400)
+    resized.frame.size.width = 200
+    resized.sizeChanged()
+    #expect(resized.height(at: 200) == narrow.height(at: 200))
+  }
+
+  @Test("should grow with what is typed as if the words had been there from the start")
+  func shouldGrowWithWhatIsTyped() {
+    let (typed, controller) = view(emptyLineBelow)
+    let (fresh, _) = view("One\nTwo\nThree\n")
+    _ = typed.height(at: 400)
+    typed.place(8..<8)
+    controller.selectionChanged()
+    type("Three\n", into: typed)
+    #expect(typed.height(at: 400) == fresh.height(at: 400))
+  }
+
+  #if !canImport(UIKit)
+    // Nothing promises that UIKit's rectangles are up to date before a layout pass.
+
+    @Test("should keep the lines on the screen when it is asked about another width")
+    func shouldKeepItsLinesWhenAskedAboutAnotherWidth() {
+      let (text, _) = view(paragraph)
+      _ = text.height(at: 400)
+      let before = text.rects(of: 0..<300)
+      _ = text.height(at: 200)
+      #expect(text.rects(of: 0..<300) == before)
+    }
+
+    @Test("should wrap its lines anew when its frame is narrowed")
+    func shouldWrapAnewWhenItsFrameIsNarrowed() {
+      let (resized, _) = view(paragraph, width: 400)
+      let (narrow, _) = view(paragraph, width: 200)
+      _ = resized.height(at: 400)
+      resized.frame.size.width = 200
+      #expect(resized.rects(of: 0..<300).count == narrow.rects(of: 0..<300).count)
+    }
+  #endif
+
   @Test func shouldBeALineHighWithoutWords() {
     let (empty, _) = view(.empty)
     let (one, _) = view("One")
@@ -98,6 +212,29 @@ struct BlockTextViewTests {
     manager.undo()
     #expect(undone == 1)
   }
+
+  #if canImport(UIKit)
+    private func moveKey(_ input: String, possible: Set<EditorCommand>) -> UIKeyCommand? {
+      let commands = EditorCommandTarget(isActive: { _ in false }, canPerform: { possible.contains($0) }, perform: { _ in })
+      let (view, _) = view("One", commands: commands)
+      return view.keyCommands?.first { $0.input == input && $0.modifierFlags == [.command, .shift] }
+    }
+
+    @Test("should take Shift-Command-Up before the system selects text with it")
+    func shouldTakeTheKeyThatMovesABlockUp() {
+      #expect(moveKey(UIKeyCommand.inputUpArrow, possible: [.moveUp])?.wantsPriorityOverSystemBehavior == true)
+    }
+
+    @Test("should take Shift-Command-Down before the system selects text with it")
+    func shouldTakeTheKeyThatMovesABlockDown() {
+      #expect(moveKey(UIKeyCommand.inputDownArrow, possible: [.moveDown])?.wantsPriorityOverSystemBehavior == true)
+    }
+
+    @Test("should leave Shift-Command-Up to the system where the block cannot move up")
+    func shouldLeaveTheKeyOfABlockThatCannotMoveUp() {
+      #expect(moveKey(UIKeyCommand.inputUpArrow, possible: [.moveDown]) == nil)
+    }
+  #endif
 
   @Test func shouldShortenAMentionThatIsWiderThanItsLine() {
     var theme = BlockTextTheme(style: BlockTextStyle())
