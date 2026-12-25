@@ -133,7 +133,7 @@ struct SearchNothingFound: View {
   }
 
   private var title: Text {
-    let words = model.text.trimmingCharacters(in: .whitespaces)
+    let words = SearchWords.short(model.text)
     return words.isEmpty ? Text("No pages match", tableName: "Search") : Text("Nothing found for “\(words)”", tableName: "Search")
   }
 

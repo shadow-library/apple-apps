@@ -65,7 +65,7 @@ struct SearchResultsList: View {
         .controlSize(.small)
         .accessibilityLabel(Text("Loading more results", tableName: "Search"))
         .frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget)
-        .task(id: model.next) { await model.loadMore(in: services.workspace) }
+        .task(id: model.nextPage) { await model.loadMore(in: services.workspace) }
         .accessibilityIdentifier(SearchAccessibilityID.more)
     }
   }

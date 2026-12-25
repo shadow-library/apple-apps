@@ -14,8 +14,18 @@ final class FolioWindowModel {
   let search = SearchModel()
   /// Formulas left with a mistake in them, to go on with when their editor opens again. A row's page and a panel each load the database anew, so neither can keep them.
   @ObservationIgnored var unfinishedFormulas: [PropertyID: String] = [:]
+  /// Files dropped onto the window while a sheet was open.
+  @ObservationIgnored private var dropped: [URL] = []
   /// Shown as an alert, since something the owner asked for did not happen.
   var failure: PresentedError?
+
+  /// Shows the import of files that arrived. While another sheet is open they wait, and whoever closes it calls this again.
+  func importFiles(_ files: [URL]) {
+    dropped += files
+    guard navigator.sheet == nil, !dropped.isEmpty else { return }
+    navigator.sheet = .importFiles(dropped)
+    dropped = []
+  }
 
   /// Runs what a button or a menu asks for; a failure is said in this window, and a screen that has gone cancels nothing.
   func perform(_ headline: @escaping FolioErrors.Headline = { _ in nil }, _ work: @escaping @MainActor () async throws -> Void) {

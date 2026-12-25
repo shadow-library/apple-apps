@@ -180,6 +180,7 @@ final class TextBench {
     case .url(let url): url.absoluteString
     case .image: "image"
     case .files(let files): "\(files.count) files"
+    case .provided(let files): "\(files.sources.count) files"
     case .plain(let words): words
     }
   }

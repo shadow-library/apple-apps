@@ -33,6 +33,39 @@ struct BundleArchiveTests {
     #expect(Set(try await other.workspace.read { try $0.bundle(of: again.roots) }.pages.keys).isDisjoint(with: bundle.pages.keys))
   }
 
+  /// Where no folder can be, as for an import from other apps.
+  @Test func shouldTurnFoldersIntoPagesThatLeadToWhatIsInThem() async throws {
+    let desk = try TestDesk()
+    let trips = try await desk.addPage("Trips", variant: .folder)
+    let old = try await desk.addPage("Old", in: .page(trips), variant: .folder)
+    _ = try await PageWrites(desk.workspace).createDatabase(DatabaseDraft(title: "Costs", viewName: "Table"), in: .page(trips))
+    _ = try await desk.addPage("Rome", in: .page(trips))
+    _ = try await desk.addPage("Oslo", in: .page(old))
+    let folder = try ArchiveFolder()
+    let saved = try await archive(desk).save([trips], to: folder.file("a.foliopages"))
+
+    let target = try await desk.addPage("Target")
+    let copied = try await archive(desk).bringIn(from: saved.url, into: .page(target))
+    let root = try #require(copied.roots.first)
+    let inside = try await desk.workspace.read { try $0.pages(in: .page(root)) }
+    #expect(try await desk.workspace.read { try $0.page(root)?.variant.known } == .page)
+    #expect(inside.map(\.title) == ["Old", "Costs", "Rome"] && inside.map(\.variant.known) == [.page, .database, .page])
+    let links = try await desk.blocks(of: root)
+    #expect(links.roots.compactMap { links[$0]?.attributes.page } == inside.map(\.id))
+    #expect(links.roots.compactMap { links[$0]?.type.known } == [.pageLink, .databaseView, .pageLink])
+    let view = try await desk.workspace.read { try $0.views(of: inside[1].id) }.first
+    #expect(links.roots.compactMap { links[$0]?.attributes.view } == [try #require(view).id])
+    let oslo = try await desk.blocks(of: inside[0].id)
+    #expect(oslo.roots.count == 1)
+
+    let shelf = try await desk.addPage("Shelf", variant: .folder)
+    for container in [PageContainer.workspace, .page(shelf)] {
+      let kept = try #require(try await archive(desk).bringIn(from: saved.url, into: container).roots.first)
+      #expect(try await desk.workspace.read { try $0.page(kept)?.variant.known } == .folder)
+      #expect(try await desk.blocks(of: kept).roots.isEmpty)
+    }
+  }
+
   @Test func shouldLoseNothingOnTheWay() async throws {
     let sample = try await SampleWorkspace(try TestDesk())
     let folder = try ArchiveFolder()

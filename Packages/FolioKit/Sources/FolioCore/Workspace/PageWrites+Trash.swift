@@ -19,14 +19,30 @@ extension PageWrites {
   /// stay and show them as being in the trash.
   @discardableResult
   public func trash(_ pages: [PageID]) async throws(FolioError) -> [PageID] {
+    try await workspace.write { moment, transaction in try Self.trash(pages, at: moment, in: &transaction) }
+  }
+
+  /// The same for pages that hold nothing but the given ones. One that something else was put into, or that is gone, is passed over, and so is all that is in it.
+  @discardableResult
+  public func trash(_ pages: [PageID], holdingOnly known: Set<PageID>) async throws(FolioError) -> [PageID] {
     try await workspace.write { moment, transaction in
       let reads = IndexReads(transaction)
-      let ancestry = try PageAncestry(of: pages, in: reads)
-      let trashed = try Self.outermost(pages, in: reads).filter { !ancestry.standing(of: $0.id).isTrashed }
-      if let page = trashed.first(where: \.container.isTemplate) { throw FolioError.page(.templatePage, page.id) }
-      for page in trashed { try PageRecord.edit(page.id, in: &transaction) { $0.trashedAt = moment.millis } }
-      return trashed.map(\.id)
+      var chosen = [PageID]()
+      for page in pages {
+        let inside = try reads.everyPage(inside: [page])
+        if !inside.isEmpty, inside.isSubset(of: known) { chosen.append(page) }
+      }
+      return try Self.trash(chosen, at: moment, in: &transaction)
     }
+  }
+
+  private static func trash(_ pages: [PageID], at moment: EditMoment, in transaction: inout WriteTransaction) throws(FolioError) -> [PageID] {
+    let reads = IndexReads(transaction)
+    let ancestry = try PageAncestry(of: pages, in: reads)
+    let trashed = try outermost(pages, in: reads).filter { !ancestry.standing(of: $0.id).isTrashed }
+    if let page = trashed.first(where: \.container.isTemplate) { throw FolioError.page(.templatePage, page.id) }
+    for page in trashed { try PageRecord.edit(page.id, in: &transaction) { $0.trashedAt = moment.millis } }
+    return trashed.map(\.id)
   }
 
   /// Takes pages out of the trash, back to where they were. One whose parent is gone, or is still in the trash, goes to the end of the workspace's top level; a row

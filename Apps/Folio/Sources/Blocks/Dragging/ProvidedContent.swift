@@ -71,6 +71,20 @@ nonisolated enum ProvidedFile {
   }
 }
 
+/// Several of them, as copied in Files on an iPad. Taking them again from the clipboard is another paste, so no two are equal.
+nonisolated struct ProvidedFiles: Hashable {
+  let sources: [IncomingFile]
+  private let id = UUID()
+
+  init?(_ sources: [IncomingFile]) {
+    guard !sources.isEmpty else { return nil }
+    self.sources = sources
+  }
+
+  static func == (one: ProvidedFiles, other: ProvidedFiles) -> Bool { one.id == other.id }
+  func hash(into hasher: inout Hasher) { hasher.combine(id) }
+}
+
 /// Words, an address or blocks of an item provider, already on their way.
 nonisolated struct ProvidedWords {
   private let blocks: AsyncStream<Data>
