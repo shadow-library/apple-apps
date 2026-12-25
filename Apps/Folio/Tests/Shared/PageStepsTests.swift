@@ -118,6 +118,71 @@ struct PageStepsTests {
     await editor.flush()
   }
 
+  @Test("should pass over words another device deleted, and take back what was done before them")
+  func shouldPassOverWordsThatAreGone() async throws {
+    let bench = try await LibraryBench()
+    let services = LibraryServices.make(bench.workspace, defaults: try LibraryBench.defaults())
+    let window = FolioWindowModel()
+    let model = PageModel(page: bench.plan, services: services, window: window)
+    let following = Task { await model.follow() }
+    defer { following.cancel() }
+    try await LibraryBench.until { model.contents.state.value != nil }
+    let showing = Task { await model.openText(isEditable: true) }
+    defer { showing.cancel() }
+    try await LibraryBench.until { model.editor?.phase == .ready }
+    let editor = try #require(model.editor)
+    window.steps.show(model.view)
+    func icon() async throws -> PageIcon? { try await bench.workspace.read { try $0.page(bench.plan)?.icon } }
+
+    model.setIcon(.emoji("🌿"))
+    try await LibraryBench.until { try await icon() == .emoji("🌿") }
+    let words = Block(.paragraph, "One")
+    editor.perform { $0.insert([BlockBranch(words)], at: BlockPosition(index: 0)) }
+    await editor.flush()
+    let saver = EditorSaver(bench.workspace)
+    var elsewhere = try await saver.open(bench.plan)
+    _ = elsewhere.delete([words.id])
+    _ = try await saver.save(try #require(elsewhere.beginCommit()))
+    try await LibraryBench.until { !editor.editor.tree.contains(words.id) }
+    #expect(editor.canUndo && model.undoTurn.undo == .text)
+
+    model.undo()
+    #expect(!editor.canUndo && model.undoTurn.undo == nil)
+    try await LibraryBench.until { try await icon() == nil }
+    model.redo()
+    try await LibraryBench.until { try await icon() == .emoji("🌿") }
+    model.leave()
+    await editor.flush()
+  }
+
+  @Test("should leave no step on the next page for a value or a cover that is saved once its own page has gone")
+  func shouldKeepAStepWithItsPage() async throws {
+    let open = try await OpenDatabase()
+    let (priority, high) = (open.bench.priority, open.bench.priorities[1])
+    let row = try await open.bench.add("Row", option: 0)
+    let snapshot = try await open.load()
+    let (window, steps) = (open.window, open.window.steps)
+    let field = try #require(snapshot.field(.property(priority)))
+    func cell(since turn: PageSteps.Turn) -> EditedCell {
+      EditedCell(rows: [row], field: field, value: .empty, lookup: snapshot.lookup, changes: open.model.changes, typed: nil, turn: turn) { _ in }
+    }
+    let model = PageModel(page: row, services: open.services, window: window)
+    let following = Task { await model.follow() }
+    defer { following.cancel() }
+    try await LibraryBench.until { model.contents.state.value != nil }
+
+    let begun = steps.turn
+    steps.show(UUID())
+    cell(since: begun).apply { writes in try await writes.set(.option(high), of: .property(priority), in: [row]) }
+    model.setCover(.color(.green), since: begun)
+    try await open.until(priority, of: row, is: .option(high))
+    try await LibraryBench.until { try await open.bench.workspace.read { try $0.page(row)?.cover } == .color(.green) }
+    cell(since: steps.turn).apply { writes in try await writes.set(nil, of: .property(priority), in: [row]) }
+    try await open.until(priority, of: row, is: nil)
+    try await LibraryBench.until { !steps.done.isEmpty }
+    #expect(steps.done.count == 1, "only the value that was set on this page")
+  }
+
   @Test("should undo and redo the cells of a database, and let a toast take back the last step itself")
   func shouldUndoCells() async throws {
     let open = try await OpenDatabase()

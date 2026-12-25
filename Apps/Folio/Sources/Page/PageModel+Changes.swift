@@ -14,9 +14,10 @@ extension PageModel {
     change(LocalizedStringResource("Change Icon", table: "Page"), from: record.keptIcon, to: Kept(icon)) { try await $0.setIcon($1, of: page) }
   }
 
-  func setCover(_ cover: PageCover?) {
+  /// `turn` is when a cover was chosen whose picture had to be read first.
+  func setCover(_ cover: PageCover?, since turn: PageSteps.Turn? = nil) {
     guard let record, record.cover != cover || record.hasUnknownCover else { return }
-    change(record.keptCover, to: Kept(cover))
+    change(record.keptCover, to: Kept(cover), since: turn)
   }
 
   /// Shows another part of the picture, and leaves the rest of the cover as it is.
@@ -25,15 +26,16 @@ extension PageModel {
     change(record.keptCover, to: record.keptCover.placed(at: offset))
   }
 
-  private func change(_ old: Kept<PageCover>, to new: Kept<PageCover>) {
+  private func change(_ old: Kept<PageCover>, to new: Kept<PageCover>, since turn: PageSteps.Turn? = nil) {
     let page = page
-    change(LocalizedStringResource("Change Cover", table: "Page"), from: old, to: new) { try await $0.setCover($1, of: page) }
+    change(LocalizedStringResource("Change Cover", table: "Page"), from: old, to: new, since: turn) { try await $0.setCover($1, of: page) }
   }
 
   func setCover(from picture: CoverSource) {
+    let turn = window.steps.turn
     window.perform(PageErrors.headline) { [self] in
       let file = try await picture.file(for: services.workspace)
-      setCover(.image(file, offset: CoverPlacement.middle))
+      setCover(.image(file, offset: CoverPlacement.middle), since: turn)
     }
   }
 
@@ -80,19 +82,13 @@ extension PageModel {
   }
 
   func undo() {
-    switch undoTurn.undo {
-    case .text?: editor?.undo()
-    case .page?: window.steps.undo()
-    case nil: break
-    }
+    if undoTurn.undo == .text, editor?.undo() == true { return }
+    if undoTurn.undo == .page { window.steps.undo() }
   }
 
   func redo() {
-    switch undoTurn.redo {
-    case .text?: editor?.redo()
-    case .page?: window.steps.redo()
-    case nil: break
-    }
+    if undoTurn.redo == .text, editor?.redo() == true { return }
+    if undoTurn.redo == .page { window.steps.redo() }
   }
 
   func showFind() { if let editor, editor.phase == .ready { find.show(on: editor) } }
@@ -155,8 +151,10 @@ extension PageModel {
 
   func useTemplate() { navigator.sheet = .templatePicker(.blocks(page, after: nil)) }
 
-  private func change<Value: Sendable>(_ name: LocalizedStringResource, from old: Value, to new: Value, write: @escaping @MainActor (PageWrites, Value) async throws -> Void) {
+  private func change<Value: Sendable>(
+    _ name: LocalizedStringResource, from old: Value, to new: Value, since turn: PageSteps.Turn? = nil, write: @escaping @MainActor (PageWrites, Value) async throws -> Void
+  ) {
     window.perform(PageErrors.headline) { [writes] in try await write(writes, new) }
-    window.steps.register(name, since: window.steps.turn) { [weak self] in self?.change(name, from: new, to: old, write: write) }
+    window.steps.register(name, since: turn ?? window.steps.turn) { [weak self] in self?.change(name, from: new, to: old, write: write) }
   }
 }

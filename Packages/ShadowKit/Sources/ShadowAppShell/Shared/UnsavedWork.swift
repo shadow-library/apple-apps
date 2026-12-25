@@ -39,8 +39,11 @@ public final class UnsavedWork {
     }
   }
 
+  /// Also waits for the writes that the flushes began, so that what is read afterwards has them.
   public func flushAll() async {
+    let underWay = Set(writes.keys)
     for flush in Array(flushes.values) { await flush() }
+    for (token, write) in writes where !underWay.contains(token) { await write.value }
   }
 
   public func flushAll(within timeout: Duration) async { await Self.wait(within: timeout) { await self.flushAll() } }

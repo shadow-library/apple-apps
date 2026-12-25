@@ -232,6 +232,6 @@ nonisolated extension BlockAttributes {
   var conditionDraft: StoredDraft<TemplateCondition> { StoredDraft(condition, isNewer: holdsUnknownCondition) }
 
   // A sheet that is saved as it was opened writes nothing, also not over what it could read only in part.
-  mutating func take(_ draft: StoredDraft<PageIcon>) { if !draft.isNewer, draft.value != icon { icon = draft.value } }
-  mutating func take(_ draft: StoredDraft<TemplateCondition>) { if !draft.isNewer, draft.value != condition { condition = draft.value } }
+  mutating func take(_ draft: StoredDraft<PageIcon>) { if !draft.isNewer, draft != iconDraft { icon = draft.value } }
+  mutating func take(_ draft: StoredDraft<TemplateCondition>) { if !draft.isNewer, draft != conditionDraft { condition = draft.value } }
 }

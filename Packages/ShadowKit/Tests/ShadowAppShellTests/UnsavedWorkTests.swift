@@ -32,6 +32,26 @@ struct UnsavedWorkTests {
     #expect(!unsaved.hasWork)
   }
 
+  @Test("should flush only once the writes a flush begins have ended, also from within a write")
+  func shouldFinishWhatAFlushBegins() async {
+    var done: [String] = []
+    let token = unsaved.register {
+      unsaved.hold(
+        Task {
+          for _ in 0..<5 { await Task.yield() }
+          done.append("begun by a flush")
+        })
+    }
+    defer { unsaved.unregister(token) }
+    let backup = Task {
+      await unsaved.flushAll(within: .seconds(30))
+      done.append("backup")
+    }
+    unsaved.hold(backup)
+    await backup.value
+    #expect(done == ["begun by a flush", "backup"])
+  }
+
   @Test("should stop waiting for a write that does not end")
   func shouldNotWaitForever() async {
     let endless = Task { while !Task.isCancelled { try? await Task.sleep(for: .seconds(60)) } }
