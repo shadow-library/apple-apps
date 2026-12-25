@@ -53,14 +53,14 @@ struct SafetyBackupsTests {
     try await desk.addPage("Page")
     let folder = try ArchiveFolder()
     let backups = backups(desk, folder)
-    let move = try await backups.make(.move)
+    let restore = try await backups.make(.restore)
     for _ in 0..<5 {
       desk.advance(by: 60)
       try await backups.make(.importing)
     }
     let entries = try await backups.entries()
-    #expect(entries.map(\.reason) == [.importing, .importing, .importing, .move])
-    #expect(entries.last == move && entries.first?.created == desk.now)
+    #expect(entries.map(\.reason) == [.importing, .importing, .importing, .restore])
+    #expect(entries.last == restore && entries.first?.created == desk.now)
   }
 
   @Test func shouldNotLetAWrongClockPushOutTheRest() async throws {
@@ -146,7 +146,7 @@ struct SafetyBackupsTests {
     for url in [old, fresh] { try Data("x".utf8).write(to: url) }
     try FileManager.default.setAttributes([.modificationDate: desk.now.addingTimeInterval(-2 * day)], ofItemAtPath: old.path(percentEncoded: false))
     try FileManager.default.setAttributes([.modificationDate: desk.now], ofItemAtPath: fresh.path(percentEncoded: false))
-    try await backups.make(.move)
+    try await backups.make(.restore)
     #expect(!FileManager.default.fileExists(atPath: old.path(percentEncoded: false)))
     #expect(FileManager.default.fileExists(atPath: fresh.path(percentEncoded: false)))
   }

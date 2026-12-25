@@ -311,7 +311,6 @@ nonisolated enum BackupWords {
     case .daily: String(localized: "Daily", table: "Transfer")
     case .restore: String(localized: "Before a restore", table: "Transfer")
     case .importing: String(localized: "Before an import", table: "Transfer")
-    case .move: String(localized: "Before a change of storage", table: "Transfer")
     }
   }
 

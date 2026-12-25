@@ -6,7 +6,7 @@ Shadow Folio is a single-user workspace of pages, folders and databases. All of 
 
 | Layer | Where | Holds |
 |---|---|---|
-| App | `Apps/Folio` | Screens, text views, file panels, PDF drawing, notifications |
+| App | `Apps/Folio` | Screens, text views, file panels, PDF drawing |
 | Core | `Packages/FolioKit`, module `FolioCore` | The model, every write, every derived read, import and export |
 | Shared | `Packages/ShadowKit` | The vault store, encrypted sync and its providers, the design system, the app shell |
 

@@ -991,12 +991,12 @@
         }
       }
     },
-    "Pages are made when Shadow Folio is open, also for days it was closed.": {
+    "Pages are made when Shadow Folio is open. After days it was closed, each template makes the last page that was due.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pages are made when Shadow Folio is open, also for days it was closed."
+            "value": "Pages are made when Shadow Folio is open. After days it was closed, each template makes the last page that was due."
           }
         }
       }

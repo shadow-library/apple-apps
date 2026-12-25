@@ -112,7 +112,7 @@ struct BackupsModelTests {
     let workspace = try bench.workspace("Notes")
     _ = try await bench.page("Plan", in: workspace)
     let backups = bench.backups(of: workspace)
-    try await backups.make(.move)
+    try await backups.make(.restore)
     let entry = try #require(try await backups.entries().first)
     try await backups.deleteAll()
     #expect(!exists(entry.url.deletingLastPathComponent()))

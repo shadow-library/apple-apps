@@ -34,7 +34,7 @@ struct SchedulePage: View {
         Section {
           ForEach(recurring.items) { item in row(item, today: today) }
         } footer: {
-          Text("Pages are made when Shadow Folio is open, also for days it was closed.", tableName: "Settings")
+          Text("Pages are made when Shadow Folio is open. After days it was closed, each template makes the last page that was due.", tableName: "Settings")
         }
       }
       UpkeepSection(status: services.upkeep.status) { services.upkeep.runIfDue() }
