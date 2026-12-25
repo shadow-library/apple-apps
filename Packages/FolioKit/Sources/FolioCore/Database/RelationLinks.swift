@@ -12,12 +12,14 @@ extension IndexReads {
     }
   }
 
-  /// The rows whose cell of this property names a page, those out of sight included.
+  /// The rows whose cell of this property names a page, those out of sight included. A template and a page that was a row once keep their cells and are none.
   func rows(linking target: PageID, through near: PropertyRecord) throws(FolioError) -> [PageID] {
     let sql = """
-      SELECT c.owner FROM \(LinkTable.name) l JOIN \(IndexTable.name(of: .cell)) c ON c.key = l.source WHERE l.target = ? AND l.kind = ? AND c.parent = ? ORDER BY c.owner
+      SELECT c.owner FROM \(LinkTable.name) l JOIN \(IndexTable.name(of: .cell)) c ON c.key = l.source JOIN \(IndexTable.name(of: .page)) p ON p.key = c.owner
+      WHERE l.target = ? AND l.kind = ? AND c.parent = ? AND p.owner = ? ORDER BY c.owner
       """
-    return try run { database in try String.fetchAll(database, sql: sql, arguments: [target.text, LinkKind.relation.rawValue, near.id.text]) }.compactMap { PageID($0) }
+    let arguments: StatementArguments = [target.text, LinkKind.relation.rawValue, near.id.text, ContainerKey.text(.database(near.database))]
+    return try run { database in try String.fetchAll(database, sql: sql, arguments: arguments) }.compactMap { PageID($0) }
   }
 
   /// The links a property holds as its far side shows them: by the row they lead to, in the order of the rows that hold them.
@@ -33,19 +35,17 @@ extension IndexReads {
     return links
   }
 
-  /// The properties that hold what a copied row has to do with the other side of its two-way relations. `near`: its own, where the other side takes one link and the
-  /// original keeps it. `far`: those of related databases that show the original and have room for its copy.
-  func twoWayRelations(of container: PageContainer) throws(FolioError) -> (near: [PropertyRecord], far: [PropertyRecord]) {
-    guard case .database(let database) = container else { return ([], []) }
-    var (near, far) = ([PropertyRecord](), [PropertyRecord]())
+  /// The two-way relations of a row whose other side takes one link only, so that a copy of the row cannot have the link as well.
+  ///
+  /// The links a row shows from the far side are not copied at all. They are in the cells of other rows, and a cell is one value: writing it again for a copy would
+  /// put back what another device changed there meanwhile.
+  func relationsKeptByOneRow(of container: PageContainer) throws(FolioError) -> [PropertyRecord] {
+    guard case .database(let database) = container else { return [] }
+    var kept = [PropertyRecord]()
     for property in try properties(of: database) where property.type == .relation {
-      if let other = try nearSide(of: property) {
-        if !other.config.limitsToOne { far.append(other) }
-      } else if try farSides(of: property).contains(where: \.config.limitsToOne) {
-        near.append(property)
-      }
+      if try nearSide(of: property) == nil, try farSides(of: property).contains(where: \.config.limitsToOne) { kept.append(property) }
     }
-    return (near, far)
+    return kept
   }
 
   /// Gives the databases of a copy the links they show from the far side of a two-way relation whose near side is not copied with them.
