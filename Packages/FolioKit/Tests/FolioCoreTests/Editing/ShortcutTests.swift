@@ -126,7 +126,9 @@ struct ShortcutTests {
     editor.type("/head")
     let id = editor.tree.roots[0]
     let heading = try #require(SlashCommand.all.first { $0.id == "heading_1" })
+    let made = editor.stepsMade
     #expect(editor.apply(heading) == .done(.caret(id, 0)))
+    #expect(editor.stepsMade == made + 1)
     #expect(editor.sketch == "h1")
     #expect(editor.undo() == .caret(id, 5))
     #expect(editor.sketch == "p /head" && editor.trigger == nil)

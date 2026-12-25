@@ -4,9 +4,10 @@ import SwiftUI
 /// Takes the keyboard while whole blocks are selected, since no text view has it then. It lies unseen behind the page.
 struct BlockKeyCatcher: View {
   let context: BlockContext
+  @Environment(FolioWindowModel.self) private var window
 
   var body: some View {
-    KeyView(context: context, chosen: chosen)
+    KeyView(context: context, undo: window.steps.textUndo, chosen: chosen)
       .frame(width: 1, height: 1)
       .accessibilityHidden(true)
   }
@@ -23,20 +24,21 @@ struct BlockKeyCatcher: View {
 
   private struct KeyView: NSViewRepresentable {
     let context: BlockContext
+    let undo: BlockTextUndo
     let chosen: [BlockID]?
 
     func makeNSView(context: Context) -> BlockKeyNSView { BlockKeyNSView() }
 
     func updateNSView(_ view: BlockKeyNSView, context: Context) {
       view.block = self.context
-      view.pageUndo.page.model = self.context.model
+      view.pageUndo.page.undo = undo
       view.choose(chosen)
     }
   }
 
   final class BlockKeyNSView: NSView, NSMenuItemValidation {
     var block: BlockContext?
-    let pageUndo = BlockUndoManager.make()
+    let pageUndo = PageUndoManager.make()
     private var chosen: [BlockID]?
 
     override var acceptsFirstResponder: Bool { chosen != nil }
@@ -130,20 +132,21 @@ struct BlockKeyCatcher: View {
 
   private struct KeyView: UIViewRepresentable {
     let context: BlockContext
+    let undo: BlockTextUndo
     let chosen: [BlockID]?
 
     func makeUIView(context: Context) -> BlockKeyUIView { BlockKeyUIView() }
 
     func updateUIView(_ view: BlockKeyUIView, context: Context) {
       view.block = self.context
-      view.pageUndo.page.model = self.context.model
+      view.pageUndo.page.undo = undo
       view.choose(chosen)
     }
   }
 
   final class BlockKeyUIView: UIView {
     var block: BlockContext?
-    let pageUndo = BlockUndoManager.make()
+    let pageUndo = PageUndoManager.make()
     private var chosen: [BlockID]?
 
     override var canBecomeFirstResponder: Bool { chosen != nil }

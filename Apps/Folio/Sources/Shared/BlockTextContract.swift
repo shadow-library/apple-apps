@@ -114,4 +114,7 @@ struct BlockTextUndo {
   let canRedo: () -> Bool
   let undo: () -> Void
   let redo: () -> Void
+  /// What the Edit menu adds to Undo and to Redo.
+  var undoName: () -> LocalizedStringResource? = { nil }
+  var redoName: () -> LocalizedStringResource? = { nil }
 }

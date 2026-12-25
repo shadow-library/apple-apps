@@ -112,10 +112,14 @@ final class PageModel {
     editor.record = contents.state.value??.header.page ?? editor.record
     editor.setEditable(isEditable)
     self.editor = editor
+    window.steps.follow(editor, in: view)
     await services.editors.show(page)
   }
 
   func noteOpened() async { try? await RecentPages(services.workspace).noteOpened(page) }
+
+  /// The view comes on screen, also again after another page covered it.
+  func appear() { window.steps.show(view, text: editor) }
 
   /// The view goes: what was typed is saved, and the page remembers where it was.
   func leave() {
