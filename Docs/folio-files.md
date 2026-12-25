@@ -25,9 +25,9 @@ of its own, with the links it showed.
 
 ## Import
 
-Files or a folder are chosen, dropped on the window or opened from another app. They are read first and shown as a list of pages, counts and warnings; nothing is
-written until Import is pressed, and Undo Import puts the pages into the trash. The tags it made stay, since those pages can be taken out again. Before a large
-import a backup is made.
+Files or a folder are chosen, dropped on the outlined place of the import sheet (on the Mac on the sidebar too) or opened from another app. They are read first and
+shown as a list of pages, counts and warnings; nothing is written until Import is pressed, and Undo Import puts the pages into the trash. The tags it made stay,
+since those pages can be taken out again. Before a large import a backup is made.
 
 | From | Comes along | Is lost |
 | ---- | ----------- | ------- |

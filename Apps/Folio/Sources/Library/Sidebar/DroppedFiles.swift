@@ -2,7 +2,7 @@ import FolioCore
 import Foundation
 import UniformTypeIdentifiers
 
-/// Files dropped from outside, for the import sheet. Every load starts with the value, since a provider is good only while the drop is being answered.
+/// Files dropped from outside, for an import or a cell. Every load starts with the value, since a provider is good only while the drop is being answered.
 nonisolated struct DroppedFiles {
   typealias Load = (NSItemProvider, @escaping @Sendable (URL?) -> Void) -> Void
 
@@ -11,11 +11,16 @@ nonisolated struct DroppedFiles {
     let arrival: AsyncStream<URL>
   }
 
+  /// What a drag of the app itself carries: blocks, which come with a page too, and rows, which offer their titles as text.
+  private static let own = [BlockClipboard.format, UTType.folioRows.identifier]
+
   private let files: [File]
 
-  /// Nil for a drop without a file, as when a page or a block of this app is dragged.
+  var count: Int { files.count }
+
+  /// Nil for a drop without a file, as when a page, a block or a row of this app is dragged.
   init?(_ providers: [NSItemProvider], load: Load = Self.load) {
-    files = providers.filter { !$0.registeredTypeIdentifiers.contains(BlockClipboard.format) }.map { provider in
+    files = providers.filter { !$0.registeredTypeIdentifiers.contains(where: Self.own.contains) }.map { provider in
       let (arrival, feed) = AsyncStream.makeStream(of: URL.self)
       load(provider) { url in
         if let url { feed.yield(url) }
