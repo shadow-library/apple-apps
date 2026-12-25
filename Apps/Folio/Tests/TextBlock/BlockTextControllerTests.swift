@@ -181,6 +181,20 @@ struct BlockTextControllerTests {
     #expect(bench.taken().isEmpty)
   }
 
+  @Test func shouldTakeOnlyTheComposedWordsOfTheWindowThatGoes() {
+    let (going, staying) = (TextBench("ab"), TextBench("cd"))
+    for bench in [going, staying] {
+      bench.surface.isComposing = true
+      bench.surface.enter("ni", over: 2..<2)
+    }
+    #expect(going.taken() == ["composing true"] && staying.taken() == ["composing true"])
+    Compositions.shared.endAll { $0 === going.surface }
+    #expect(going.taken() == ["changed abni 4-4", "composing false"])
+    #expect(staying.taken().isEmpty && staying.surface.isComposing)
+    Compositions.shared.endAll()
+    #expect(staying.taken() == ["changed cdni 4-4", "composing false"])
+  }
+
   @Test func shouldSayThatTheKeyboardIsGoneWithItsView() {
     let bench = TextBench("One")
     bench.controller.detach(bench.surface)
