@@ -374,6 +374,7 @@ struct NewRowButton: View {
         model.addEmptyRow()
       } label: {
         Label(title: { Text("Empty Row", tableName: "Database") }, icon: { Image(systemName: "plus") })
+          .labelStyle(.titleAndIcon)
       }
       .accessibilityIdentifier(DatabaseAccessibilityID.newEmpty)
     }
@@ -381,6 +382,7 @@ struct NewRowButton: View {
       isManaging = true
     } label: {
       Label(title: { Text("Row Templates…", tableName: "Database") }, icon: { Image(systemName: "doc.on.doc") })
+        .labelStyle(.titleAndIcon)
     }
     .accessibilityIdentifier(DatabaseAccessibilityID.newTemplates)
   }
