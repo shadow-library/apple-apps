@@ -27,6 +27,7 @@ nonisolated enum PanelPage: Hashable {
   case formula(PropertyID)
   case formulaHelp
   case templates
+  case deleted
 
   var width: CGFloat {
     switch self {
@@ -163,6 +164,7 @@ struct DatabasePanel: View {
     case .formula(let property): FormulaPage(model: model, snapshot: snapshot, property: property).id(property)
     case .formulaHelp: FormulaHelpPage()
     case .templates: RowTemplatesPage(model: model)
+    case .deleted: DeletedPage(model: model)
     }
   }
 }
@@ -189,6 +191,7 @@ extension PanelPage {
     case .formula: Text("Formula", tableName: "Database")
     case .formulaHelp: Text("Formula Reference", tableName: "Database")
     case .templates: Text("Row Templates", tableName: "Database")
+    case .deleted: Text("Recently Deleted", tableName: "Database")
     }
   }
 

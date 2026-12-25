@@ -1253,6 +1253,16 @@
         }
       }
     },
+    "Deleted %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted %@"
+          }
+        }
+      }
+    },
     "Deleted property": {
       "localizations": {
         "en": {
@@ -1985,6 +1995,36 @@
         }
       }
     },
+    "Its other side “%@” comes back too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its other side “%@” comes back too."
+          }
+        }
+      }
+    },
+    "Its other side “%@” in “%@” comes back too.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its other side “%1$@” in “%2$@” comes back too."
+          }
+        }
+      }
+    },
+    "Its other side “%@” in “%@” comes back too. Unlock “%@” first.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its other side “%1$@” in “%2$@” comes back too. Unlock “%3$@” first."
+          }
+        }
+      }
+    },
     "Joins several lists into one.": {
       "localizations": {
         "en": {
@@ -2585,6 +2625,26 @@
         }
       }
     },
+    "Not used in any row": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used in any row"
+          }
+        }
+      }
+    },
+    "Nothing deleted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing deleted"
+          }
+        }
+      }
+    },
     "Nothing found": {
       "localizations": {
         "en": {
@@ -2801,6 +2861,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Operators"
+          }
+        }
+      }
+    },
+    "Option of “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option of “%@”"
           }
         }
       }
@@ -3025,6 +3095,16 @@
         }
       }
     },
+    "Properties, options and views you delete can be brought back from here.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Properties, options and views you delete can be brought back from here."
+          }
+        }
+      }
+    },
     "Property": {
       "localizations": {
         "en": {
@@ -3041,6 +3121,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Property Type"
+          }
+        }
+      }
+    },
+    "Property · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Property · %@"
           }
         }
       }
@@ -3141,6 +3231,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reads a number from a text. A checked box gives 1, an unchecked one 0."
+          }
+        }
+      }
+    },
+    "Recently Deleted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently Deleted"
           }
         }
       }
@@ -3261,6 +3361,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reset Width"
+          }
+        }
+      }
+    },
+    "Restore": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore"
+          }
+        }
+      }
+    },
+    "Restore %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore %@"
           }
         }
       }
@@ -4367,6 +4487,16 @@
         }
       }
     },
+    "They stay here until the database itself is deleted for good.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They stay here until the database itself is deleted for good."
+          }
+        }
+      }
+    },
     "This database is gone": {
       "localizations": {
         "en": {
@@ -4857,6 +4987,28 @@
         }
       }
     },
+    "Used in %lld rows": {
+      "localizations": {
+        "en": {
+          "variations": {
+            "plural": {
+              "one": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Used in %lld row"
+                }
+              },
+              "other": {
+                "stringUnit": {
+                  "state": "translated",
+                  "value": "Used in %lld rows"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "Value": {
       "localizations": {
         "en": {
@@ -4893,6 +5045,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "View Options"
+          }
+        }
+      }
+    },
+    "View · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View · %@"
           }
         }
       }
@@ -5503,6 +5665,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "“%@” means nothing in a formula"
+          }
+        }
+      }
+    },
+    "“%@” restored": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%@” restored"
+          }
+        }
+      }
+    },
+    "“%@” restored as “%@”": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“%1$@” restored as “%2$@”"
           }
         }
       }
