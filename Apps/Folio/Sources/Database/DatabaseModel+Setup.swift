@@ -71,8 +71,9 @@ extension DatabaseModel {
         show(view.id)
         guard let shown else { return sayRestored(name, undo: nil) }
         sayRestored(name) { [self] writes in
+          let isShown = view.id == self.view?.id
           try await writes.deleteView(view.id)
-          show(shown)
+          if isShown { show(shown) }
         }
       }
     }
@@ -162,15 +163,16 @@ extension DatabaseModel {
       if let new, !new.isEmpty, new != name { LocalizedStringResource("“\(name)” restored as “\(new)”", table: "Database") } else {
         LocalizedStringResource("“\(name)” restored", table: "Database")
       }
-    window.say(message, systemImage: "arrow.uturn.backward", action: undo.map(undoButton))
-  }
-
-  /// What another device deleted meanwhile, or what went with it, needs no more undoing.
-  private func undoButton(_ undo: @escaping @MainActor (DatabaseWrites) async throws -> Void) -> ShadowToastButton {
-    ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) { [self] in
-      configure { writes in
+    // What another device deleted meanwhile, or what went with it, needs no more undoing.
+    let action = undo.map { undo in
+      undoButton { writes in
         do { try await undo(writes) } catch let error as FolioError where error.reason == .absent { return }
       }
     }
+    window.say(message, systemImage: "arrow.uturn.backward", action: action)
+  }
+
+  private func undoButton(_ undo: @escaping @MainActor (DatabaseWrites) async throws -> Void) -> ShadowToastButton {
+    ShadowToastButton(LocalizedStringResource("Undo", table: "Database"), identifier: DatabaseAccessibilityID.undo) { [self] in configure(undo) }
   }
 }
