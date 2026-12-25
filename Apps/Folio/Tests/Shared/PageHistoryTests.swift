@@ -418,6 +418,122 @@ struct PageHistoryTests {
     }
   }
 
+  /// The rule for a page in two windows: one stack for the words, one in each window for the rest, and whatever was done or undone last comes first.
+  private struct Stacks {
+    struct Step {
+      var time: Int
+      let other: String
+    }
+
+    struct Pile {
+      var state: String
+      var done: [Step] = []
+      var undone: [Step] = []
+
+      mutating func make(_ new: String, at time: Int, goesOn: Bool = false) {
+        if !goesOn { done.append(Step(time: time, other: state)) }
+        undone = []
+        state = new
+      }
+
+      mutating func undo(at time: Int) {
+        guard let step = done.popLast() else { return }
+        undone.append(Step(time: time, other: state))
+        state = step.other
+      }
+
+      mutating func redo(at time: Int) {
+        guard let step = undone.popLast() else { return }
+        done.append(Step(time: time, other: state))
+        state = step.other
+      }
+    }
+
+    var text = Pile(state: " false")
+    var pages = [Pile(state: "0"), Pile(state: "0")]
+    var newest = [0, 0]
+    var time = 0
+
+    func undo(in window: Int) -> UndoTurn.History? {
+      let (words, page) = (text.done.last?.time ?? 0, pages[window].done.last?.time ?? 0)
+      return words == page ? nil : words > page ? .text : .page
+    }
+
+    func redo(in window: Int) -> UndoTurn.History? {
+      let (words, page) = (text.undone.last?.time ?? 0, pages[window].undone.last?.time ?? 0)
+      let seen = words > newest[window] ? words : 0
+      return seen == page ? nil : seen > page ? .text : .page
+    }
+
+    mutating func write(_ new: String, in window: Int, goesOn: Bool = false) {
+      time += 1
+      text.make(new, at: time, goesOn: goesOn)
+      guard !goesOn else { return }
+      newest[window] = time
+      pages[window].undone = []
+    }
+
+    mutating func set(_ new: String, in window: Int) {
+      time += 1
+      pages[window].make(new, at: time)
+      newest[window] = time
+    }
+
+    mutating func undo(_ window: Int) {
+      time += 1
+      switch undo(in: window) {
+      case .text: text.undo(at: time)
+      case .page: pages[window].undo(at: time)
+      case nil: break
+      }
+    }
+
+    mutating func redo(_ window: Int) {
+      time += 1
+      switch redo(in: window) {
+      case .text: text.redo(at: time)
+      case .page: pages[window].redo(at: time)
+      case nil: break
+      }
+    }
+  }
+
+  @Test("should keep the rule for two windows, whatever is done in whichever order", arguments: await StepManagers.present, 0..<12)
+  func shouldKeepTheRuleForTwoWindows(_ kind: StepManagers, _ seed: UInt64) async throws {
+    var generator = SeededGenerator(seed: seed)
+    let bench = try await EditorBench([line, todo])
+    try await bench.open()
+    let windows = [Window(bench.model, kind), Window(bench.model, kind)]
+    var stacks = Stacks()
+    func text() -> String { "\(words(bench) ?? "") \(bench.model.editor.tree[todo.id]?.isChecked ?? false)" }
+    for number in 1...250 {
+      let index = Int.random(in: 0...1, using: &generator)
+      let (window, choice) = (windows[index], Int.random(in: 0..<16, using: &generator))
+      switch choice {
+      case 0...3:
+        let goesOn = window.write("\(number) ", in: line.id)
+        stacks.write(text(), in: index, goesOn: goesOn)
+      case 4:
+        window.tick(todo.id)
+        stacks.write(text(), in: index)
+      case 5...7:
+        window.set(number)
+        stacks.set("\(number)", in: index)
+      case 8...12:
+        window.steps.undo()
+        stacks.undo(index)
+      default:
+        window.steps.redo()
+        stacks.redo(index)
+      }
+      let last = "after \(number), which was \(choice) in \(index)"
+      try #require(text() == stacks.text.state && windows.map { "\($0.value)" } == stacks.pages.map(\.state), "\(last)")
+      for (index, window) in windows.enumerated() {
+        try #require(window.steps.next.undo == stacks.undo(in: index) && window.steps.next.redo == stacks.redo(in: index), "\(last), in \(index)")
+      }
+    }
+  }
+
   @Test("should always offer what then changes something, and nothing after something new, in each of two windows", arguments: 0..<12)
   func shouldKeepItsWordInTwoWindows(_ seed: UInt64) async throws {
     var generator = SeededGenerator(seed: seed)
