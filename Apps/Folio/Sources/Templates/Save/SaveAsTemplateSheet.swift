@@ -124,7 +124,7 @@ struct SaveBlocksSheet: View {
             .accessibilityIdentifier(TemplatesAccessibilityID.blocksName)
         }
       } footer: {
-        Text("Insert it into any page, as a copy or as a synced block that changes everywhere at once. The blocks here stay as they are.", tableName: "Templates")
+        Text("Insert it into any page, as a copy or as the reusable block itself, which changes everywhere at once. The blocks here stay as they are.", tableName: "Templates")
       }
       if let failure = saving.failure { Section { ShadowValidationMessage(failure.text, identifier: TemplatesAccessibilityID.blocksFailure) } }
     }

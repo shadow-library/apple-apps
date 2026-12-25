@@ -1437,6 +1437,16 @@
         }
       }
     },
+    "Reusable blocks are copies of what they show. Changing one no longer changes the others.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reusable blocks are copies of what they show. Changing one no longer changes the others."
+          }
+        }
+      }
+    },
     "Rows": {
       "localizations": {
         "en": {
@@ -1547,12 +1557,12 @@
         }
       }
     },
-    "Some synced blocks are left out, because there is nothing for them to show.": {
+    "Some reusable blocks are left out, because there is nothing for them to show.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Some synced blocks are left out, because there is nothing for them to show."
+            "value": "Some reusable blocks are left out, because there is nothing for them to show."
           }
         }
       }
@@ -1603,16 +1613,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sync needs your attention, so this device can’t tell whether your workspace is empty. That is why nothing is replaced."
-          }
-        }
-      }
-    },
-    "Synced blocks are copies of what they show. Changing one no longer changes the others.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Synced blocks are copies of what they show. Changing one no longer changes the others."
           }
         }
       }
