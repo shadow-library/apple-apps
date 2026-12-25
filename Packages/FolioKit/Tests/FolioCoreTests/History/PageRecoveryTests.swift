@@ -236,6 +236,52 @@ struct PageRecoveryTests {
     #expect(try await away.titles(in: .workspace) == [last.title])
   }
 
+  /// Both devices delete the outer page, one of them without having heard of the inner one, whose deletion then arrives in parts with the keeper at work between.
+  @Test func shouldLetGoOfAPageInsideOneThatIsGoneHereAlready() async throws {
+    var turn = 0
+    var hasCome = true
+    while hasCome {
+      turn += 1
+      let interruption = Interruption()
+      let (desk, away) = (try TestDesk(), try TestDesk(seed: 2, beforeWrite: { interruption.pass() }))
+      let outer = try await desk.addPage("Outer")
+      try await Self.upload(desk, to: away)
+      try await desk.addPage("Inner", [BlockBranch(Block(.paragraph, "first"))], in: .page(outer))
+      for device in [desk, away] {
+        try await device.pages.trash([outer])
+        try await device.pages.emptyTrash()
+      }
+      let lines = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+      let store = away.workspace.store
+      let pages = Array(lines.suffix(2))
+      _ = try await store.applyRemote(lines.dropLast(2))
+      interruption.come(before: turn) { _ = try? await store.applyRemote(pages) }
+      try await Self.keep(away)
+      hasCome = interruption.hasCome
+      if !hasCome { _ = try await store.applyRemote(pages) }
+      try await Self.keep(away)
+      let left = try await away.workspace.read { try $0.all(BlockRecord.self).map(\.place.page) }
+      #expect(left.isEmpty, "before write \(turn)")
+      #expect(try await away.outline() == [])
+    }
+  }
+
+  /// Its lines went while it was out of the trash here, so they are about to come back when it goes as well.
+  @Test func shouldPutNoLineOnAPageThatGoesBeforeItsLinesCameBack() async throws {
+    let (desk, away, _, page, inner, _) = try await Self.trashed()
+    try await away.pages.restore([page])
+    try await desk.pages.emptyTrash()
+    let changes = try await desk.workspace.store.pendingChanges(limit: .max).map(\.line)
+    _ = try await away.workspace.store.applyRemote(changes.dropLast(2))
+    try await away.pages.trash([page])
+    _ = try await away.workspace.store.applyRemote(changes.suffix(2))
+    try await Self.keep(away)
+    #expect(try await away.outline() == [])
+    #expect(try await away.texts(of: Self.recovered(inner)) == ["inside"])
+    #expect(try await WorkspaceHealth(away.workspace).check().orphanedBlocks == 0)
+    try await FolioReconcilerTests.expectEqualToRebuild(away.workspace.store)
+  }
+
   /// Making pages anew takes several writes, and the next part of a sync can come between any two.
   @Test func shouldTakeInWhatIsLostWhilePagesAreMadeAnew() async throws {
     var turn = 0
