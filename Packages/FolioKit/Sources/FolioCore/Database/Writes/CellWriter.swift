@@ -1,5 +1,4 @@
 import Foundation
-import GRDB
 import ShadowCore
 import ShadowStore
 
@@ -192,12 +191,9 @@ extension CellWriter {
   }
 
   private func rows(linking target: PageID, through near: PropertyRecord) throws(FolioError) -> [PageID] {
-    let sql = """
-      SELECT c.owner FROM \(LinkTable.name) l JOIN \(IndexTable.name(of: .cell)) c ON c.key = l.source WHERE l.target = ? AND l.kind = ? AND c.parent = ? ORDER BY c.owner
-      """
-    let found = try editing.reads.run { database in try String.fetchAll(database, sql: sql, arguments: [target.text, LinkKind.relation.rawValue, near.id.text]) }
+    let found = try editing.reads.rows(linking: target, through: near)
     let changed = links[near.id] ?? [:]
-    return found.compactMap { PageID($0) }.filter { changed[$0] == nil } + changed.filter { $0.value.contains(target) }.keys.sorted()
+    return found.filter { changed[$0] == nil } + changed.filter { $0.value.contains(target) }.keys.sorted()
   }
 
   private mutating func link(_ target: PageID, to near: PropertyRecord, in row: PageID, _ transaction: inout WriteTransaction) throws(FolioError) {
