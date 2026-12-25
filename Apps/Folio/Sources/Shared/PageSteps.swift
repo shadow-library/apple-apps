@@ -31,6 +31,8 @@ final class PageSteps {
     didSet { if manager !== oldValue { empty(oldValue) } }
   }
   @ObservationIgnored private var entries = Entries()
+  /// The manager is only being rid of entries that are gone, and asks for no step.
+  @ObservationIgnored private var isSweeping = false
   @ObservationIgnored private var view: UUID?
   @ObservationIgnored private var turns = 0
   /// The step that is being taken back, and whether that is to undo it.
@@ -122,11 +124,12 @@ final class PageSteps {
   /// Through the manager wherever it would take the same step, so that its own order stays right. It would take another one after words were typed into a field, which
   /// are no step of the page, and after another window wrote in the text.
   private func go(isUndo: Bool) {
+    sweep()
     while let history = isUndo ? next.undo : next.redo {
       let before = (taken, next)
-      if let manager, let entry = entries[isUndo].last, entry.history == history, manager.offers(entry.name, isUndo: isUndo) {
+      if let manager, let entry = entries[isUndo].last, !entry.isGone, entry.history == history, manager.offers(entry.name, isUndo: isUndo) {
         if isUndo { manager.undo() } else { manager.redo() }
-        drop([entry], isUndo: isUndo)
+        drop([entry])
         if taken != before.0 { return }
       } else {
         let isTaken = run(history, isUndo: isUndo)
@@ -179,6 +182,8 @@ final class PageSteps {
   private final class Entry {
     let history: UndoTurn.History
     let name: String
+    /// Its step is gone, but the manager still holds it.
+    var isGone = false
 
     init(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
       self.history = history
@@ -195,9 +200,9 @@ final class PageSteps {
     }
   }
 
-  /// Tells the manager of a new step, for which it forgets what was undone.
+  /// Tells the manager of a new step, for which it forgets by itself what was undone.
   private func enter(_ history: UndoTurn.History, _ name: LocalizedStringResource?) {
-    drop(entries[false], isUndo: false)
+    entries[false] = []
     add(Entry(history, name), isUndo: true)
   }
 
@@ -207,33 +212,54 @@ final class PageSteps {
     manager.register(entry.name, for: entry) { [weak self] in self?.answer(entry) }
   }
 
-  /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way.
+  /// The manager undoes or redoes, and passes over a step that nothing is left of as well. What is registered meanwhile becomes what it takes next the other way. An
+  /// entry that is gone stands for whichever step is next, so that no press does nothing.
   private func answer(_ entry: Entry) {
     guard let isUndo = [true, false].first(where: { side in entries[side].contains { $0 === entry } }) else { return }
     entries[isUndo].removeAll { $0 === entry }
-    var history: UndoTurn.History? = entry.history
+    if isSweeping { return }
+    var history: UndoTurn.History? = entry.isGone ? (isUndo ? next.undo : next.redo) : entry.history
     while let current = history, !run(current, isUndo: isUndo) { history = isUndo ? next.undo : next.redo }
     trim(.page, isUndo: isUndo, to: isUndo ? done.count : undone.count)
     guard let history else { return }
     add(Entry(history, history == .page ? (isUndo ? undone : done).last?.name : nil), isUndo: !isUndo)
   }
 
-  private func drop(_ dropped: [Entry], isUndo: Bool) {
-    for entry in dropped where entries[isUndo].contains(where: { $0 === entry }) {
-      entries[isUndo].removeAll { $0 === entry }
-      manager?.removeAllActions(withTarget: entry)
-    }
+  private func trim(_ history: UndoTurn.History, isUndo: Bool, to count: Int, fromStart: Bool = false) {
+    let held = entries[isUndo].filter { $0.history == history && !$0.isGone }
+    let excess = max(held.count - count, 0)
+    drop(Array(fromStart ? held.prefix(excess) : held.suffix(excess)))
   }
 
-  private func trim(_ history: UndoTurn.History, isUndo: Bool, to count: Int, fromStart: Bool = false) {
-    let held = entries[isUndo].filter { $0.history == history }
-    let excess = max(held.count - count, 0)
-    drop(Array(fromStart ? held.prefix(excess) : held.suffix(excess)), isUndo: isUndo)
+  private func drop(_ dropped: [Entry]) {
+    for entry in dropped { entry.isGone = true }
+    sweep()
   }
 
   private func empty(_ manager: (any StepManager)?) {
-    for entry in entries[true] + entries[false] { manager?.removeAllActions(withTarget: entry) }
+    for entry in entries[true] + entries[false] { entry.isGone = true }
+    if manager === self.manager { return sweep() }
+    if let manager { sweep(manager) }
     entries = Entries()
+  }
+
+  /// Undoing from here sweeps as soon as the manager is done. The menu asks it with nothing of ours after that, so what goes meanwhile is swept on the next turn.
+  private func sweep() {
+    guard let manager, [true, false].contains(where: { entries[$0].last?.isGone == true }) else { return }
+    if manager.isUndoing || manager.isRedoing { Task { [weak self] in self?.sweep() } } else { sweep(manager) }
+  }
+
+  /// Rids the manager of what is gone, by having it take that back while it stands for nothing. The system's goes on offering a step whose target is taken out while
+  /// it undoes, so nothing is ever taken out, and what lies under other steps waits until it is on top.
+  private func sweep(_ manager: any StepManager) {
+    isSweeping = true
+    for isUndo in [true, false] {
+      while let entry = entries[isUndo].last, entry.isGone, manager.holds(entries[isUndo].count, isUndo: isUndo) {
+        if isUndo { manager.undo() } else { manager.redo() }
+        entries[isUndo].removeAll { $0 === entry }
+      }
+    }
+    isSweeping = false
   }
 }
 
