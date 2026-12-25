@@ -80,15 +80,17 @@ struct PageRecovery {
     return times
   }
 
-  /// A page can have been taken out of the trash while its deletion was under way, which then stopped where it was.
+  /// A page can have been taken out of the trash while its deletion was under way, which then stopped where it was, or have been deleted for good on this device too.
   private func takeUpWaiting() async throws(FolioError) {
     let pages = try await workspace.read { reads in try reads.run { database in try LostRecordTable.waitingPages(in: database) } }
     guard !pages.isEmpty else { return }
     try await workspace.write { _, transaction in
       let reads = IndexReads(transaction)
       let ancestry = try PageAncestry(of: pages, in: reads)
-      for page in pages where ancestry.stubs[page] != nil && !ancestry.standing(of: page).isTrashed {
-        try reads.run { database in try LostRecordTable.settle(page, isLost: true, in: database) }
+      for page in pages {
+        let isGone = try Self.isPurged(page.ref, in: transaction)
+        guard isGone || ancestry.stubs[page] != nil && !ancestry.standing(of: page).isTrashed else { continue }
+        try reads.run { database in try LostRecordTable.settle(page, isLost: !isGone, in: database) }
       }
     }
   }

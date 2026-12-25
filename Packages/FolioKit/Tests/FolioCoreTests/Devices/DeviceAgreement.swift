@@ -17,7 +17,7 @@ struct KeptText {
 
   struct Words: Sendable {
     var copies = Set<Copy>()
-    /// On pages, those in the trash and in templates included, and in conflicts.
+    /// On pages, those in the trash and in templates included, and in conflicts, with the texts that are about to become one.
     var shown = Set<Character>()
     /// In versions as well.
     var all = Set<Character>()
@@ -27,7 +27,12 @@ struct KeptText {
 
   mutating func load(from device: FolioDevice) async throws -> Words {
     let (trees, conflicts, saved) = try await device.workspace.read { reads in
-      (try reads.all(PageRecord.self).map { try reads.blocks(of: $0.id) }, try reads.all(ConflictRecord.self).map(\.text.plain), try reads.all(VersionRecord.self).map(\.id))
+      let noted = try reads.run { database in
+        let ids = try LostTextTable.ids(in: database)
+        return ids.isEmpty ? [] : try LostTextTable.notes(ids, in: database).map(\.lost.text.plain)
+      }
+      let conflicts = try reads.all(ConflictRecord.self).map(\.text.plain)
+      return (try reads.all(PageRecord.self).map { try reads.blocks(of: $0.id) }, conflicts + noted, try reads.all(VersionRecord.self).map(\.id))
     }
     var kept = Words()
     for tree in trees {

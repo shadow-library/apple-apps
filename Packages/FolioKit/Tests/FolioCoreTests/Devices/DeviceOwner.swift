@@ -303,6 +303,8 @@ struct DeviceOwner {
       return clock
     }
     let entries = await steps.run()?.entries ?? []
+    // As the app does, which follows what a sync notes. A text noted by the sync that went before the trash was emptied can have gone with its page.
+    try await device.keep()
     caughtUp = seen.withLock { $0 }
     return "\(entries.map { "\($0.step.rawValue) \($0.outcome)" })"
   }
