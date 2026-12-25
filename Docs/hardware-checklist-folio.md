@@ -113,10 +113,11 @@ No run has been recorded yet.
 | 4.13 | On the Mac, use the Settings window with the main window open and closed. | Pages open and go back, the window fits each tab, and a notice always has a window to show in. With a workspace that cannot be opened, Settings says so and offers Try Again. | |
 | 4.14 | Give the workspace an emoji, a symbol and a picture as its icon in Settings > General. | It shows beside the workspace's name in the sidebar and on an iPhone's first screen, on the other device too; pressing it opens General. | |
 | 4.15 | On an iPhone, hold Command on a hardware keyboard, and open the menus of a page, of a database row and of a link to a page. | None of them offers a new window. | |
-| 4.16 | On an iPad open New Window (Shift-Command-N), Open Page in New Window (from the menu bar or by holding Command), and Open in New Window from the menu of a link to a page. Close the app, end it in the app switcher and open it again. | Each opens a second window; each window comes back to its own place. | |
+| 4.16 | On an iPad open New Window (Shift-Command-N), Open Page in New Window (from the menu bar or by holding Command), and Open in New Window from the menu of a link to a page. Then go to the Home Screen, stop the app in Xcode and open its windows again; swiping one away in the app switcher closes it for good. | Each opens a second window; each window comes back to its own place. | |
 | 4.17 | On an iPad with two windows side by side: type in both, once with an input method composing in the one that stays and once in the other, and send the other to the background or close it; then watch the other device. | The window that stays goes on composing without a break, what was typed in the other one is saved at once, and sync goes on as long as one window is in front. | |
 | 4.18 | On an iPad with two windows open a `.foliopages` file from Files, once with a sheet open in the window that gets it, which is then closed. | The import shows once, in the window that got the file or in the one that is left. | |
 | 4.19 | On an iPad with a main window and a page window side by side, delete the workspace, press OK in one of them, and go through onboarding in either. | Both say what happened, OK in one closes both, both show the same page of onboarding, and both open the new workspace, the page window at home. | |
+| 4.20 | As 4.19, with one of the two windows in the background until onboarding is over; then once with the other. | It opens the new workspace at home, not on a page that is gone. | |
 
 ## 5. Sync (two devices)
 
