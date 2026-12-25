@@ -208,7 +208,7 @@ public actor SyncEngine {
   public static func prepareAttach(of store: VaultStore) async throws(StoreError) {
     let replica = store.replica
     try await store.write { transaction in
-      try ReplicaAttachTable.note(replica, in: transaction.database)
+      try ReplicaAttachTable.note(try ReplicaHistory.sender(of: replica, in: transaction.database), in: transaction.database)
       try SyncMoveNoticeTable.forgetRead(transaction.database)
     }
   }
