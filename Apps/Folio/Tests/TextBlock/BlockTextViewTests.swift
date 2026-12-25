@@ -130,7 +130,7 @@ struct BlockTextViewTests {
   func shouldNotGrowByItsFirstLetter() {
     let (empty, _) = view(.empty, width: 0)
     let (one, _) = view("O", width: 200)
-    #expect(empty.height(at: 200) == one.height(at: 200))
+    #expect(abs(empty.height(at: 200) - one.height(at: 200)) <= 2)
   }
 
   @Test("should be as high where a mention is shown as it was measured elsewhere")

@@ -18,6 +18,25 @@ struct ProvidedContentTests {
     #expect(ProvidedFile.part(among: [.png, BlockDropTypes.blocks]) == nil)
   }
 
+  private nonisolated final class Dragged: NSItemProvider {
+    private let types: [String]
+
+    init(_ types: [UTType]) {
+      self.types = types.map(\.identifier)
+      super.init()
+    }
+
+    override var registeredTypeIdentifiers: [String] { types }
+  }
+
+  @Test("should tell a file from a sentence that is dragged out of another app")
+  func shouldTellAFileFromASentence() {
+    #expect(ProvidedFile.isFile(Dragged([.pdf])))
+    #expect(ProvidedFile.isFile(Dragged([.fileURL])))
+    #expect(!ProvidedFile.isFile(Dragged([.html, .utf8PlainText])))
+    #expect(!ProvidedFile.isFile(Dragged([.utf8PlainText])))
+  }
+
   @Test func shouldFollowTheAddressOfAFileInsteadOfKeepingItAsOne() {
     #expect(ProvidedFile.part(among: [.fileURL]) == .address)
     #expect(ProvidedFile.part(among: [.fileURL, .utf8PlainText]) == .address)

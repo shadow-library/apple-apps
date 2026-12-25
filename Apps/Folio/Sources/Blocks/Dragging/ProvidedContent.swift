@@ -44,6 +44,9 @@ nonisolated enum ProvidedFile {
     }
   }
 
+  /// Whether it brings a file, and not only words that could be written into one.
+  static func isFile(_ provider: NSItemProvider) -> Bool { part(among: provider.registeredTypeIdentifiers.compactMap { UTType($0) }) != nil }
+
   static func part(among types: [UTType]) -> Part? {
     guard !types.contains(BlockDropTypes.blocks) else { return nil }
     if let type = types.first(where: isFile) { return .content(type) }
