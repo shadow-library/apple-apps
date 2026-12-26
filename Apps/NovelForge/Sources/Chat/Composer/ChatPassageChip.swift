@@ -16,6 +16,14 @@ nonisolated struct ChatPassageChip: Identifiable, Equatable, Sendable {
     lastParagraph = selection.lastParagraph
   }
 
+  init(_ kept: ComposerDraft.Passage) {
+    passage = kept.passage
+    firstParagraph = kept.firstParagraph
+    lastParagraph = kept.lastParagraph
+  }
+
+  var kept: ComposerDraft.Passage { ComposerDraft.Passage(passage: passage, firstParagraph: firstParagraph, lastParagraph: lastParagraph) }
+
   var id: String { Self.id(of: passage) }
 
   static func id(of passage: ChatTurnPassage) -> String {

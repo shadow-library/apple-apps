@@ -19,7 +19,7 @@ public struct ChatTurnChoices: Sendable, Equatable {
   }
 }
 
-public struct ChatTurnPassage: Sendable, Equatable {
+public struct ChatTurnPassage: Codable, Sendable, Equatable {
   public var chapter: Int
   public var draftId: String
   public var revision: Int

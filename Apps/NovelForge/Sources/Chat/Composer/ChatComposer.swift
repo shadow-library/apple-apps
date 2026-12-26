@@ -17,19 +17,48 @@ struct ChatComposer: View {
   let send: () -> Void
   var stop: (() -> Void)?
   @FocusState private var isFocused: Bool
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       if !state.chips.isEmpty { ChatComposerPassages(state: state) }
-      TextField(text: $draft, prompt: placeholder, axis: .vertical) {
+      TextField(text: $draft, prompt: placeholder.shadowPrompt(), axis: .vertical) {
         Text("Message", tableName: "ChatComposer")
       }
-      .lineLimit(1...6)
+      .lineLimit(typeSize.isAccessibilitySize ? 1...3 : 1...6)
       .shadowField(identifier: ChatAccessibilityID.composerMessage)
       .disabled(isLocked || isSending)
       .focused($isFocused)
       .onSubmit(submit)
       .onChange(of: state.focusRequest) { isFocused = true }
+      controls
+      if state.proseEdits {
+        Text("Forge may rewrite the chapter text itself.", tableName: "ChatComposer").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      }
+      if let caption {
+        caption.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+    .padding(Spacing.space3)
+    .background(ShadowColor.surfaceApp)
+    .accessibilityElement(children: .contain)
+    .accessibilityIdentifier(ChatAccessibilityID.composerPanel)
+  }
+
+  @ViewBuilder
+  private var controls: some View {
+    if typeSize.isAccessibilitySize {
+      HStack(spacing: Spacing.space3) {
+        ChatComposerOptionsMenu(
+          mode: Binding(get: { state.mode(in: sessionMode) }, set: { mode in Task { await state.choose(mode, current: sessionMode, save: saveMode) } }),
+          canChangeMode: state.canChangeMode(isLocked: isLocked, isRunning: isRunning, isSending: isSending), options: $state.replyOptions, offer: offer,
+          proseEdits: $state.proseEdits
+        )
+        .disabled(isLocked)
+        Spacer(minLength: Spacing.space2)
+        action
+      }
+    } else {
       ViewThatFits(in: .horizontal) {
         HStack(spacing: Spacing.space3) {
           modeMenu
@@ -54,17 +83,7 @@ struct ChatComposer: View {
           action.frame(maxWidth: .infinity, alignment: .trailing)
         }
       }
-      if state.proseEdits {
-        Text("Forge may rewrite the chapter text itself.", tableName: "ChatComposer").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-      }
-      if let caption {
-        caption.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-      }
     }
-    .padding(Spacing.space3)
-    .background(ShadowColor.surfaceApp)
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(ChatAccessibilityID.composerPanel)
   }
 
   private var modeMenu: some View {
@@ -113,7 +132,7 @@ struct ChatComposer: View {
         }
       }
       .labelStyle(.iconOnly)
-      .buttonStyle(.borderedProminent)
+      .buttonStyle(.shadowProminent)
       .keyboardShortcut(.return, modifiers: .command)
       .disabled(!canSend)
       .accessibilityIdentifier(ChatAccessibilityID.composerSend)
@@ -196,19 +215,7 @@ struct ChatReplyOptionsMenu: View {
   var body: some View {
     if !offer.isEmpty {
       Menu {
-        if offer.thinkDeeper {
-          Toggle(isOn: $options.thinkDeeper) {
-            Text("Think deeper", tableName: "ChatComposer")
-            Text("Takes longer and uses more of your allowance.", tableName: "ChatComposer")
-          }
-        }
-        if offer.unrestricted != .hidden {
-          Toggle(isOn: unrestricted) {
-            Text("Unrestricted", tableName: "ChatComposer")
-            Text("For dark or explicit material in this reply.", tableName: "ChatComposer")
-          }
-          .accessibilityHint(offer.unrestricted == .gated ? Text("Asks you to confirm your age first.", tableName: "ChatComposer") : Text(verbatim: ""))
-        }
+        ChatReplyOptionToggles(options: $options, offer: offer) { confirmingAge = true }
       } label: {
         label
       }
@@ -223,18 +230,6 @@ struct ChatReplyOptionsMenu: View {
     }
   }
 
-  private var unrestricted: Binding<Bool> {
-    Binding {
-      options.unrestricted && offer.unrestricted == .open
-    } set: { on in
-      guard on, offer.unrestricted == .gated else {
-        options.unrestricted = on
-        return
-      }
-      confirmingAge = true
-    }
-  }
-
   private var isOn: Bool { (options.thinkDeeper && offer.thinkDeeper) || (options.unrestricted && offer.unrestricted == .open) }
 
   private var label: Text {
@@ -243,6 +238,77 @@ struct ChatReplyOptionsMenu: View {
     case (true, false): Text("Think deeper", tableName: "ChatComposer")
     case (false, true): Text("Unrestricted", tableName: "ChatComposer")
     case (false, false): Text("Reply options", tableName: "ChatComposer")
+    }
+  }
+}
+
+private struct ChatReplyOptionToggles: View {
+  @Binding var options: ChatReplyOptions
+  let offer: ChatReplyOffer
+  let confirmAge: () -> Void
+
+  var body: some View {
+    if offer.thinkDeeper {
+      Toggle(isOn: $options.thinkDeeper) {
+        Text("Think deeper", tableName: "ChatComposer")
+        Text("Takes longer and uses more of your allowance.", tableName: "ChatComposer")
+      }
+    }
+    if offer.unrestricted != .hidden {
+      Toggle(isOn: unrestricted) {
+        Text("Unrestricted", tableName: "ChatComposer")
+        Text("For dark or explicit material in this reply.", tableName: "ChatComposer")
+      }
+      .accessibilityHint(offer.unrestricted == .gated ? Text("Asks you to confirm your age first.", tableName: "ChatComposer") : Text(verbatim: ""))
+    }
+  }
+
+  private var unrestricted: Binding<Bool> {
+    Binding {
+      options.unrestricted && offer.unrestricted == .open
+    } set: { on in
+      guard on, offer.unrestricted == .gated else {
+        options.unrestricted = on
+        return
+      }
+      confirmAge()
+    }
+  }
+}
+
+struct ChatComposerOptionsMenu: View {
+  @Binding var mode: ChatComposerMode
+  let canChangeMode: Bool
+  @Binding var options: ChatReplyOptions
+  let offer: ChatReplyOffer
+  @Binding var proseEdits: Bool
+  @Environment(AdultConfirmationModel.self) private var adult
+  @State private var confirmingAge = false
+
+  var body: some View {
+    Menu {
+      Picker(selection: $mode) {
+        ForEach(ChatComposerMode.allCases, id: \.self) { mode in mode.label.tag(mode) }
+      } label: {
+        Text("Mode", tableName: "ChatComposer")
+      }
+      .pickerStyle(.inline)
+      .disabled(!canChangeMode)
+      ChatReplyOptionToggles(options: $options, offer: offer) { confirmingAge = true }
+      Toggle(isOn: $proseEdits) { Text("Edit prose", tableName: "ChatComposer") }
+        .accessibilityIdentifier(ChatAccessibilityID.composerProseEdits)
+    } label: {
+      Label(title: { Text("Chat Options", tableName: "ChatComposer") }, icon: { Image(systemName: "slider.horizontal.3") })
+        .labelStyle(.iconOnly)
+        .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+        .contentShape(Rectangle())
+    }
+    .menuStyle(.button)
+    .buttonStyle(.borderless)
+    .accessibilityIdentifier(ChatAccessibilityID.composerOptions)
+    .accessibilityValue(mode.label)
+    .sheet(isPresented: $confirmingAge) {
+      AdultConfirmationSheet(adult: adult) { options.unrestricted = true }
     }
   }
 }

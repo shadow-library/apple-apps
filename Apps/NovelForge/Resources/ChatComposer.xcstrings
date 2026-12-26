@@ -133,6 +133,17 @@
         }
       }
     },
+    "Chat Options": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat Options"
+          }
+        }
+      }
+    },
     "Comment on Passage…": {
       "extractionState": "manual",
       "localizations": {

@@ -11,8 +11,8 @@ public enum ChatSessionRecordState: String, Sendable, DatabaseValueConvertible {
   case absent
 }
 
-/// The first item of a session that may hold unrestricted text. Items are only ever appended, so the lock lifts only if the locking item is purged; no
-/// domain operation purges chat items, and a session is deleted by removal, never by purge.
+/// The first item of a session that may hold unrestricted text. Items are only ever appended, so the lock lifts only if the locking item is purged, which
+/// happens only with its whole novel; a session is deleted by removal, never by purge.
 public struct ChatUnrestrictedLock: Hashable, Sendable {
   public let item: EntityRef
   public let clock: HLCTimestamp

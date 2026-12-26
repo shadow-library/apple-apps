@@ -66,7 +66,10 @@ enum ChatPassageAddition: Equatable {
 @MainActor
 @Observable
 final class ChatComposerState {
-  private(set) var chips: [ChatPassageChip] = []
+  private(set) var chips: [ChatPassageChip] = [] {
+    didSet { chipsChanged?() }
+  }
+  @ObservationIgnored var chipsChanged: (() -> Void)?
   var proseEdits = false
   var justDiscussing = false
   var replyOptions = ChatReplyOptions()
@@ -88,6 +91,10 @@ final class ChatComposerState {
     guard !isFull else { return .full }
     chips.append(chip)
     return .added
+  }
+
+  func restore(_ kept: [ComposerDraft.Passage]) {
+    chips = kept.map { ChatPassageChip($0) }
   }
 
   func requestFocus() {

@@ -191,6 +191,29 @@ struct ChatLocalCleanupTests {
     #expect(try await Deletion.localRows(session: World.session, novel: novel, in: book.store).isEmpty)
   }
 
+  @Test func shouldKeepAnUnsentMessageOnlyUntilItIsSentOrItsOwnerIsDeleted() async throws {
+    let book = try await World.book()
+    let (store, novel) = (book.store, book.novel)
+    let passage = ChatTurnPassage(chapter: 1, draftId: "draft", revision: 2, start: 0, end: 4, passageHash: "hash", quote: "Mara", comment: "Colder.")
+    let draft = ComposerDraft(text: "What if Mara ", passages: [ComposerDraft.Passage(passage: passage, firstParagraph: 1, lastParagraph: 1)])
+    try await store.keepComposerDraft(draft, for: .session(World.session), novel: novel)
+    try await store.keepComposerDraft(ComposerDraft(text: "An opening", passages: []), for: .opening, novel: novel)
+    #expect(try await store.composerDraft(for: .session(World.session), novel: novel) == draft)
+    #expect(try await store.composerDraft(for: .opening, novel: novel)?.text == "An opening")
+
+    try await store.keepComposerDraft(.empty, for: .opening, novel: novel)
+    #expect(try await store.composerDraft(for: .opening, novel: novel) == nil)
+
+    try await store.deleteChatSession(World.session, novel: novel)
+    try await store.keepComposerDraft(draft, for: .session(World.session), novel: novel)
+    #expect(try await store.composerDraft(for: .session(World.session), novel: novel) == nil)
+
+    try await store.keepComposerDraft(draft, for: .opening, novel: novel)
+    #expect(try await store.forgetRemovedLocalChats().isEmpty)
+    try await store.forgetLocalState(novel: novel)
+    #expect(try await store.composerDraft(for: .opening, novel: novel) == nil)
+  }
+
   @Test func shouldForgetANovelWhoseDerivedChatsAreGone() async throws {
     let book = try await World.book()
     let engine = try await World.engine(book.store, provider: ScriptedModelProvider(calls: [World.reply(("reply", World.text("Noted.")))]))
