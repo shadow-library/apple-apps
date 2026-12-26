@@ -84,6 +84,44 @@
       try waitForAbsence(ChapterAccessibilityID.chapterRow(chapter), file: file, line: line)
     }
 
+    private var isCompact: Bool { exists(NavigationAccessibilityID.compactMore) }
+
+    func openOverview(file: StaticString = #filePath, line: UInt = #line) throws {
+      try tapFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "the library lists the novel", file: file, line: line)
+      try waitUntil("the novel to open", file: file, line: line) { self.isCompact || self.exists(NavigationAccessibilityID.sectionRow("overview")) }
+      guard isCompact else { return try showSection("overview", file: file, line: line) }
+      try tap(NavigationAccessibilityID.compactMore, file: file, line: line)
+      try tap(NavigationAccessibilityID.compactMoreOverview, file: file, line: line)
+    }
+
+    /// On iPad the library is beside the novel, in portrait behind the split view's own toggle, which carries no identifier; on iPhone it is under the chat.
+    func returnToLibrary(file: StaticString = #filePath, line: UInt = #line) throws {
+      let toggle = app.buttons["Show Sidebar"].firstMatch
+      if !exists(ExportAccessibilityID.importButton), toggle.exists { toggle.tap() }
+      for _ in 0..<4 where !exists(ExportAccessibilityID.importButton) { try goBack(file: file, line: line) }
+      try waitFor(ExportAccessibilityID.importButton, file: file, line: line)
+    }
+
+    func showImportedNovel(file: StaticString = #filePath, line: UInt = #line) throws {
+      try waitUntil("the imported novel to open", file: file, line: line) {
+        self.exists(ChatAccessibilityID.composerMessage) || self.exists(LibraryAccessibilityID.overviewTile(.drafted))
+      }
+    }
+
+    /// `reveal` drags at the window's leading edge, which on iPad is the sidebar.
+    func scrollDetail(to identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+      let target = element(identifier)
+      for _ in 0..<8 where !target.isHittable {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.75))
+          .press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.35)), withVelocity: .slow, thenHoldForDuration: 0.1)
+      }
+      try waitUntil("“\(identifier)” to be scrolled into view", file: file, line: line) { target.isHittable }
+    }
+
+    func showSection(_ key: String, file: StaticString = #filePath, line: UInt = #line) throws {
+      try tap(NavigationAccessibilityID.sectionRow(key), file: file, line: line)
+    }
+
     func send(_ text: String, file: StaticString = #filePath, line: UInt = #line) throws {
       try type(text, into: ChatAccessibilityID.composerMessage, file: file, line: line)
       try tap(ChatAccessibilityID.composerSend, file: file, line: line)
@@ -102,14 +140,18 @@
     }
 
     /// The save sheet is the system's document picker, found by the identifier of its navigation bar: it opens while the app keeps running (QA-001 crashed
-    /// it) and closes on a swipe down, back to the app.
+    /// it) and closes back to the app, on a swipe down on iPhone and with its Close button on iPad, where a swipe leaves it open.
     func dismissSystemSaveSheet(file: StaticString = #filePath, line: UInt = #line) throws {
       let picker = app.navigationBars[Self.documentPickerBar]
       guard picker.waitForExistence(timeout: Self.defaultTimeout) else { throw FlowExpectationFailure("The system's save sheet did not open", file: file, line: line) }
       guard app.state == .runningForeground else { throw FlowExpectationFailure("Novel Forge stopped when the save sheet opened", file: file, line: line) }
       let window = app.windows.firstMatch
-      window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
-        .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)), withVelocity: .fast, thenHoldForDuration: 0.1)
+      if UIDevice.current.userInterfaceIdiom == .pad {
+        window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: 32, dy: 64)).tap()
+      } else {
+        window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12))
+          .press(forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.95)), withVelocity: .fast, thenHoldForDuration: 0.1)
+      }
       guard picker.waitForNonExistence(timeout: Self.defaultTimeout) else { throw FlowExpectationFailure("The system's save sheet did not close", file: file, line: line) }
     }
 

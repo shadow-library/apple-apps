@@ -85,7 +85,7 @@
     func testShouldFitTheComposerControlsInTheWindowAtDefaultSize() throws {
       try UITestEnvironment.current.requireDefaultContentSize()
       let app = try Self.openDemoNovel()
-      expectComposerFits(in: app)
+      expectComposerFits(in: app, showing: [ChatAccessibilityID.composerMode, ChatAccessibilityID.composerProseEdits, ChatAccessibilityID.composerSend])
       let prose = app.descendants(matching: .any)[ChatAccessibilityID.composerProseEdits]
       XCTAssertLessThan(prose.frame.height, 60, "Edit prose wraps over several lines: \(prose.frame)")
       attach(app, "composer-default")
@@ -94,7 +94,7 @@
     @MainActor
     func testShouldFitTheComposerControlsInTheWindowAtTheLargestAccessibilitySize() throws {
       let app = try Self.openDemoNovel(extraArguments: Self.accessibilitySize)
-      expectComposerFits(in: app)
+      expectComposerFits(in: app, showing: [ChatAccessibilityID.composerOptions, ChatAccessibilityID.composerSend])
       attach(app, "composer-accessibility")
     }
 
@@ -124,11 +124,11 @@
     }
 
     @MainActor
-    private func expectComposerFits(in app: XCUIApplication) {
+    private func expectComposerFits(in app: XCUIApplication, showing controls: [String]) {
       let window = app.windows.firstMatch.frame
       let panel = app.descendants(matching: .any)[ChatAccessibilityID.composerPanel]
       XCTAssertTrue(panel.waitForExistence(timeout: 20))
-      for id in [ChatAccessibilityID.composerMode, ChatAccessibilityID.composerProseEdits, ChatAccessibilityID.composerSend] {
+      for id in controls {
         let element = app.descendants(matching: .any)[id]
         XCTAssertTrue(element.waitForExistence(timeout: 10), "\(id) is missing")
         XCTAssertTrue(window.contains(element.frame), "\(id) \(element.frame) lies outside the window \(window)")

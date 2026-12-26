@@ -14,7 +14,7 @@
       XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 60), "Novel Forge opens a window")
 
       assertMenu("File", of: app, has: ["New Novel", "New Window"])
-      assertMenu("View", of: app, has: ["Overview", "Reader", "Story", "Story Bible", "Notebook", "Chat"])
+      assertMenu("View", of: app, has: ["Overview", "Chapters", "Story", "Story Bible", "Notebook", "Chat"])
       assertMenu("View", of: app, lacks: ["Show Tab Bar", "Show All Tabs"])
       assertMenu("Help", of: app, lacks: ["Novel Forge Help"])
       XCTAssertTrue(items(of: "View", in: app).contains { $0 == "Show Sidebar" || $0 == "Hide Sidebar" }, "View has the sidebar toggle")

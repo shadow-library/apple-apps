@@ -57,12 +57,12 @@
         id: "novelforge.library.archive", title: "A novel is archived and restored from the library", app: NovelForgeFlows.app, tags: ["library"],
         launch: NovelForgeFlows.drafted, devices: [.phone],
         steps: [
-          Step("Open the novel's menu", expected: "A long press on the novel offers Edit, Clone and Archive.") { context in
+          Step("Open the novel's menu", expected: "A long press on the novel offers Edit, New Novel from This Story Bible and Archive.") { context in
             try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "the scenario's novel is listed").press(forDuration: 1.2)
             try context.waitFor(LibraryAccessibilityID.action(.archive, in: .contextMenu))
           } assertions: { context in
             try context.requirePresent(LibraryAccessibilityID.action(.edit, in: .contextMenu), because: "the menu offers Edit")
-            try context.requirePresent(LibraryAccessibilityID.action(.clone, in: .contextMenu), because: "the menu offers Clone")
+            try context.requirePresent(LibraryAccessibilityID.action(.clone, in: .contextMenu), because: "the menu offers a new novel from this one")
           },
           Step("Archive it", expected: "The novel stays listed, now under Archived, and its menu offers Restore.") { context in
             try context.tap(LibraryAccessibilityID.action(.archive, in: .contextMenu))
@@ -79,6 +79,45 @@
             try context.waitFor(LibraryAccessibilityID.action(.archive, in: .contextMenu))
           } assertions: { context in
             try context.requireAbsent(LibraryAccessibilityID.action(.restore, in: .contextMenu), because: "the novel is no longer archived")
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
+    func testShouldDeleteAnArchivedNovelOnlyOnceConfirmed() throws {
+      var launch = NovelForgeFlows.drafted
+      launch.vault = .disk
+      try Flow(
+        id: "novelforge.library.delete", title: "An archived novel is deleted for good after a question", app: NovelForgeFlows.app, tags: ["library"],
+        launch: launch, devices: [.phone],
+        steps: [
+          Step("Archive the novel", expected: "Delete is not offered before it is archived, and is afterwards.") { context in
+            try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "the scenario's novel is listed").press(forDuration: 1.2)
+            try context.waitFor(LibraryAccessibilityID.action(.archive, in: .contextMenu))
+            try context.requireAbsent(LibraryAccessibilityID.action(.delete, in: .contextMenu), because: "a novel is archived before it is deleted")
+            try context.tap(LibraryAccessibilityID.action(.archive, in: .contextMenu))
+            try context.waitForAbsence(LibraryAccessibilityID.action(.archive, in: .contextMenu))
+            try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "an archived novel is still listed").press(forDuration: 1.2)
+            try context.waitFor(LibraryAccessibilityID.action(.delete, in: .contextMenu))
+          },
+          Step("Cancel the question", expected: "The app asks first, and cancelling keeps the novel.") { context in
+            try context.tap(LibraryAccessibilityID.action(.delete, in: .contextMenu))
+            try context.waitFor(LibraryAccessibilityID.deleteNovelConfirm)
+            try context.tap(LibraryAccessibilityID.deleteNovelCancel)
+            try context.waitForAbsence(LibraryAccessibilityID.deleteNovelConfirm)
+          } assertions: { context in
+            _ = try context.requireFirst(withPrefix: NovelForgeFlows.novelRowPrefix, because: "cancelling deletes nothing")
+          },
+          Step("Delete it from its page", expected: "The page closes and the library is empty.") { context in
+            try context.openOverview()
+            try context.tap(LibraryAccessibilityID.overviewDelete)
+            try context.tap(LibraryAccessibilityID.deleteNovelConfirm)
+            try context.waitFor(LibraryAccessibilityID.emptyNewNovel)
+          },
+          Step("Relaunch", expected: "The novel is still gone.") { context in
+            try context.relaunch()
+            try context.waitFor(LibraryAccessibilityID.emptyNewNovel)
           },
         ]
       ).run(in: self)
