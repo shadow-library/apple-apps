@@ -8,6 +8,7 @@ struct ReaderScreen: View {
   @State private var controller = ScrollSurfaceController()
   @State private var turn: PageTurn?
   @State private var reservedInset: CGFloat = 0
+  @State private var topBarHeight: CGFloat = 0
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
@@ -36,7 +37,6 @@ struct ReaderScreen: View {
       .task { await model.load() }
       .task { await model.observeDetail() }
       .task { await model.observeConflicts() }
-      .task(id: model.highlight) { await fadeHighlight() }
       .onChange(of: scenePhase) { _, phase in
         if phase != .active { ReaderBackgroundWork.run { await model.flush() } }
       }
@@ -50,9 +50,12 @@ struct ReaderScreen: View {
       .sheet(item: $model.chrome.sheet) { sheet in
         sheetContent(sheet).environment(\.colorScheme, palette.colorScheme)
       }
-      .sheet(item: $model.zoomedImage) { zoomed in ZoomedImageSheet(zoomed: zoomed) }
-      .confirmationDialog(
-        conflictTitle, isPresented: conflictShown, titleVisibility: .visible, presenting: model.conflict
+      .sheet(item: $model.footnote) { footnote in
+        FootnoteSheet(footnote: footnote).environment(\.colorScheme, palette.colorScheme)
+      }
+      .zoomsImage($model.zoomedImage)
+      .shadowAlert(
+        conflictTitle, isPresented: conflictShown, presenting: model.conflict
       ) { prompt in
         Button {
           Task { await model.answer(prompt, jump: true) }
@@ -69,9 +72,9 @@ struct ReaderScreen: View {
       } message: { prompt in
         Text("\(prompt.deviceName) is at Chapter \(prompt.remoteChapterNumber). This device is at Chapter \(prompt.localChapterNumber).", tableName: "Reader")
       }
-      .confirmationDialog(
+      .shadowAlert(
         Text("Open this link?", tableName: "Reader"), isPresented: Binding(get: { model.pendingLink != nil }, set: { if !$0 { model.pendingLink = nil } }),
-        titleVisibility: .visible, presenting: model.pendingLink
+        presenting: model.pendingLink
       ) { url in
         Button {
           openURL(url)
@@ -87,7 +90,7 @@ struct ReaderScreen: View {
       } message: { url in
         Text("This leaves Shadow Reader for \(url.absoluteString).", tableName: "Reader")
       }
-      .alert(
+      .shadowAlert(
         Text("You reached the end", tableName: "Reader"),
         isPresented: Binding(get: { model.finish == .finished }, set: { if !$0, model.finish == .finished { model.finish = nil } }),
         presenting: model.finish
@@ -107,7 +110,7 @@ struct ReaderScreen: View {
       } message: { _ in
         Text("The novel is complete. Mark it as finished in your library?", tableName: "Reader")
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
       ) { _ in
         Button {
@@ -184,7 +187,7 @@ struct ReaderScreen: View {
       let style = style(palette: palette)
       let insets = insets(for: geometry)
       ZStack {
-        surface(style: style, insets: insets)
+        surface(style: style, insets: insets, clearance: clearance(in: geometry, insets: insets))
           .ignoresSafeArea()
         if model.appearance.dimming > 0 {
           ReaderPalette.dimming.color.opacity(model.appearance.dimming)
@@ -198,7 +201,6 @@ struct ReaderScreen: View {
           }
         }
         chrome(palette: palette)
-        if case .caughtUp(let canFollow) = model.finish { caughtUp(canFollow: canFollow) }
       }
       .onAppear { reserve(geometry) }
       .onChange(of: max(geometry.safeAreaInsets.top, geometry.safeAreaInsets.bottom)) { _, _ in reserve(geometry) }
@@ -210,17 +212,18 @@ struct ReaderScreen: View {
   }
 
   @ViewBuilder
-  private func surface(style: ChapterStyle, insets: CGSize) -> some View {
+  private func surface(style: ChapterStyle, insets: CGSize, clearance: CGFloat) -> some View {
     let actions = SurfaceActions(
       tapped: { point, size in tapped(at: point, in: size) },
       link: { url in if ReaderLinks.isAllowed(url) { model.pendingLink = url } },
       image: { model.zoom($0) },
+      footnote: { model.footnote = $0 },
       key: { move(by: $0.step(isRightToLeft: isPagedRightToLeft)) })
     switch model.appearance.mode {
     case .scroll:
-      ScrollReadingSurface(model: model, style: style, isContinuous: true, insets: insets, controller: controller, actions: actions)
+      ScrollReadingSurface(model: model, style: style, isContinuous: true, insets: insets, clearance: clearance, controller: controller, actions: actions)
     case .chapter:
-      ScrollReadingSurface(model: model, style: style, isContinuous: false, insets: insets, controller: controller, actions: actions)
+      ScrollReadingSurface(model: model, style: style, isContinuous: false, insets: insets, clearance: clearance, controller: controller, actions: actions)
     case .paged:
       PagedReadingSurface(model: model, style: style, insets: insets, actions: actions, turn: turn)
     }
@@ -230,10 +233,12 @@ struct ReaderScreen: View {
     VStack(spacing: 0) {
       if model.chrome.showsControls {
         ReaderTopBar(model: model, close: close)
+          .onGeometryChange(for: CGFloat.self, of: { $0.size.height }, action: { topBarHeight = $0 })
           .background(alignment: .top) { scrim(palette: palette) }
           .transition(reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity))
       }
       Spacer(minLength: 0)
+      if case .caughtUp(let canFollow) = model.finish { caughtUp(canFollow: canFollow) }
       if model.chrome.showsControls {
         ReaderBottomBar(model: model)
           .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
@@ -255,25 +260,22 @@ struct ReaderScreen: View {
   }
 
   private func caughtUp(canFollow: Bool) -> some View {
-    VStack {
-      Spacer()
-      ShadowCallout(
-        Text("You’re caught up", tableName: "Reader"), message: Text("New chapters appear here when the novel updates.", tableName: "Reader"), intent: .success,
-        systemImage: "checkmark.circle", dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Reader")) { model.finish = nil },
-        identifier: ReaderAccessibilityID.caughtUp
-      ) {
-        if canFollow {
-          Button {
-            Task { await model.follow() }
-          } label: {
-            Text("Follow for Updates", tableName: "Reader")
-          }
-          .accessibilityIdentifier(ReaderAccessibilityID.caughtUpFollow)
+    ShadowCallout(
+      Text("You’re caught up", tableName: "Reader"), message: Text("New chapters appear here when the novel updates.", tableName: "Reader"), intent: .success,
+      systemImage: "checkmark.circle", dismiss: ShadowCalloutDismiss(Text("Dismiss", tableName: "Reader")) { model.finish = nil },
+      identifier: ReaderAccessibilityID.caughtUp
+    ) {
+      if canFollow {
+        Button {
+          Task { await model.follow() }
+        } label: {
+          Text("Follow for Updates", tableName: "Reader")
         }
+        .accessibilityIdentifier(ReaderAccessibilityID.caughtUpFollow)
       }
-      .frame(maxWidth: ShadowMetrics.readableWidth)
-      .padding(Spacing.space4)
     }
+    .frame(maxWidth: ShadowMetrics.readableWidth)
+    .padding(Spacing.space4)
   }
 
   @ViewBuilder
@@ -317,6 +319,12 @@ struct ReaderScreen: View {
     return CGSize(width: horizontal.rounded(), height: vertical.rounded())
   }
 
+  /// Where the line being read stands: below the status bar, and below the top bar while it shows.
+  private func clearance(in geometry: GeometryProxy, insets: CGSize) -> CGFloat {
+    guard model.chrome.showsControls else { return insets.height }
+    return max(insets.height, (geometry.safeAreaInsets.top + topBarHeight + Spacing.space4).rounded())
+  }
+
   private func reserve(_ geometry: GeometryProxy) {
     reservedInset = max(reservedInset, geometry.safeAreaInsets.top, geometry.safeAreaInsets.bottom)
   }
@@ -346,14 +354,6 @@ struct ReaderScreen: View {
   private func close() {
     Task { await model.flush() }
     if let onClose { onClose() } else { dismiss() }
-  }
-
-  private func fadeHighlight() async {
-    guard let highlight = model.highlight else { return }
-    let seconds = reduceMotion ? ReaderModel.reducedMotionHighlightSeconds : ReaderModel.highlightSeconds
-    try? await Task.sleep(for: .seconds(seconds))
-    guard !Task.isCancelled else { return }
-    model.clearHighlight(highlight)
   }
 }
 

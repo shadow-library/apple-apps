@@ -26,7 +26,7 @@ struct NovelGalleryView: View {
         if gallery.laterCount > 0 { laterButton(gallery.laterCount) }
       }
       .sheet(item: $opened) { item in GalleryEntrySheet(item: item, content: model.context.content) }
-      .sheet(item: $zoomed) { zoomed in ZoomedImageSheet(zoomed: zoomed) }
+      .zoomsImage($zoomed)
     } else {
       ShadowContentUnavailable(
         Text("No images", tableName: "Library"), systemImage: "photo.on.rectangle",
@@ -118,10 +118,9 @@ private struct GalleryEntrySheet: View {
     }
     .shadowSheetHeader(
       Text(verbatim: item.name), contentInsets: .none,
-      cancel: ShadowSheetCancel(Text("Close", tableName: "Library"), identifier: LibraryAccessibilityID.galleryClose) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Done", tableName: "Library"), identifier: LibraryAccessibilityID.galleryDone) { dismiss() }
+      cancel: ShadowSheetCancel(Text("Close", tableName: "Library"), identifier: LibraryAccessibilityID.galleryClose) { dismiss() }
     )
-    .sheet(item: $zoomed) { zoomed in ZoomedImageSheet(zoomed: zoomed) }
+    .zoomsImage($zoomed)
     #if os(macOS)
       .frame(minWidth: 480, minHeight: 520)
     #endif

@@ -7,6 +7,7 @@ struct SurfaceActions {
   let tapped: (CGPoint, CGSize) -> Void
   let link: (URL) -> Void
   let image: (FittedImageAttachment) -> Void
+  let footnote: (FootnoteReference) -> Void
   let key: (ReaderKeyCommand) -> Void
 }
 
@@ -21,6 +22,7 @@ struct ScrollReadingSurface: View {
   let style: ChapterStyle
   let isContinuous: Bool
   let insets: CGSize
+  let clearance: CGFloat
   let controller: ScrollSurfaceController
   let actions: SurfaceActions
   @State private var content = ScrollContent()
@@ -30,11 +32,11 @@ struct ScrollReadingSurface: View {
     let chapters = model.window?.chapters ?? []
     ZStack(alignment: .bottom) {
       if content.chapters.isEmpty {
-        placeholder
+        placeholder.showsControlsOnTap(actions)
       } else {
         ScrollTextView(
           chapters: content.chapters, contentKey: content.key, navigation: model.navigation, highlight: highlight(in: content.chapters), palette: style.palette,
-          margins: insets, reduceMotion: reduceMotion, controller: controller, events: events)
+          margins: insets, clearance: clearance, reduceMotion: reduceMotion, controller: controller, events: events)
       }
       if !isContinuous, model.reachedChapterEnd, let next = model.nextChapter {
         Button {
@@ -48,6 +50,7 @@ struct ScrollReadingSurface: View {
       }
     }
     .task(id: ContentRequest(versions: model.versions(of: chapters), style: style, retries: model.retries)) { await build(chapters) }
+    .fadesHighlight(of: model, shownIn: content.chapters.map(\.spans.chapter))
   }
 
   @ViewBuilder
@@ -63,7 +66,7 @@ struct ScrollReadingSurface: View {
     ScrollEvents(
       settled: { anchor, reachedEnd in model.didSettle(at: anchor, reachedEnd: reachedEnd) },
       nearEdge: { edge in if isContinuous { Task { await model.extend(forward: edge == .bottom) } } },
-      userMoved: { model.userDidScroll() }, tapped: actions.tapped, link: actions.link, image: actions.image, key: actions.key)
+      userMoved: { model.userDidScroll() }, tapped: actions.tapped, link: actions.link, image: actions.image, footnote: actions.footnote, key: actions.key)
   }
 
   private func highlight(in rendered: [RenderedChapter]) -> ScrollHighlight? {
@@ -88,11 +91,6 @@ private struct ScrollContent {
   var key: [String] = []
 }
 
-struct PageTurn: Equatable {
-  let step: Int
-  let id = UUID()
-}
-
 nonisolated enum PageSlot: Hashable, Sendable {
   case previous
   case page(Int)
@@ -103,6 +101,12 @@ private struct PagedContent {
   let rendered: RenderedChapter
   let pages: ChapterPages
   let key: PageKey
+}
+
+/// Where the strip opens. A new id builds a new strip, so a page is always asked for before the strip's first layout.
+private struct PagePlacement: Equatable {
+  let id = UUID()
+  var index: Int
 }
 
 /// Each page's text is cut once per chapter layout and search highlight, so a page view is handed the same text on every update.
@@ -149,10 +153,8 @@ struct PagedReadingSurface: View {
   let actions: SurfaceActions
   let turn: PageTurn?
   @State private var content: PagedContent?
-  @State private var slot: PageSlot?
-  @State private var programmaticSlot: PageSlot?
+  @State private var placement = PagePlacement(index: 0)
   @State private var texts = PageTexts()
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   var body: some View {
     GeometryReader { geometry in
@@ -162,11 +164,12 @@ struct PagedReadingSurface: View {
         if let content, content.key.chapter == chapter {
           strip(content, frame: geometry.size, size: size)
         } else if let chapter, case .failed(let error) = model.loads[chapter] {
-          ChapterFailure(error: error) { Task { await model.retry(chapter) } }
+          ChapterFailure(error: error) { Task { await model.retry(chapter) } }.showsControlsOnTap(actions)
         } else {
-          ShadowLoading(Text("Opening the chapter", tableName: "Reader")).accessibilityIdentifier(ReaderAccessibilityID.pageLoading)
+          ShadowLoading(Text("Opening the chapter", tableName: "Reader")).accessibilityIdentifier(ReaderAccessibilityID.pageLoading).showsControlsOnTap(actions)
         }
       }
+      .fadesHighlight(of: model, shownIn: content.map { [$0.key.chapter] } ?? [])
       .task(id: PaginationRequest(chapter: chapter, style: style, size: size, navigation: model.navigation?.id, retries: model.retries)) {
         await paginate(chapter, size: size)
       }
@@ -178,29 +181,33 @@ struct PagedReadingSurface: View {
   }
 
   private func strip(_ content: PagedContent, frame: CGSize, size: CGSize) -> some View {
-    ScrollView(.horizontal) {
-      LazyHStack(spacing: 0) {
-        if let previous = model.previousChapter { sentinel(previous, frame: frame).id(PageSlot.previous) }
-        ForEach(content.pages.ranges.indices, id: \.self) { index in
-          page(index, of: content, frame: frame, size: size).id(PageSlot.page(index))
-        }
-        if let next = model.nextChapter { sentinel(next, frame: frame).id(PageSlot.next) }
+    let slots = slots(of: content.pages)
+    let first = model.previousChapter == nil ? 0 : 1
+    return PageStrip(
+      count: slots.count, pages: first..<(first + content.pages.count), start: first + placement.index, frame: frame, isReversed: style.isRightToLeft, turn: turn,
+      arrived: { arrive(at: slots[$0], content: content) }
+    ) { index in
+      switch slots[index] {
+      case .previous: if let previous = model.previousChapter { sentinel(previous) }
+      case .page(let page): self.page(page, of: content, frame: frame, size: size)
+      case .next: if let next = model.nextChapter { sentinel(next) }
       }
-      .scrollTargetLayout()
     }
-    .scrollTargetBehavior(.paging)
-    .scrollPosition(id: $slot)
-    .scrollIndicators(.hidden)
-    .environment(\.layoutDirection, style.isRightToLeft ? .rightToLeft : .leftToRight)
-    .onChange(of: slot) { _, slot in arrive(at: slot, content: content) }
-    .onChange(of: turn) { _, turn in if let turn { step(turn.step, pages: content.pages) } }
+    .id(StripIdentity(placement: placement.id, frame: frame, slots: slots.count))
+  }
+
+  private func slots(of pages: ChapterPages) -> [PageSlot] {
+    var slots = pages.ranges.indices.map(PageSlot.page)
+    if model.previousChapter != nil { slots.insert(.previous, at: 0) }
+    if model.nextChapter != nil { slots.append(.next) }
+    return slots
   }
 
   private func page(_ index: Int, of content: PagedContent, frame: CGSize, size: CGSize) -> some View {
     VStack(spacing: 0) {
       PageTextView(
         text: texts.text(index, of: content, highlight: model.highlight, color: style.palette.highlight), insets: insets, containerSize: size,
-        events: PageEvents(tapped: actions.tapped, link: actions.link, image: actions.image, key: actions.key)
+        events: PageEvents(tapped: actions.tapped, link: actions.link, image: actions.image, footnote: actions.footnote, key: actions.key)
       )
       .accessibilityIdentifier(ReaderAccessibilityID.page(index))
       Text("Page \(index + 1) of \(content.pages.count)", tableName: "Reader")
@@ -211,61 +218,53 @@ struct PagedReadingSurface: View {
         .padding(.bottom, insets.height)
         .accessibilityIdentifier(ReaderAccessibilityID.pageNumber(index))
     }
-    .environment(\.layoutDirection, .leftToRight)
     .frame(width: frame.width, height: frame.height)
   }
 
-  private func sentinel(_ chapter: ReaderChapterInfo, frame: CGSize) -> some View {
+  private func sentinel(_ chapter: ReaderChapterInfo) -> some View {
     VStack(spacing: Spacing.space3) {
       ProgressView()
       Text(verbatim: ReaderText.chapterName(chapter))
         .shadowFont(.headline)
         .foregroundStyle(style.palette.secondaryText.color)
     }
-    .frame(width: frame.width, height: frame.height)
+    .showsControlsOnTap(actions)
   }
 
   private func paginate(_ chapter: ChapterID?, size: CGSize) async {
     guard let chapter, let info = model.book?.info(chapter) else { return }
     let key = PageKey(chapter: chapter, sha256: info.sha256, style: style, size: size)
-    if model.pagination.cached(key) == nil {
+    if content?.key.chapter == chapter, model.pagination.cached(key) == nil {
       try? await Task.sleep(for: Self.resizeDelay)
       guard !Task.isCancelled else { return }
     }
     guard let rendered = await model.render(chapter, style: style), let pages = await model.pagination.pages(for: rendered, key: key) else { return }
     guard !Task.isCancelled, let index = model.paginated(rendered, pages: pages) else { return }
+    let showsSamePage = content?.key == key && placement.index == index
     content = PagedContent(rendered: rendered, pages: pages, key: key)
-    let target = PageSlot.page(index)
-    if slot != target {
-      programmaticSlot = target
-      slot = target
-    }
+    if !showsSamePage { placement = PagePlacement(index: index) }
   }
 
-  private func arrive(at slot: PageSlot?, content: PagedContent) {
-    guard let slot else { return }
-    guard slot != programmaticSlot else {
-      programmaticSlot = nil
-      return
-    }
-    programmaticSlot = nil
+  private func arrive(at slot: PageSlot, content: PagedContent) {
     if case .page(let index) = slot {
+      placement.index = index
       AccessibilityNotification.Announcement(String(localized: "Page \(index + 1) of \(content.pages.count)", table: "Reader")).post()
     }
     Task { await model.turnPage(to: slot, of: content.rendered, pages: content.pages) }
   }
+}
 
-  private func step(_ turn: Int, pages: ChapterPages) {
-    guard turn != 0 else { return }
-    let target: PageSlot? =
-      switch slot {
-      case .page(let index) where index + turn >= pages.count: model.nextChapter == nil ? nil : .next
-      case .page(let index) where index + turn < 0: model.previousChapter == nil ? nil : .previous
-      case .page(let index): .page(index + turn)
-      default: nil
-      }
-    guard let target else { return }
-    withAnimation(reduceMotion ? nil : .smooth) { slot = target }
+private struct StripIdentity: Hashable {
+  let placement: UUID
+  let width: CGFloat
+  let height: CGFloat
+  let slots: Int
+
+  init(placement: UUID, frame: CGSize, slots: Int) {
+    self.placement = placement
+    width = frame.width
+    height = frame.height
+    self.slots = slots
   }
 }
 
@@ -298,5 +297,34 @@ struct ChapterFailure: View {
       .buttonStyle(.shadowBordered)
       .accessibilityIdentifier(ReaderAccessibilityID.chapterRetry)
     }
+  }
+}
+
+private struct HighlightFade: ViewModifier {
+  let model: ReaderModel
+  let shown: ReaderHighlight?
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    content.task(id: shown?.id) {
+      guard let shown else { return }
+      try? await Task.sleep(for: .seconds(reduceMotion ? ReaderModel.reducedMotionHighlightSeconds : ReaderModel.highlightSeconds))
+      guard !Task.isCancelled else { return }
+      model.clearHighlight(shown)
+    }
+  }
+}
+
+extension View {
+  /// The mark starts to fade only once its chapter is on screen.
+  fileprivate func fadesHighlight(of model: ReaderModel, shownIn chapters: [ChapterID]) -> some View {
+    modifier(HighlightFade(model: model, shown: model.highlight.flatMap { chapters.contains($0.chapter) ? $0 : nil }))
+  }
+
+  /// A page without text still shows the controls when it is tapped, so the reader can always leave it.
+  fileprivate func showsControlsOnTap(_ actions: SurfaceActions) -> some View {
+    frame(maxWidth: .infinity, maxHeight: .infinity)
+      .contentShape(Rectangle())
+      .onTapGesture { actions.tapped(CGPoint(x: 0.5, y: 0.5), CGSize(width: 1, height: 1)) }
   }
 }

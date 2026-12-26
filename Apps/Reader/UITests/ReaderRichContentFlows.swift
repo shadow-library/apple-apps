@@ -27,8 +27,8 @@
             try context.waitFor(ReaderAccessibilityID.zoomImage)
           },
           Step("Show later chapters", expected: "The pen joins the items and the button is gone.") { context in
-            try context.confirmSheet(ReaderAccessibilityID.zoomDone)
-            try context.confirmSheet(LibraryAccessibilityID.galleryDone)
+            try context.confirmSheet(ReaderAccessibilityID.zoomClose)
+            try context.confirmSheet(LibraryAccessibilityID.galleryClose)
             try context.reveal(LibraryAccessibilityID.galleryShowLater).tap()
             try context.waitForAbsence(LibraryAccessibilityID.galleryShowLater)
             try context.reveal(LibraryAccessibilityID.galleryRow(3))
@@ -75,6 +75,14 @@
           },
           Step("Turn back once more", expected: "The page before that.", coverageExemptions: ReaderFlows.chapterText) { context in
             context.app.swipeRight()
+          },
+          Step("Go to the next chapter", expected: "Its first page, not a spinner.", coverageExemptions: ReaderFlows.chapterText) { context in
+            try context.showReaderControls()
+            try context.tap(ReaderAccessibilityID.nextChapter)
+          } assertions: { context in
+            try context.waitUntil("the second chapter's first page to be on screen") {
+              context.element(ReaderAccessibilityID.pageNumber(0)).exists && context.element(ReaderAccessibilityID.pageNumber(0)).isHittable
+            }
           },
         ]
       ).run(in: self)

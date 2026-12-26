@@ -1,36 +1,18 @@
 import ReaderCore
 import SwiftUI
 
-enum ReaderRoute: Hashable {
-  case read(ReaderRequest)
-}
-
-enum ReaderOpening {
-  static let restorationKey = "com.shadow.apps.reader.reader.open-novel"
-
-  static func hook(_ request: Binding<ReaderRequest?>) -> (NovelID, ReadingAnchor?) -> Void {
-    { novel, anchor in request.wrappedValue = ReaderRequest(novel: novel, anchor: anchor) }
-  }
-}
-
 extension View {
-  func readerDestinations(context: ReaderContext) -> some View {
-    navigationDestination(for: ReaderRoute.self) { route in
-      switch route {
-      case .read(let request): ReaderScreen(request: request, context: context)
-      }
-    }
-  }
-
   func readerPresentation(_ request: Binding<ReaderRequest?>, context: ReaderContext?) -> some View {
     modifier(ReaderPresentation(request: request, context: context))
   }
 }
 
 private struct ReaderPresentation: ViewModifier {
+  private static let restorationKey = "com.shadow.apps.reader.reader.open-novel"
+
   @Binding var request: ReaderRequest?
   let context: ReaderContext?
-  @SceneStorage(ReaderOpening.restorationKey) private var restored = ""
+  @SceneStorage(Self.restorationKey) private var restored = ""
 
   func body(content: Content) -> some View {
     content

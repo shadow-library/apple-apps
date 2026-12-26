@@ -23,12 +23,13 @@ nonisolated enum ContentsMarks {
 struct ContentsSheet: View {
   let model: ReaderModel
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     let marks = model.listing.map { ContentsMarks.marks(for: $0, progress: model.item?.progress, reading: model.position?.chapter) } ?? []
     ScrollViewReader { proxy in
       List(marks) { mark in
-        row(mark).id(mark.id)
+        row(mark).id(mark.id).listRowBackground(Color.clear)
       }
       .listStyle(.plain)
       .onAppear {
@@ -37,8 +38,7 @@ struct ContentsSheet: View {
     }
     .shadowSheetHeader(
       Text("Contents", tableName: "Reader"), contentInsets: .none,
-      cancel: ShadowSheetCancel(Text("Close", tableName: "Reader"), identifier: ReaderAccessibilityID.contentsCancel) { dismiss() },
-      confirm: ShadowSheetConfirm(Text("Done", tableName: "Reader"), identifier: ReaderAccessibilityID.contentsDone) { dismiss() }
+      cancel: ShadowSheetCancel(Text("Close", tableName: "Reader"), identifier: ReaderAccessibilityID.contentsClose) { dismiss() }
     )
     .presentationDetents([.medium, .large])
   }
@@ -53,12 +53,14 @@ struct ContentsSheet: View {
         Image(systemName: symbol(mark.state))
           .foregroundStyle(mark.state == .unread ? ShadowColor.textTertiary : ShadowColor.accent)
           .accessibilityHidden(true)
-        Text(verbatim: ReaderText.chapterName(info))
-          .foregroundStyle(ShadowColor.textPrimary)
-          .fontWeight(mark.state == .current ? .semibold : .regular)
-          .frame(maxWidth: .infinity, alignment: .leading)
-        if let change = mark.change {
-          ShadowBadge(ContentsText.change(change), intent: change == .updated ? .accent : .warning)
+        titleLayout {
+          Text(verbatim: ReaderText.chapterName(info))
+            .foregroundStyle(ShadowColor.textPrimary)
+            .fontWeight(mark.state == .current ? .semibold : .regular)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          if let change = mark.change {
+            ShadowBadge(ContentsText.change(change), intent: change == .updated ? .accent : .warning)
+          }
         }
       }
       .contentShape(Rectangle())
@@ -66,6 +68,10 @@ struct ContentsSheet: View {
     .buttonStyle(.plain)
     .accessibilityValue(ContentsText.state(mark.state))
     .accessibilityIdentifier(ReaderAccessibilityID.chapterRow(mark.id.text))
+  }
+
+  private var titleLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
   }
 
   private func symbol(_ state: ChapterReadState) -> String {
@@ -80,7 +86,7 @@ struct ContentsSheet: View {
 enum ContentsText {
   static func change(_ change: ChapterMarkChange) -> Text {
     switch change {
-    case .updated: Text("Updated", tableName: "Reader")
+    case .updated: Text("New or revised", tableName: "Reader")
     case .noLongerInSource: Text("No longer in source", tableName: "Reader")
     }
   }

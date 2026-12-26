@@ -123,6 +123,7 @@ final class ReaderModel {
   var finish: FinishPrompt?
   var pendingLink: URL?
   var zoomedImage: ZoomedImage?
+  var footnote: FootnoteReference?
   var failure: PresentedError?
   var showsTapZoneHint: Bool
   private(set) var loads: [ChapterID: ChapterLoad] = [:]
@@ -367,9 +368,18 @@ final class ReaderModel {
 
   func paginated(_ rendered: RenderedChapter, pages: ChapterPages) -> Int? {
     guard let position, position.chapter == rendered.spans.chapter, !pages.ranges.isEmpty else { return nil }
-    let index = pages.page(containing: rendered.spans.offset(for: position))
+    let index = pages.page(containing: offset(of: position, in: rendered))
     settlePage(index, of: rendered, pages: pages)
     return index
+  }
+
+  /// A search opens the page with the words found; a place read to the chapter's end opens its last page, wherever the last paragraph starts.
+  private func offset(of place: ReadingAnchor, in rendered: RenderedChapter) -> Int {
+    if intent == .opened, let highlight, highlight.chapter == place.chapter {
+      let found = rendered.spans.matches(of: highlight.query, inParagraph: highlight.paragraphIndex, of: rendered.text.string).first
+      return found?.location ?? rendered.spans.range(ofParagraph: highlight.paragraphIndex)?.location ?? rendered.spans.offset(for: place)
+    }
+    return place.fraction == .end ? rendered.text.length : rendered.spans.offset(for: place)
   }
 
   func turnPage(to slot: PageSlot, of rendered: RenderedChapter, pages: ChapterPages) async {
@@ -384,7 +394,7 @@ final class ReaderModel {
   private func settlePage(_ index: Int, of rendered: RenderedChapter, pages: ChapterPages) {
     guard pages.ranges.indices.contains(index) else { return }
     let isLast = index == pages.count - 1
-    didSettle(at: rendered.spans.anchor(at: pages.ranges[index].location, reachedEnd: isLast), reachedEnd: isLast)
+    didSettle(at: rendered.spans.anchor(ofPage: pages.ranges[index], reachedEnd: isLast), reachedEnd: isLast)
   }
 
   func clearHighlight(_ shown: ReaderHighlight) {
@@ -394,6 +404,7 @@ final class ReaderModel {
   func didSettle(at anchor: ReadingAnchor, reachedEnd: Bool) {
     position = anchor
     reachedChapterEnd = reachedEnd
+    if case .caughtUp = finish, let book, !context.policy.hasReachedEnd(of: anchor.position, chapterOrder: book.order) { finish = nil }
     evaluateConflict()
     trimLoads()
     switch intent {
@@ -514,8 +525,9 @@ final class ReaderModel {
 
   func open(_ bookmark: BookmarkRecord) async {
     guard let source = await chapter(bookmark.chapter)?.source else { return }
-    let located = ReadingAnchor(chapter: bookmark.chapter, paragraphIndex: bookmark.paragraphIndex, in: source.document)
-    let anchor = ReadingAnchor(chapter: bookmark.chapter, fraction: located.fraction, paragraphIndex: bookmark.paragraphIndex, paragraphHash: bookmark.paragraphHash)
+    let share = Double(bookmark.paragraphIndex) / Double(max(source.document.paragraphs.count, 1))
+    let anchor = ReadingAnchor(
+      chapter: bookmark.chapter, fraction: ReadingFraction(clamping: share), paragraphIndex: bookmark.paragraphIndex, paragraphHash: bookmark.paragraphHash)
     await go(to: anchor)
   }
 

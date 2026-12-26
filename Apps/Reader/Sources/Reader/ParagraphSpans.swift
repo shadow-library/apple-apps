@@ -14,6 +14,11 @@ nonisolated struct ParagraphSpan: Hashable, Sendable {
 
 /// A fraction is (paragraph index + place within it) / paragraph count, the form `ReadingAnchor.relocate` keeps across revisions.
 nonisolated struct ParagraphSpans: Hashable, Sendable {
+  /// The places within a paragraph that mean its last character, and the text after it that belongs to no paragraph.
+  private static let lastPlace = 0.998
+  private static let gapPlace = 0.999
+  private static let pageSlack = [1, 4, 16, 64]
+
   let chapter: ChapterID
   let paragraphs: [ParagraphSpan]
   let length: Int
@@ -35,9 +40,20 @@ nonisolated struct ParagraphSpans: Hashable, Sendable {
     }
     let span = paragraphs[index]
     let within = span.range.length > 0 ? Double(offset - span.range.location) / Double(span.range.length) : 0
-    let place = min(max(within, 0), 0.999)
+    let place = offset > NSMaxRange(span.range) ? Self.gapPlace : min(max(within, 0), Self.lastPlace)
     let fraction = reachedEnd ? 1 : (Double(index) + place) / Double(paragraphs.count)
     return ReadingAnchor(chapter: chapter, fraction: ReadingFraction(clamping: fraction), paragraphIndex: index, paragraphHash: span.identity.hash)
+  }
+
+  /// A place that opens the same page again. A page may start between two paragraphs, on a rule, a bullet or a footnote's number, and a stored fraction is too
+  /// coarse for every character of a long chapter.
+  func anchor(ofPage page: NSRange, reachedEnd: Bool) -> ReadingAnchor {
+    let start = anchor(at: page.location, reachedEnd: reachedEnd)
+    guard !reachedEnd, let index = index(containing: page.location) else { return start }
+    let startsBetweenParagraphs = page.location > NSMaxRange(paragraphs[index].range)
+    let next = startsBetweenParagraphs ? range(ofParagraph: index + 1)?.location : nil
+    let places = [next ?? page.location] + Self.pageSlack.map { page.location + $0 }
+    return places.lazy.map { anchor(at: $0, reachedEnd: false) }.first { NSLocationInRange(offset(for: $0), page) } ?? start
   }
 
   /// Expects an anchor already relocated into this chapter's document.
@@ -48,7 +64,11 @@ nonisolated struct ParagraphSpans: Hashable, Sendable {
     let span = paragraphs[index]
     let within = anchor.fraction.value * Double(paragraphs.count) - Double(index)
     guard within > 0, within < 1 else { return span.range.location }
-    return span.range.location + Int((within * Double(span.range.length)).rounded(.down))
+    guard within < (Self.lastPlace + Self.gapPlace) / 2 else {
+      let next = paragraphs.indices.contains(index + 1) ? paragraphs[index + 1].range.location : length
+      return min(NSMaxRange(span.range) + 1, next)
+    }
+    return span.range.location + Int((within * Double(span.range.length)).rounded())
   }
 
   func range(ofParagraph index: Int) -> NSRange? {

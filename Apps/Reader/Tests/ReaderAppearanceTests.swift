@@ -1,8 +1,15 @@
+import CoreText
 import Foundation
 import ReaderCore
 import Testing
 
 @testable import Reader
+
+#if canImport(UIKit)
+  import UIKit
+#else
+  import AppKit
+#endif
 
 @MainActor
 @Suite("ReadingAppearance", TestTimeLimit.quick)
@@ -29,6 +36,16 @@ struct ReaderAppearanceTests {
     #expect(appearance.sizeStep == 3)
     #expect(appearance.mode == .paged)
     #expect(appearance.margin == ReadingAppearance.standard.margin)
+  }
+
+  @Test("should slant every typeface's italics", arguments: ReaderTypeface.allCases)
+  func shouldSlantItalics(typeface: ReaderTypeface) {
+    let upright = ReaderFonts.font(typeface, size: 40)
+    let italic = ReaderFonts.font(typeface, size: 40, italic: true)
+
+    let height = { (font: PlatformFont) in NSAttributedString(string: "Harbor", attributes: [.font: font]).size().height }
+    #expect(abs(height(italic) - height(upright)) < 4)
+    #expect(CTFontGetSlantAngle(italic) != CTFontGetSlantAngle(upright) || CTFontGetMatrix(italic).c > 0)
   }
 
   @Test("should keep the layout fingerprint when only the theme, mode, tap zones or dimming change")

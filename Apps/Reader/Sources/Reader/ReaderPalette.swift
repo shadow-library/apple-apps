@@ -8,7 +8,6 @@ nonisolated struct ReaderPalette: Hashable, Sendable {
   let tertiaryText: ShadowRGBA
   let rule: ShadowRGBA
   let link: ShadowRGBA
-  let highlight: ShadowRGBA
   let well: ShadowRGBA
   let isDark: Bool
 
@@ -29,7 +28,7 @@ nonisolated struct ReaderPalette: Hashable, Sendable {
     return ReaderPalette(
       surface: value(.readerPaperSurface), text: value(.readerPaperTextPrimary), secondaryText: value(.readerPaperTextSecondary),
       tertiaryText: value(.readerPaperTextTertiary), rule: value(.readerPaperRule), link: value(.accentText),
-      highlight: value(.accentSoft), well: value(.readerPaperRule), isDark: false)
+      well: value(.readerPaperRule), isDark: false)
   }
 
   private static func black(increasedContrast: Bool) -> ReaderPalette {
@@ -37,17 +36,20 @@ nonisolated struct ReaderPalette: Hashable, Sendable {
     return ReaderPalette(
       surface: value(.readerBlackSurface), text: value(.readerBlackTextPrimary), secondaryText: value(.readerBlackTextSecondary),
       tertiaryText: value(.readerBlackTextTertiary), rule: value(.readerBlackRule), link: value(.accentText),
-      highlight: value(.accentSoft), well: value(.readerBlackRule), isDark: true)
+      well: value(.readerBlackRule), isDark: true)
   }
 
   private static func semantic(_ scheme: ColorScheme, increasedContrast: Bool) -> ReaderPalette {
     func value(_ token: ShadowColorToken) -> ShadowRGBA { token.rgba(for: scheme, increasedContrast: increasedContrast) }
     return ReaderPalette(
       surface: value(.surfaceCard), text: value(.textPrimary), secondaryText: value(.textSecondary), tertiaryText: value(.textTertiary), rule: value(.borderSubtle),
-      link: value(.accentText), highlight: value(.accentSoft), well: value(.surfaceWell), isDark: scheme == .dark)
+      link: value(.accentText), well: value(.surfaceWell), isDark: scheme == .dark)
   }
 
   static let dimming = ShadowColorToken.readerBlackSurface.rgba(for: .dark)
+
+  /// The mark on a searched word, clear on the page and on the panels, which `accentSoft` is not.
+  var highlight: ShadowRGBA { ShadowRGBA(red: link.red, green: link.green, blue: link.blue, alpha: 0.25) }
 
   var colorScheme: ColorScheme { isDark ? .dark : .light }
 }

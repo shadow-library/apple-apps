@@ -9,14 +9,16 @@ import Synchronization
   import AppKit
 #endif
 
-/// The columns a table's rows share. A table too wide for the page is laid out wider and drawn smaller, down to `minimumScale`, then breaks long words.
+/// The columns a table's rows share. A table too wide for the page is laid out wider and drawn smaller, down to `minimumScale`; past that its cells would break
+/// inside words, so each row is stacked instead, a line for every cell under its header's name.
 nonisolated final class TableColumns: @unchecked Sendable {
   struct Layout {
     let widths: [CGFloat]
     let scale: CGFloat
+    var isStacked = false
   }
 
-  static let minimumScale: CGFloat = 0.62
+  static let minimumScale: CGFloat = 0.75
   private static let measuredRows = 200
 
   let padding: CGSize
@@ -61,8 +63,8 @@ nonisolated final class TableColumns: @unchecked Sendable {
       let slack = (available - minimumTotal) / max(naturalTotal - minimumTotal, 1)
       return Layout(widths: zip(natural, minimum).map { $1 + ($0 - $1) * slack }, scale: 1)
     }
-    let width = min(minimumTotal, available / Self.minimumScale)
-    return Layout(widths: minimum.map { $0 * width / minimumTotal }, scale: available / width)
+    let scale = available / minimumTotal
+    return scale < Self.minimumScale ? Layout(widths: [available], scale: 1, isStacked: true) : Layout(widths: minimum, scale: scale)
   }
 
   private static func longestWord(in cell: NSAttributedString) -> CGFloat {
@@ -83,16 +85,20 @@ nonisolated final class TableColumns: @unchecked Sendable {
 nonisolated final class TableRowAttachment: NSTextAttachment {
   let label: String
   private let cells: [NSAttributedString]
+  private let stacked: NSAttributedString?
   private let columns: TableColumns
   private let rule: ShadowRGBA?
   private let ruleWidth: CGFloat
   private let insets: (leading: CGFloat, trailing: CGFloat)
   private let isRightToLeft: Bool
 
+  /// `stacked` is the whole row as lines of text, or nil for a header, whose names its rows then carry.
   init(
-    cells: [NSAttributedString], columns: TableColumns, rule: ShadowRGBA?, ruleWidth: CGFloat, insets: (leading: CGFloat, trailing: CGFloat), isRightToLeft: Bool, label: String
+    cells: [NSAttributedString], stacked: NSAttributedString?, columns: TableColumns, rule: ShadowRGBA?, ruleWidth: CGFloat,
+    insets: (leading: CGFloat, trailing: CGFloat), isRightToLeft: Bool, label: String
   ) {
     self.cells = cells
+    self.stacked = stacked
     self.columns = columns
     self.rule = rule
     self.ruleWidth = ruleWidth
@@ -111,9 +117,19 @@ nonisolated final class TableRowAttachment: NSTextAttachment {
     return nil
   }
 
+  var stackedText: String? { stacked?.string }
+
+  func isStacked(in container: CGSize) -> Bool {
+    columns.layout(width: width(in: container)).isStacked
+  }
+
+  private func width(in container: CGSize) -> CGFloat {
+    max(0, container.width - insets.leading - insets.trailing - 0.5)
+  }
+
   func fitted(in container: CGSize?) -> CGRect {
     guard let container else { return .zero }
-    let width = max(0, container.width - insets.leading - insets.trailing - 0.5)
+    let width = width(in: container)
     guard width > 1, width < 100_000 else { return .zero }
     let layout = columns.layout(width: width)
     let natural = (height(for: layout) * layout.scale).rounded(.up)
@@ -122,14 +138,19 @@ nonisolated final class TableRowAttachment: NSTextAttachment {
   }
 
   private func height(for layout: TableColumns.Layout) -> CGFloat {
-    let tallest = zip(cells, layout.widths).map { cell, width in Self.size(of: cell, width: width - columns.padding.width * 2).height }.max() ?? 0
+    let tallest = zip(shown(in: layout), layout.widths).map { cell, width in Self.size(of: cell, width: width - columns.padding.width * 2).height }.max() ?? 0
     return tallest + columns.padding.height * 2
+  }
+
+  private func shown(in layout: TableColumns.Layout) -> [NSAttributedString] {
+    layout.isStacked ? [stacked ?? NSAttributedString()] : cells
   }
 
   private static let options: TextDrawingOptions = [.usesLineFragmentOrigin, .usesFontLeading]
 
   private static func size(of cell: NSAttributedString, width: CGFloat) -> CGSize {
-    cell.boundingRect(with: CGSize(width: max(1, width), height: .greatestFiniteMagnitude), options: options, context: nil).size
+    guard cell.length > 0 else { return .zero }
+    return cell.boundingRect(with: CGSize(width: max(1, width), height: .greatestFiniteMagnitude), options: options, context: nil).size
   }
 
   private func draw(in bounds: CGRect, context: CGContext) {
@@ -142,7 +163,7 @@ nonisolated final class TableRowAttachment: NSTextAttachment {
     context.scaleBy(x: scale, y: scale)
     let total = bounds.width / scale
     var x = isRightToLeft ? total : 0
-    for (cell, width) in zip(cells, layout.widths) {
+    for (cell, width) in zip(shown(in: layout), layout.widths) {
       if isRightToLeft { x -= width }
       let frame = CGRect(x: x, y: 0, width: width, height: height).insetBy(dx: columns.padding.width, dy: columns.padding.height)
       cell.draw(with: frame, options: Self.options, context: nil)

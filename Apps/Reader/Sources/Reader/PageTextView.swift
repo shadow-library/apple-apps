@@ -10,6 +10,7 @@ struct PageEvents {
   var tapped: (CGPoint, CGSize) -> Void = { _, _ in }
   var link: (URL) -> Void = { _ in }
   var image: (FittedImageAttachment) -> Void = { _ in }
+  var footnote: (FootnoteReference) -> Void = { _ in }
   var key: (ReaderKeyCommand) -> Void = { _ in }
 }
 
@@ -44,6 +45,8 @@ final class PageTextCoordinator: NSObject {
       events.link(url)
     } else if let index, let image = TextGeometry.image(at: index, in: text) {
       events.image(image)
+    } else if let index, let footnote = TextGeometry.footnote(at: index, in: text) {
+      events.footnote(footnote)
     } else {
       events.tapped(location, size)
     }

@@ -104,4 +104,34 @@ struct ReaderScrollPlacementTests {
     placement.userScrolled()
     #expect(placement.pending == nil)
   }
+
+  @Test("should return to the same line at the same height when the same text comes back in other colors or further down")
+  func shouldRestoreTheExactLine() throws {
+    let first = try Self.rendered("c1", "One.\n\nTwo.")
+    let second = try Self.rendered("c2", "Three runs on.\n\nFour.")
+    let (before, _) = Self.joined([second])
+    var placement = ScrollPlacement()
+    let line = TextLine(offset: 6, y: 40)
+
+    placement.showed(before.anchor(atOffset: line.offset, visibleEnd: line.offset, atDocumentEnd: false), at: before.spot(of: line, height: 72))
+    placement.textReplaced()
+    let (after, _) = Self.joined([first, second])
+    placement.showed(first.spans.anchor(at: 0, reachedEnd: false))
+
+    let target = try #require(placement.target(in: after))
+    #expect(target.offset == (try #require(after.segment(of: second.spans.chapter))).base + 6)
+    #expect(target.height == 72)
+  }
+
+  @Test("should place a revised chapter by its paragraph, at the reading line")
+  func shouldRestoreByParagraph() throws {
+    let chapter = try Self.rendered("c1", "One.\n\nTwo.")
+    let revised = try Self.rendered("c1", "New.\n\nOne.\n\nTwo.")
+    let (before, _) = Self.joined([chapter])
+    var placement = ScrollPlacement()
+    placement.showed(before.anchor(atOffset: 0, visibleEnd: 0, atDocumentEnd: false), at: before.spot(of: TextLine(offset: 0, y: 0), height: 72))
+    placement.textReplaced()
+
+    #expect(placement.target(in: Self.joined([revised]).0)?.height == nil)
+  }
 }

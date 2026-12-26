@@ -31,6 +31,7 @@ struct ScrollEvents {
   var tapped: (CGPoint, CGSize) -> Void = { _, _ in }
   var link: (URL) -> Void = { _ in }
   var image: (FittedImageAttachment) -> Void = { _ in }
+  var footnote: (FootnoteReference) -> Void = { _ in }
   var key: (ReaderKeyCommand) -> Void = { _ in }
 }
 
@@ -53,6 +54,8 @@ struct ScrollTextView {
   let highlight: ScrollHighlight?
   let palette: ReaderPalette
   let margins: CGSize
+  /// How far below the top of the view the line being read stands: under the status bar, and under the reading controls while they show.
+  let clearance: CGFloat
   let reduceMotion: Bool
   let controller: ScrollSurfaceController
   let events: ScrollEvents
@@ -62,6 +65,7 @@ struct ScrollTextView {
   fileprivate func apply(to storage: NSMutableAttributedString, coordinator: ScrollTextCoordinator, replace: (NSAttributedString) -> Void) {
     coordinator.events = events
     coordinator.reduceMotion = reduceMotion
+    coordinator.clearance = clearance
     coordinator.highlightColor = PlatformColor(palette.highlight)
     controller.pager = { [weak coordinator] screens in coordinator?.page(by: screens) }
     coordinator.placement.receive(navigation)
@@ -70,8 +74,8 @@ struct ScrollTextView {
         storage.append(coordinator.appended(Array(chapters.suffix(contentKey.count - coordinator.key.count))))
       } else {
         coordinator.applied = nil
-        replace(coordinator.content(chapters))
         coordinator.placement.textReplaced()
+        replace(coordinator.content(chapters))
       }
       coordinator.key = contentKey
     }
@@ -89,8 +93,11 @@ final class ScrollTextCoordinator: NSObject {
   fileprivate var isUserScrolling = false
   fileprivate var lastWidth: CGFloat = 0
   fileprivate var reduceMotion = false
+  fileprivate var clearance: CGFloat = 0
   fileprivate var highlightColor = PlatformColor.clear
+  private var unchecked: ScrollPlacement.Target?
   private let panels = PanelBackdrop()
+  private var hasPanelUpdate = false
   fileprivate weak var storedView: AnyObject?
   fileprivate var settleTask: Task<Void, Never>?
 
@@ -118,14 +125,43 @@ final class ScrollTextCoordinator: NSObject {
     applied = (highlight.id, ranges)
   }
 
-  fileprivate func report(top: Int?, bottom: Int?, atDocumentEnd: Bool) {
-    guard let top, let anchor = joined.anchor(atOffset: top, visibleEnd: bottom ?? top, atDocumentEnd: atDocumentEnd) else { return }
-    placement.showed(anchor)
+  fileprivate func report(top: TextLine?, bottom: TextLine?, viewTop: CGFloat, atDocumentEnd: Bool) {
+    guard placement.pending == nil, let top else { return }
+    guard let anchor = joined.anchor(atOffset: top.offset, visibleEnd: bottom?.offset ?? top.offset, atDocumentEnd: atDocumentEnd) else { return }
+    placement.showed(anchor, at: joined.spot(of: top, height: top.y - viewTop))
     events.settled(anchor, anchor.fraction == .end)
+  }
+
+  fileprivate func showed(_ top: TextLine?, viewTop: CGFloat) {
+    guard let top else { return }
+    placement.showed(joined.anchor(atOffset: top.offset, visibleEnd: top.offset, atDocumentEnd: false), at: joined.spot(of: top, height: top.y - viewTop))
+  }
+
+  /// Text laid out for the first time around a new place can settle at another height, so a place is put right once more after that layout.
+  fileprivate func nextTarget() -> (target: ScrollPlacement.Target, isCheck: Bool)? {
+    if let target = placement.target(in: joined) {
+      unchecked = target
+      return (target, false)
+    }
+    defer { unchecked = nil }
+    return unchecked.map { ($0, true) }
+  }
+
+  /// The text around a new place is laid out only after the view has scrolled there, so the panels are drawn once more when that is done.
+  fileprivate func updatePanels(_ update: @escaping (PanelBackdrop) -> Void) {
+    update(panels)
+    guard !hasPanelUpdate else { return }
+    hasPanelUpdate = true
+    Task { [weak self] in
+      guard let self else { return }
+      hasPanelUpdate = false
+      update(panels)
+    }
   }
 
   fileprivate func userScrolled() {
     isUserScrolling = true
+    unchecked = nil
     placement.userScrolled()
     events.userMoved()
   }
@@ -135,6 +171,8 @@ final class ScrollTextCoordinator: NSObject {
       events.link(url)
     } else if let offset, let image = TextGeometry.image(at: offset, in: text) {
       events.image(image)
+    } else if let offset, let footnote = TextGeometry.footnote(at: offset, in: text) {
+      events.footnote(footnote)
     } else {
       events.tapped(location, size)
     }
@@ -196,11 +234,15 @@ final class ScrollTextCoordinator: NSObject {
       let coordinator = context.coordinator
       let inset = UIEdgeInsets(top: margins.height, left: margins.width, bottom: margins.height, right: margins.width)
       if view.textContainerInset != inset {
-        view.textContainerInset = inset
         coordinator.placement.textReplaced()
+        view.textContainerInset = inset
       }
+      coordinator.makeRoom(in: view)
       view.indicatorStyle = palette.isDark ? .white : .black
-      apply(to: view.textStorage, coordinator: coordinator) { view.attributedText = $0 }
+      apply(to: view.textStorage, coordinator: coordinator) {
+        view.attributedText = $0
+        view.setNeedsLayout()
+      }
       coordinator.scrollToPending(view)
     }
   }
@@ -208,23 +250,33 @@ final class ScrollTextCoordinator: NSObject {
   extension ScrollTextCoordinator: UITextViewDelegate, UIGestureRecognizerDelegate {
     fileprivate func layoutChanged(_ view: UITextView) {
       guard view.bounds.width > 0 else { return }
-      if let manager = view.textLayoutManager {
-        panels.update(in: view, manager: manager, origin: CGPoint(x: view.textContainerInset.left, y: view.textContainerInset.top))
-      }
       if view.bounds.width != lastWidth {
         lastWidth = view.bounds.width
         placement.textReplaced()
       }
-      scrollToPending(view)
+      scrollToPending(view, isLaidOut: true)
+      updatePanels { [weak view] panels in
+        guard let view, let manager = view.textLayoutManager else { return }
+        panels.update(in: view, manager: manager, origin: CGPoint(x: view.textContainerInset.left, y: view.textContainerInset.top))
+      }
     }
 
-    fileprivate func scrollToPending(_ view: UITextView) {
-      guard view.bounds.width > 0, let manager = view.textLayoutManager, let target = placement.target(in: joined) else { return }
+    /// Lets the start of the text stand below the controls. The room goes only once the text has scrolled past it, so hiding them moves nothing.
+    fileprivate func makeRoom(in view: UITextView) {
+      let room = max(0, clearance - view.textContainerInset.top)
+      guard view.contentInset.top != room, room > 0 || view.contentOffset.y >= 0 else { return }
+      view.contentInset.top = room
+    }
+
+    fileprivate func scrollToPending(_ view: UITextView, isLaidOut: Bool = false) {
+      guard view.bounds.width > 0, let manager = view.textLayoutManager, isLaidOut || placement.pending != nil, let (target, isCheck) = nextTarget() else { return }
       guard let y = TextGeometry.y(ofOffset: target.offset, in: manager) else { return }
+      let height = target.height ?? clearance
+      let isStart = target.offset == 0 && target.height == nil
+      let top = isStart ? -view.contentInset.top : max(-view.contentInset.top, y + view.textContainerInset.top - height)
+      guard !isCheck || abs(view.contentOffset.y - top) > 1 else { return }
       isProgrammatic = true
-      let maximum = max(0, view.contentSize.height - view.bounds.height)
-      let top = target.offset == 0 ? 0 : y + view.textContainerInset.top
-      view.setContentOffset(CGPoint(x: 0, y: min(max(0, top), max(maximum, top))), animated: false)
+      view.setContentOffset(CGPoint(x: 0, y: top), animated: false)
       placement.placed(target.anchor)
       isProgrammatic = false
       settle(view)
@@ -243,10 +295,11 @@ final class ScrollTextCoordinator: NSObject {
 
     private func settle(_ view: UITextView) {
       guard let manager = view.textLayoutManager else { return }
-      let top = view.contentOffset.y - view.textContainerInset.top
-      let bottom = view.contentOffset.y + view.bounds.height - view.textContainerInset.top
+      let viewTop = view.contentOffset.y - view.textContainerInset.top
       let atEnd = view.contentOffset.y >= view.contentSize.height - view.bounds.height - 2
-      report(top: TextGeometry.lineStart(atY: max(0, top), in: manager), bottom: TextGeometry.lineStart(atY: max(0, bottom - 2), in: manager), atDocumentEnd: atEnd)
+      report(
+        top: TextGeometry.line(atY: max(0, viewTop + clearance), in: manager), bottom: TextGeometry.line(atY: max(0, viewTop + view.bounds.height - 2), in: manager),
+        viewTop: viewTop, atDocumentEnd: atEnd)
       isUserScrolling = false
     }
 
@@ -259,8 +312,10 @@ final class ScrollTextCoordinator: NSObject {
       let remaining = view.contentSize.height - view.contentOffset.y - view.bounds.height
       if remaining < view.bounds.height * 1.5 { events.nearEdge(.bottom) }
       if view.contentOffset.y < view.bounds.height * 0.5, isUserScrolling { events.nearEdge(.top) }
-      if let manager = view.textLayoutManager, let top = TextGeometry.lineStart(atY: max(0, view.contentOffset.y - view.textContainerInset.top), in: manager) {
-        placement.showed(joined.anchor(atOffset: top, visibleEnd: top, atDocumentEnd: false))
+      makeRoom(in: view)
+      if let manager = view.textLayoutManager {
+        let viewTop = view.contentOffset.y - view.textContainerInset.top
+        showed(TextGeometry.line(atY: max(0, viewTop + clearance), in: manager), viewTop: viewTop)
       }
     }
 
@@ -371,6 +426,7 @@ final class ScrollTextCoordinator: NSObject {
       scroll.hasVerticalScroller = true
       scroll.drawsBackground = false
       scroll.autohidesScrollers = true
+      scroll.automaticallyAdjustsContentInsets = false
       let view = ReadingNSTextView(usingTextLayoutManager: true)
       view.isEditable = false
       view.isSelectable = true
@@ -398,7 +454,7 @@ final class ScrollTextCoordinator: NSObject {
       view.onUserScroll = userScrolled
       view.onLayout = { [weak view, weak coordinator = context.coordinator] in
         guard let view else { return }
-        coordinator?.drawPanels(in: view)
+        coordinator?.layoutChanged(view)
       }
       context.coordinator.observe(scroll)
       context.coordinator.storedView = view
@@ -411,11 +467,15 @@ final class ScrollTextCoordinator: NSObject {
       view.onKey = { [events] command in events.key(command) }
       let inset = NSSize(width: margins.width, height: margins.height)
       if view.textContainerInset != inset {
-        view.textContainerInset = inset
         coordinator.placement.textReplaced()
+        view.textContainerInset = inset
       }
+      coordinator.makeRoom(in: scroll, inset: inset.height)
       scroll.scrollerKnobStyle = palette.isDark ? .light : .dark
-      apply(to: storage, coordinator: coordinator) { storage.setAttributedString($0) }
+      apply(to: storage, coordinator: coordinator) {
+        storage.setAttributedString($0)
+        view.needsLayout = true
+      }
       coordinator.scrollToPending(view)
     }
   }
@@ -428,9 +488,23 @@ final class ScrollTextCoordinator: NSObject {
       center.addObserver(self, selector: #selector(liveScrollStarted(_:)), name: NSScrollView.willStartLiveScrollNotification, object: scroll)
     }
 
-    fileprivate func drawPanels(in view: NSTextView) {
-      guard let manager = view.textLayoutManager else { return }
-      panels.update(in: view, manager: manager, origin: view.textContainerOrigin)
+    fileprivate func layoutChanged(_ view: NSTextView) {
+      scrollToPending(view, isLaidOut: true)
+      drawPanels(in: view)
+    }
+
+    private func drawPanels(in view: NSTextView) {
+      updatePanels { [weak view] panels in
+        guard let view, let manager = view.textLayoutManager else { return }
+        panels.update(in: view, manager: manager, origin: view.textContainerOrigin)
+      }
+    }
+
+    /// Lets the start of the text stand below the controls. The room goes only once the text has scrolled past it, so hiding them moves nothing.
+    fileprivate func makeRoom(in scroll: NSScrollView, inset: CGFloat) {
+      let room = max(0, clearance - inset)
+      guard scroll.contentInsets.top != room, room > 0 || scroll.documentVisibleRect.minY >= 0 else { return }
+      scroll.contentInsets.top = room
     }
 
     @objc private func liveScrollStarted(_ notification: Notification) {
@@ -444,8 +518,10 @@ final class ScrollTextCoordinator: NSObject {
       let height = visible.height
       if view.bounds.height - visible.maxY < height * 1.5 { events.nearEdge(.bottom) }
       if visible.minY < height * 0.5, isUserScrolling { events.nearEdge(.top) }
-      if let manager = view.textLayoutManager, let top = TextGeometry.lineStart(atY: max(0, visible.minY - view.textContainerOrigin.y), in: manager) {
-        placement.showed(joined.anchor(atOffset: top, visibleEnd: top, atDocumentEnd: false))
+      if let scroll = view.enclosingScrollView { makeRoom(in: scroll, inset: view.textContainerInset.height) }
+      if let manager = view.textLayoutManager {
+        let viewTop = visible.minY - view.textContainerOrigin.y
+        showed(TextGeometry.line(atY: max(0, viewTop + clearance), in: manager), viewTop: viewTop)
       }
       settleLater()
     }
@@ -468,20 +544,25 @@ final class ScrollTextCoordinator: NSObject {
 
     private func settle(_ view: NSTextView) {
       guard let manager = view.textLayoutManager, let visible = view.enclosingScrollView?.documentVisibleRect else { return }
-      let origin = view.textContainerOrigin.y
+      let viewTop = visible.minY - view.textContainerOrigin.y
       let atEnd = visible.maxY >= view.bounds.height - 2
       report(
-        top: TextGeometry.lineStart(atY: max(0, visible.minY - origin), in: manager), bottom: TextGeometry.lineStart(atY: max(0, visible.maxY - origin - 2), in: manager),
-        atDocumentEnd: atEnd)
+        top: TextGeometry.line(atY: max(0, viewTop + clearance), in: manager), bottom: TextGeometry.line(atY: max(0, viewTop + visible.height - 2), in: manager),
+        viewTop: viewTop, atDocumentEnd: atEnd)
       isUserScrolling = false
     }
 
-    fileprivate func scrollToPending(_ view: NSTextView) {
-      guard view.bounds.width > 0, let manager = view.textLayoutManager, let target = placement.target(in: joined) else { return }
+    fileprivate func scrollToPending(_ view: NSTextView, isLaidOut: Bool = false) {
+      guard view.bounds.width > 0, let manager = view.textLayoutManager, let scroll = view.enclosingScrollView else { return }
+      guard isLaidOut || placement.pending != nil, let (target, isCheck) = nextTarget() else { return }
       guard let y = TextGeometry.y(ofOffset: target.offset, in: manager) else { return }
+      let height = target.height ?? clearance
+      let isStart = target.offset == 0 && target.height == nil
+      let top = isStart ? -scroll.contentInsets.top : max(-scroll.contentInsets.top, y + view.textContainerOrigin.y - height)
+      guard !isCheck || abs(scroll.documentVisibleRect.minY - top) > 1 else { return }
       isProgrammatic = true
-      view.layoutSubtreeIfNeeded()
-      view.scroll(NSPoint(x: 0, y: target.offset == 0 ? 0 : y + view.textContainerOrigin.y))
+      if !isLaidOut { view.layoutSubtreeIfNeeded() }
+      view.scroll(NSPoint(x: 0, y: top))
       placement.placed(target.anchor)
       isProgrammatic = false
       settleLater()

@@ -48,11 +48,11 @@ nonisolated enum ReaderAccessibilityID {
   static let appearanceScope = "reader.reader.appearance.scope"
   static let appearanceAskOtherDevices = "reader.reader.appearance.ask-other-devices"
 
-  static let contentsDone = "reader.reader.contents.done"
-  static let contentsCancel = "reader.reader.contents.cancel"
+  static let contentsClose = "reader.reader.contents.close"
   static let zoomImage = "reader.reader.zoom.image"
-  static let zoomDone = "reader.reader.zoom.done"
-  static let zoomCancel = "reader.reader.zoom.cancel"
+  static let zoomClose = "reader.reader.zoom.close"
+  static let footnoteText = "reader.reader.footnote.text"
+  static let footnoteClose = "reader.reader.footnote.close"
 
   static let bookmarksDone = "reader.reader.bookmarks.done"
   static let bookmarksAdd = "reader.reader.bookmarks.add"
@@ -130,11 +130,11 @@ nonisolated enum ReaderAccessibilityID {
     appearanceDimming,
     appearanceScope,
     appearanceAskOtherDevices,
-    contentsDone,
-    contentsCancel,
+    contentsClose,
     zoomImage,
-    zoomDone,
-    zoomCancel,
+    zoomClose,
+    footnoteText,
+    footnoteClose,
     bookmarksDone,
     bookmarksAdd,
     bookmarksEmpty,

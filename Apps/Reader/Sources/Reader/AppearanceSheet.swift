@@ -25,22 +25,22 @@ struct AppearanceSheet: View {
       Section {
         themes
       } header: {
-        Text("Theme", tableName: "Reader")
+        ShadowSectionHeader(Text("Theme", tableName: "Reader"))
       }
       Section {
         text
       } header: {
-        Text("Text", tableName: "Reader")
+        ShadowSectionHeader(Text("Text", tableName: "Reader"))
       }
       Section {
         layout
       } header: {
-        Text("Spacing and margins", tableName: "Reader")
+        ShadowSectionHeader(Text("Spacing and margins", tableName: "Reader"))
       }
       Section {
         reading
       } header: {
-        Text("Reading", tableName: "Reader")
+        ShadowSectionHeader(Text("Reading", tableName: "Reader"))
       }
       Section {
         Picker(selection: $model.appearanceScope) {
@@ -56,9 +56,9 @@ struct AppearanceSheet: View {
         .accessibilityIdentifier(ReaderAccessibilityID.appearanceAskOtherDevices)
         .onChange(of: asksOtherDevices) { _, asks in model.context.preferences.asksAboutOtherDevices = asks }
       } header: {
-        Text("On this device", tableName: "Reader")
+        ShadowSectionHeader(Text("On this device", tableName: "Reader"))
       } footer: {
-        Text("Appearance is kept on this device and isn’t synced.", tableName: "Reader")
+        ShadowSectionFooter(Text("Appearance is kept on this device and isn’t synced.", tableName: "Reader"))
       }
     }
     .formStyle(.grouped)
@@ -73,6 +73,7 @@ struct AppearanceSheet: View {
       confirm: ShadowSheetConfirm(Text("Done", tableName: "Reader"), identifier: ReaderAccessibilityID.appearanceDone) { dismiss() }
     )
     .presentationDetents([.medium, .large])
+    .presentationBackground(ShadowColor.surfaceRaised)
     .presentationBackgroundInteraction(.enabled(upThrough: .medium))
     .onDisappear {
       if !isCancelled { model.commitAppearance() }
@@ -173,18 +174,19 @@ struct AppearanceSheet: View {
 
   @ViewBuilder
   private var layout: some View {
-    HStack(spacing: Spacing.space2) {
+    ShadowButtonRow(spacing: Spacing.space2, fillsWidth: true) {
       ForEach(AppearancePreset.allCases) { preset in
         Button {
           model.appearance = model.appearance.applying(preset)
         } label: {
-          ReaderText.preset(preset).frame(maxWidth: .infinity)
+          ReaderText.preset(preset).lineLimit(1).frame(maxWidth: .infinity)
         }
         .buttonStyle(model.appearance.matches(preset) ? .shadowTinted : .shadowBordered)
         .accessibilityAddTraits(model.appearance.matches(preset) ? .isSelected : [])
         .accessibilityIdentifier(ReaderAccessibilityID.preset(preset.rawValue))
       }
     }
+    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
     slider(Text("Line spacing", tableName: "Reader"), value: $model.appearance.lineHeight, in: ReadingAppearance.lineHeights, step: 0.05)
       .accessibilityIdentifier(ReaderAccessibilityID.appearanceLineHeight)
     slider(Text("Paragraph spacing", tableName: "Reader"), value: $model.appearance.paragraphSpacing, in: ReadingAppearance.paragraphSpacings, step: 0.1)

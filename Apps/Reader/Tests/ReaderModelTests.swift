@@ -327,6 +327,44 @@ struct ReaderModelTests {
     #expect(model.finish == .caughtUp(canFollow: false))
   }
 
+  @Test("should open the last page again after a relaunch on it")
+  func shouldReopenTheLastPage() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let model = try await model(harness, chapters: Self.pagedChapters)
+    await model.load()
+    let first = try await showPages(of: model)
+    let last = first.pages.count - 1
+    await model.turnPage(to: .page(last), of: first.rendered, pages: first.pages)
+    let place = try #require(model.position)
+
+    let request = ReaderRequest(novel: model.novel, anchor: ReadingAnchor(position: place.position))
+    let again = ReaderModel(request: request, context: model.context)
+    again.appearance.mode = .paged
+    await again.load()
+
+    #expect(last > 0)
+    #expect(try await showPages(of: again).index == last)
+  }
+
+  @Test("should open a search hit on the page that shows the words found")
+  func shouldOpenTheHitPage() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let long = (1...400).map { "word\($0)" }.joined(separator: " ") + " lantern"
+    let chapters = [FixtureChapter(id: "c1", number: 1, title: "Arrival", text: "It rained.\n\n\(long)")]
+    let novel = try LibraryHarness.novel("glass-stair")
+    let hit = ReadingAnchor(chapter: try Self.chapter("c1"), fraction: .end, paragraphIndex: 1, paragraphHash: nil)
+    let model = try await model(harness, request: ReaderRequest(novel: novel, anchor: hit, highlight: "lantern"), chapters: chapters)
+    await model.load()
+
+    let shown = try await showPages(of: model)
+
+    let page = (shown.rendered.text.string as NSString).substring(with: shown.pages.ranges[shown.index])
+    #expect(shown.index > 0)
+    #expect(page.contains("lantern"))
+  }
+
   @Test("should show a page again after a theme change or a resize without counting it as the reader moving")
   func shouldNotRecordRepagination() async throws {
     let harness = try LibraryHarness()

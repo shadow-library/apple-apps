@@ -7,22 +7,31 @@ import ReaderCore
   import AppKit
 #endif
 
+nonisolated struct TextLine: Equatable, Sendable {
+  let offset: Int
+  let y: CGFloat
+}
+
 nonisolated enum TextGeometry {
   private static let probeStep: CGFloat = 4
   private static let probeCount = 24
 
-  static func lineStart(atY y: CGFloat, in manager: NSTextLayoutManager) -> Int? {
+  /// The first line whose text reaches below `y`. A scroll view rounds its offset to pixels, so a line that ends within a point of it is already gone.
+  static func line(atY y: CGFloat, in manager: NSTextLayoutManager) -> TextLine? {
     guard let content = manager.textContentManager else { return nil }
+    var above: TextLine?
     for step in 0..<probeCount {
       let point = CGPoint(x: 0, y: y + CGFloat(step) * probeStep)
       guard let fragment = manager.textLayoutFragment(for: point) else { continue }
       let start = content.offset(from: content.documentRange.location, to: fragment.rangeInElement.location)
-      let local = point.y - fragment.layoutFragmentFrame.minY
+      let top = fragment.layoutFragmentFrame.minY
       let lines = fragment.textLineFragments
-      let line = lines.first { $0.typographicBounds.maxY > local } ?? lines.last
-      return start + (line?.characterRange.location ?? 0)
+      if let line = lines.first(where: { top + $0.typographicBounds.maxY > y + 1 }) {
+        return TextLine(offset: start + line.characterRange.location, y: top + line.typographicBounds.minY)
+      }
+      above = lines.last.map { TextLine(offset: start + $0.characterRange.location, y: top + $0.typographicBounds.minY) } ?? above
     }
-    return nil
+    return above
   }
 
   static func offset(at point: CGPoint, in manager: NSTextLayoutManager) -> Int? {
@@ -59,6 +68,14 @@ nonisolated enum TextGeometry {
   static func image(at offset: Int, in text: NSAttributedString) -> FittedImageAttachment? {
     guard offset >= 0, offset < text.length else { return nil }
     return text.attribute(.attachment, at: offset, effectiveRange: nil) as? FittedImageAttachment
+  }
+}
+
+nonisolated extension TextGeometry {
+  /// A footnote's number is too small to tap exactly, so the character on either side of it counts too.
+  static func footnote(at offset: Int, in text: NSAttributedString) -> FootnoteReference? {
+    [offset, offset - 1, offset + 1].lazy.filter { $0 >= 0 && $0 < text.length }
+      .compactMap { text.attribute(.footnoteReference, at: $0, effectiveRange: nil) as? FootnoteReference }.first
   }
 }
 
@@ -120,39 +137,70 @@ nonisolated struct JoinedChapters {
     return segment.spans.anchor(at: offset - segment.base, reachedEnd: reachedEnd)
   }
 
+  func spot(of line: TextLine, height: CGFloat) -> ScrollPlacement.Spot? {
+    segment(containing: line.offset).map { ScrollPlacement.Spot(chapter: $0.chapter, offset: line.offset - $0.base, length: $0.spans.length, height: height) }
+  }
+
   func offset(of anchor: ReadingAnchor) -> Int? {
     segment(of: anchor.chapter).map { $0.base + $0.spans.offset(for: anchor) }
   }
 }
 
-/// Where a continuous view should be: a navigation waits until its chapter is in the text, and a replaced or reflowed text returns to the place last shown.
+/// Where a continuous view should be: a navigation waits until its chapter is in the text, and a replaced or reflowed text returns to the place last shown,
+/// to the same line at the same height while the chapter's text is the same.
 nonisolated struct ScrollPlacement: Sendable {
+  struct Spot: Equatable, Sendable {
+    let chapter: ChapterID
+    let offset: Int
+    let length: Int
+    let height: CGFloat
+  }
+
+  struct Target: Equatable, Sendable {
+    let anchor: ReadingAnchor
+    let offset: Int
+    /// Where the line stands in the view, or nil for the reading line at its top.
+    let height: CGFloat?
+  }
+
   private(set) var appliedNavigation: UUID?
   private(set) var pending: ReadingAnchor?
   private(set) var last: ReadingAnchor?
+  private var spot: Spot?
+  private var restores = false
 
   mutating func receive(_ navigation: ReaderNavigation?) {
     guard let navigation, navigation.id != appliedNavigation else { return }
     appliedNavigation = navigation.id
     pending = navigation.anchor
+    restores = false
   }
 
+  /// Called before the text changes, since the change itself can move the view.
   mutating func textReplaced() {
-    if pending == nil { pending = last }
+    guard pending == nil else { return }
+    pending = last
+    restores = true
   }
 
-  func target(in joined: JoinedChapters) -> (anchor: ReadingAnchor, offset: Int)? {
-    guard let pending, let offset = joined.offset(of: pending) else { return nil }
-    return (pending, offset)
+  func target(in joined: JoinedChapters) -> Target? {
+    guard let pending else { return nil }
+    if restores, let spot, let segment = joined.segment(of: spot.chapter), segment.spans.length == spot.length {
+      return Target(anchor: pending, offset: segment.base + spot.offset, height: spot.height)
+    }
+    return joined.offset(of: pending).map { Target(anchor: pending, offset: $0, height: nil) }
   }
 
   mutating func placed(_ anchor: ReadingAnchor) {
     if pending == anchor { pending = nil }
     last = anchor
+    spot = nil
   }
 
-  mutating func showed(_ anchor: ReadingAnchor?) {
-    if let anchor { last = anchor }
+  mutating func showed(_ anchor: ReadingAnchor?, at spot: Spot? = nil) {
+    guard pending == nil, let anchor else { return }
+    last = anchor
+    self.spot = spot
   }
 
   mutating func userScrolled() {

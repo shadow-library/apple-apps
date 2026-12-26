@@ -25,13 +25,17 @@ nonisolated enum LibraryAccessibilityID {
   static let menuReading = "reader.library.item-menu.reading"
   static let menuShelves = "reader.library.item-menu.shelves"
   static let menuRemove = "reader.library.item-menu.remove"
+  static let menuRemoveDownload = "reader.library.item-menu.remove-download"
   static let removeConfirm = "reader.library.remove.confirm"
   static let removeCancel = "reader.library.remove.cancel"
+  static let removeDownloadConfirm = "reader.library.remove-download.confirm"
+  static let removeDownloadCancel = "reader.library.remove-download.cancel"
 
   static let shelvesAll = "reader.library.shelves.all"
   static let shelvesDone = "reader.library.manage-shelves.done"
   static let shelvesName = "reader.library.manage-shelves.name"
   static let shelvesAdd = "reader.library.manage-shelves.add"
+  static let shelvesTaken = "reader.library.manage-shelves.taken"
   static let shelvesEmpty = "reader.library.manage-shelves.empty"
   static let renameName = "reader.library.rename-shelf.name"
   static let renameConfirm = "reader.library.rename-shelf.confirm"
@@ -53,6 +57,7 @@ nonisolated enum LibraryAccessibilityID {
   static let novelPublication = "reader.library.novel.publication"
   static let novelStatus = "reader.library.novel.status"
   static let novelFollow = "reader.library.novel.follow"
+  static let novelMenu = "reader.library.novel.menu"
   static let novelClearRating = "reader.library.novel.clear-rating"
   static let novelNoChapters = "reader.library.novel.no-chapters"
   static let novelNoImages = "reader.library.novel.no-images"
@@ -62,7 +67,6 @@ nonisolated enum LibraryAccessibilityID {
   static let galleryShowLater = "reader.library.gallery.show-later"
   static let galleryDescription = "reader.library.gallery.description"
   static let galleryClose = "reader.library.gallery.close"
-  static let galleryDone = "reader.library.gallery.done"
 
   static let removeBookmarkConfirm = "reader.library.remove-bookmark.confirm"
   static let removeBookmarkCancel = "reader.library.remove-bookmark.cancel"
@@ -132,12 +136,16 @@ nonisolated enum LibraryAccessibilityID {
     menuReading,
     menuShelves,
     menuRemove,
+    menuRemoveDownload,
     removeConfirm,
     removeCancel,
+    removeDownloadConfirm,
+    removeDownloadCancel,
     shelvesAll,
     shelvesDone,
     shelvesName,
     shelvesAdd,
+    shelvesTaken,
     shelvesEmpty,
     renameName,
     renameConfirm,
@@ -157,6 +165,7 @@ nonisolated enum LibraryAccessibilityID {
     novelPublication,
     novelStatus,
     novelFollow,
+    novelMenu,
     novelClearRating,
     novelNoChapters,
     novelNoImages,
@@ -165,7 +174,6 @@ nonisolated enum LibraryAccessibilityID {
     galleryShowLater,
     galleryDescription,
     galleryClose,
-    galleryDone,
     removeBookmarkConfirm,
     removeBookmarkCancel,
     ghostDownloadHeading,

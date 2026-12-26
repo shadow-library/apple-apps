@@ -16,6 +16,22 @@ nonisolated struct RenderedChapter: @unchecked Sendable {
   let spans: ParagraphSpans
 }
 
+nonisolated extension NSAttributedString.Key {
+  static let footnoteReference = NSAttributedString.Key("com.shadow.apps.reader.footnote-reference")
+}
+
+/// The note a raised number in the text stands for.
+nonisolated final class FootnoteReference: NSObject, Identifiable, Sendable {
+  let number: Int
+  let text: String
+
+  init?(_ block: Block) {
+    guard case .footnote(let footnote) = block else { return nil }
+    number = footnote.number
+    text = footnote.runs.plainText
+  }
+}
+
 nonisolated enum ReaderLinks {
   static let allowedSchemes: Set<String> = ["http", "https", "mailto"]
 
@@ -66,6 +82,7 @@ nonisolated private struct Builder {
   private var spans = [ParagraphSpan]()
   private var nextParagraph = 0
   private var hasFootnotes = false
+  private let notes: [Int: FootnoteReference]
   private var panel: Panel?
 
   /// The panel being written. A panel inside another shares its box: a background has one owner per paragraph.
@@ -79,6 +96,7 @@ nonisolated private struct Builder {
   init(source: ChapterSource, style: ChapterStyle) {
     self.source = source
     self.style = style
+    notes = Dictionary(source.document.blocks.compactMap(FootnoteReference.init).map { ($0.number, $0) }) { first, _ in first }
   }
 
   private var size: Double { style.pointSize }
@@ -239,7 +257,8 @@ nonisolated private struct Builder {
       let isLast = index == rows.count - 1
       let rule: ShadowRGBA? = isHeader ? style.palette.tertiaryText : isLast ? nil : ruleColor
       let attachment = TableRowAttachment(
-        cells: cells[index], columns: columns, rule: rule, ruleWidth: isHeader ? 1 : 0.5, insets: insets, isRightToLeft: style.isRightToLeft,
+        cells: cells[index], stacked: isHeader ? nil : Self.stacked(cells[index], under: table.hasHeader ? cells[0] : []), columns: columns,
+        rule: rule, ruleWidth: isHeader ? 1 : 0.5, insets: insets, isRightToLeft: style.isRightToLeft,
         label: isHeader ? row.map(\.plainText).filter { !$0.isEmpty }.joined(separator: ", ") : Self.label(of: row, in: table))
       appendRow(attachment, text: TableBlock.plainText(of: row), indent: indent, keepsWithNext: isHeader && !isLast)
     }
@@ -251,6 +270,26 @@ nonisolated private struct Builder {
     guard panel != nil else { return style.palette.rule }
     let ink = style.palette.tertiaryText
     return ShadowRGBA(red: ink.red, green: ink.green, blue: ink.blue, alpha: ink.alpha * 0.4)
+  }
+
+  /// The lines a screen reader hears, as `label(of:in:)` puts them.
+  private static func stacked(_ row: [NSAttributedString], under header: [NSAttributedString]) -> NSAttributedString {
+    let text = NSMutableAttributedString()
+    for (column, cell) in row.enumerated() where cell.length > 0 {
+      let line = NSMutableAttributedString()
+      if column > 0, header.indices.contains(column), header[column].length > 0 {
+        line.append(header[column])
+        line.append(NSAttributedString(string: ": ", attributes: header[column].attributes(at: 0, effectiveRange: nil)))
+      }
+      line.append(cell)
+      if text.length > 0 { text.append(NSAttributedString(string: "\n", attributes: cell.attributes(at: 0, effectiveRange: nil))) }
+      text.append(line)
+    }
+    guard let style = text.length > 0 ? text.attribute(.paragraphStyle, at: 0, effectiveRange: nil) as? NSParagraphStyle : nil else { return text }
+    guard let paragraph = style.mutableCopy() as? NSMutableParagraphStyle else { return text }
+    paragraph.alignment = .natural
+    text.addAttribute(.paragraphStyle, value: paragraph, range: NSRange(location: 0, length: text.length))
+    return text
   }
 
   private static func label(of row: [[InlineRun]], in table: TableBlock) -> String {
@@ -294,25 +333,35 @@ nonisolated private struct Builder {
   private mutating func appendFootnote(_ footnote: FootnoteBlock) {
     if !hasFootnotes {
       hasFootnotes = true
-      let rule = attributes(font: body(), color: style.palette.rule, paragraph: centeredStyle(before: 0.8, after: 0.6))
+      var rule = attributes(font: body(), color: style.palette.rule, paragraph: centeredStyle(before: 0.8, after: 0.6))
+      rule[.keepsWithNext] = true
       output.append(NSAttributedString(string: "———\n", attributes: rule))
     }
     let base = attributes(font: ReaderFonts.font(appearance.typeface, size: size * 0.85), color: style.palette.secondaryText, paragraph: listStyle(depth: 0, level: 0))
-    appendParagraph(footnote.runs, base: base, bold: false, italic: false, prefix: "\(footnote.number).\t")
+    appendParagraph(footnote.runs, base: base, bold: false, italic: false, marker: "\(footnote.number).")
   }
 
-  private mutating func appendParagraph(_ runs: [InlineRun], base: [NSAttributedString.Key: Any], bold: Bool, italic: Bool, prefix: String = "") {
+  private mutating func appendParagraph(_ runs: [InlineRun], base: [NSAttributedString.Key: Any], bold: Bool, italic: Bool, marker: String = "") {
     let start = output.length
-    if !prefix.isEmpty { output.append(NSAttributedString(string: prefix, attributes: base)) }
+    if !marker.isEmpty { output.append(spaced(marker, attributes: base)) }
     let textStart = output.length
     for run in runs { output.append(inline(run, base: base, bold: bold, italic: italic, link: nil)) }
     let range = NSRange(location: textStart, length: output.length - textStart)
     output.append(NSAttributedString(string: "\n", attributes: base))
     guard !ParagraphHash.normalizedText(runs.plainText).isEmpty else {
-      if range.length == 0, prefix.isEmpty { output.deleteCharacters(in: NSRange(location: start, length: output.length - start)) }
+      if range.length == 0, marker.isEmpty { output.deleteCharacters(in: NSRange(location: start, length: output.length - start)) }
       return
     }
     recordSpan(range)
+  }
+
+  /// Widens the space after a marker up to the text's indent. A tab stop would not do: TextKit 2 shrinks the tab of a line it hyphenates.
+  private func spaced(_ marker: String, attributes: [NSAttributedString.Key: Any]) -> NSAttributedString {
+    let text = NSMutableAttributedString(string: marker + "\u{00A0}", attributes: attributes)
+    guard let paragraph = attributes[.paragraphStyle] as? NSParagraphStyle else { return text }
+    let gap = paragraph.headIndent - paragraph.firstLineHeadIndent - text.size().width
+    text.addAttribute(.kern, value: max(gap, -size * 0.1), range: NSRange(location: text.length - 1, length: 1))
+    return text
   }
 
   private mutating func recordSpan(_ range: NSRange) {
@@ -324,9 +373,9 @@ nonisolated private struct Builder {
 
   private mutating func appendList(_ list: ListBlock, depth: Int, level: Int) {
     for (offset, item) in list.items.enumerated() {
-      let marker = list.isOrdered ? "\(list.start + offset).\t" : level.isMultiple(of: 2) ? "•\t" : "◦\t"
+      let marker = list.isOrdered ? "\(list.start + offset)." : level.isMultiple(of: 2) ? "•" : "◦"
       let base = attributes(font: body(), color: depth > 0 ? style.palette.secondaryText : textColor, paragraph: listStyle(depth: depth, level: level))
-      if !item.runs.isEmpty { appendParagraph(item.runs, base: base, bold: false, italic: false, prefix: marker) }
+      if !item.runs.isEmpty { appendParagraph(item.runs, base: base, bold: false, italic: false, marker: marker) }
       for nested in item.lists { appendList(nested, depth: depth, level: level + 1) }
     }
   }
@@ -354,7 +403,8 @@ nonisolated private struct Builder {
       let fontSize = fontSize(of: base)
       attributes[.font] = ReaderFonts.font(appearance.typeface, size: fontSize * 0.7)
       attributes[.baselineOffset] = fontSize * 0.35
-      attributes[.foregroundColor] = PlatformColor(style.palette.link)
+      attributes[.foregroundColor] = PlatformColor(notes[number] == nil ? style.palette.text : style.palette.link)
+      attributes[.footnoteReference] = notes[number]
       return NSAttributedString(string: "\(number)", attributes: attributes)
     case .link(let runs, let target):
       return joined(runs, base: base, bold: bold, italic: italic, link: link ?? ReaderLinks.url(for: target))
@@ -477,8 +527,6 @@ nonisolated private struct Builder {
     let indent = indent(depth: depth) + size * 1.4 * Double(level)
     paragraph.firstLineHeadIndent = indent + size * 0.4
     paragraph.headIndent = indent + size * 1.8
-    paragraph.tabStops = [NSTextTab(textAlignment: .natural, location: paragraph.headIndent)]
-    paragraph.defaultTabInterval = size * 1.8
     paragraph.alignment = .natural
     paragraph.paragraphSpacing = size * appearance.paragraphSpacing * 0.5
     return paragraph

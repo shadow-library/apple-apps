@@ -72,6 +72,43 @@ struct RichChapterLayoutTests {
     #expect(rows(in: rendered.text).map(\.label) == ["Name, Level", "Mara, Level: 12", "Teo, Level: 9"])
   }
 
+  @Test("should stack a row under its headers' names once its words no longer fit")
+  func shouldStackRows() throws {
+    let table = "| Attribute | Value | Change |\n|---|--:|---|\n| Strength | 12 | increased |"
+    let standard = rows(in: build(try source(table)).text)
+    let large = rows(in: build(try source(table), size: .accessibility).text)
+
+    #expect(standard.map { $0.isStacked(in: Self.page) } == [false, false])
+    #expect(large.map { $0.isStacked(in: Self.page) } == [true, true])
+    #expect(large[1].stackedText == "Strength\nValue: 12\nChange: increased")
+  }
+
+  @Test("should start the text of every item of a list at the same indent", arguments: ContentSize.allCases.map(\.rawValue))
+  func shouldAlignListItems(size: CGFloat) throws {
+    let text = build(try source("- It remembers every name\n- It never forgets a debt\n\n9. Nine\n10. Ten"), size: try #require(ContentSize(rawValue: size))).text
+    let string = text.string as NSString
+
+    for item in ["It remembers", "It never", "Nine", "Ten"] {
+      let start = string.range(of: item).location
+      let line = string.lineRange(for: NSRange(location: start, length: 0))
+      let style = try #require(text.attribute(.paragraphStyle, at: start, effectiveRange: nil) as? NSParagraphStyle)
+      let marker = text.attributedSubstring(from: NSRange(location: line.location, length: start - line.location)).size().width
+      #expect(abs(style.firstLineHeadIndent + marker - style.headIndent) < 0.5)
+    }
+  }
+
+  @Test("should carry a footnote's text on its number and find it from beside the number")
+  func shouldLinkFootnotes() throws {
+    let text = build(try source("It keeps names[^a] well.\n\n[^a]: The keeper too.")).text
+    let string = text.string as NSString
+    let number = string.range(of: "names").upperBound
+
+    #expect(TextGeometry.footnote(at: number, in: text)?.text == "The keeper too.")
+    #expect(TextGeometry.footnote(at: number + 1, in: text)?.number == 1)
+    #expect(TextGeometry.footnote(at: 0, in: text) == nil)
+    #expect(TextGeometry.footnote(at: string.length, in: text) == nil)
+  }
+
   @Test("should fit every row in the page at any text size", arguments: ContentSize.allCases.map(\.rawValue))
   func shouldFitRows(size: CGFloat) throws {
     let rendered = build(try rich(), size: try #require(ContentSize(rawValue: size)))

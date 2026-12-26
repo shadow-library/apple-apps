@@ -47,7 +47,18 @@ nonisolated enum ReaderFonts {
     let weight: PlatformFont.Weight = bold ? .semibold : .regular
     let base: PlatformFont =
       typeface == .mono ? .monospacedSystemFont(ofSize: size, weight: weight) : designed(.systemFont(ofSize: size, weight: weight), typeface: typeface, size: size)
-    return italic ? italicized(base, size: size) : base
+    guard italic else { return base }
+    return typeface == .rounded ? slanted(base, size: size) : italicized(base, size: size)
+  }
+
+  /// The system's rounded design has no italic face.
+  private static func slanted(_ font: PlatformFont, size: CGFloat) -> PlatformFont {
+    let slope: CGFloat = 0.2
+    #if canImport(UIKit)
+      return UIFont(descriptor: font.fontDescriptor.withMatrix(CGAffineTransform(a: 1, b: 0, c: slope, d: 1, tx: 0, ty: 0)), size: size)
+    #else
+      return NSFont(descriptor: font.fontDescriptor.withMatrix(AffineTransform(m11: 1, m12: 0, m21: slope, m22: 1, tX: 0, tY: 0)), size: size) ?? font
+    #endif
   }
 
   /// The Mac’s body style is a control size, so it reads at a fixed size instead of Dynamic Type.

@@ -203,4 +203,43 @@ struct ReaderTextLayoutTests {
     #expect(await task.value == nil)
     #expect(cache.cached(key) == nil)
   }
+
+  @Test("should open every page again from the place it keeps, whatever the page starts with")
+  func shouldReopenEveryPage() throws {
+    let prose = (1...12).map { "Paragraph \($0) runs on long enough to wrap across a few lines of a narrow page, and then a little further still." }
+    let markdown = (0..<20).map { "\(prose[$0 % 12])\n\n---\n\n- A key\n- A coat\n\n1. One\n2. Two[^\($0)]" }.joined(separator: "\n\n")
+    let notes = (0..<20).map { "[^\($0)]: The harbor office counts the keeper too, note \($0)." }.joined(separator: "\n")
+    let rendered = ChapterTextBuilder.build(try source("\(markdown)\n\n\(notes)", title: "Long"), style: style())
+
+    for height in [180.0, 240, 330] {
+      let pages = ChapterPaginator.paginate(rendered.text, pageSize: CGSize(width: 260, height: height))
+      #expect(pages.count > 10)
+      for (index, range) in pages.ranges.enumerated().dropLast() {
+        let anchor = rendered.spans.anchor(ofPage: range, reachedEnd: false)
+        #expect(pages.page(containing: rendered.spans.offset(for: anchor)) == index)
+      }
+      #expect(rendered.spans.anchor(ofPage: try #require(pages.ranges.last), reachedEnd: true).fraction == .end)
+    }
+  }
+
+  @Test("should find the place between two paragraphs again")
+  func shouldRoundTripBetweenParagraphs() throws {
+    let rendered = ChapterTextBuilder.build(try source("Before.\n\n---\n\nAfter."), style: style())
+    let rule = (rendered.text.string as NSString).range(of: "*  *  *").location
+
+    let anchor = rendered.spans.anchor(at: rule, reachedEnd: false)
+
+    #expect(rendered.spans.offset(for: anchor) == rule)
+  }
+
+  @Test("should keep the footnotes' rule on the page of the first footnote")
+  func shouldKeepFootnoteRule() throws {
+    for count in 1...14 {
+      let lead = (1...count).map { "Step \($0)." }.joined(separator: "\n\n")
+      let text = ChapterTextBuilder.build(try source("\(lead) Last[^1].\n\n[^1]: The harbor office counts the keeper too."), style: style()).text
+      let rule = (text.string as NSString).range(of: "———").location
+      let pages = ChapterPaginator.paginate(text, pageSize: CGSize(width: 320, height: 300))
+      #expect(pages.page(containing: rule) == pages.page(containing: rule + 4))
+    }
+  }
 }

@@ -541,6 +541,16 @@
         }
       }
     },
+    "New or revised": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New or revised"
+          }
+        }
+      }
+    },
     "Next: %@": {
       "localizations": {
         "en": {
@@ -607,6 +617,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Note"
+          }
+        }
+      }
+    },
+    "Note %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note %lld"
           }
         }
       }
@@ -1087,16 +1107,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unread"
-          }
-        }
-      }
-    },
-    "Updated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updated"
           }
         }
       }

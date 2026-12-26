@@ -74,11 +74,11 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
         },
         Step("Contents", expected: "Contents lists the chapters, marking the one being read.") { context in
           try context.tap(ReaderAccessibilityID.contents)
-          try context.waitFor(ReaderAccessibilityID.contentsDone)
+          try context.waitFor(ReaderAccessibilityID.contentsClose)
         },
         Step("Bookmarks", expected: "Bookmarks says there are none and offers to add one.", coverageExemptions: ReaderFlows.chapterText) { context in
-          try context.tap(ReaderAccessibilityID.contentsDone)
-          try context.waitForAbsence(ReaderAccessibilityID.contentsDone)
+          try context.tap(ReaderAccessibilityID.contentsClose)
+          try context.waitForAbsence(ReaderAccessibilityID.contentsClose)
           try context.showReaderControls()
           try context.tap(ReaderAccessibilityID.bookmarks)
           try context.waitFor(ReaderAccessibilityID.bookmarksDone)

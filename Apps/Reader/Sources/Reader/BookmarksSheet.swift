@@ -16,7 +16,7 @@ struct BookmarksSheet: View {
           Text("No bookmarks yet", tableName: "Reader"), systemImage: "bookmark",
           message: Text("Add a bookmark to come back to this paragraph later.", tableName: "Reader"), identifier: ReaderAccessibilityID.bookmarksEmpty)
       } else {
-        List(bookmarks, id: \.id) { bookmark in row(bookmark) }
+        List(bookmarks, id: \.id) { bookmark in row(bookmark).listRowBackground(Color.clear) }
           .listStyle(.plain)
       }
     }
@@ -29,9 +29,8 @@ struct BookmarksSheet: View {
     )
     .presentationDetents([.medium, .large])
     .sheet(isPresented: $isAdding) { AddBookmarkSheet(model: model) }
-    .confirmationDialog(
-      Text("Remove this bookmark?", tableName: "Reader"), isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), titleVisibility: .visible,
-      presenting: removal
+    .shadowAlert(
+      Text("Remove this bookmark?", tableName: "Reader"), isPresented: Binding(get: { removal != nil }, set: { if !$0 { removal = nil } }), presenting: removal
     ) { bookmark in
       Button(role: .destructive) {
         Task { await model.removeBookmark(bookmark) }
@@ -90,6 +89,7 @@ struct BookmarksSheet: View {
         }
         .labelStyle(.iconOnly)
         .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+        .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
       .foregroundStyle(ShadowColor.textSecondary)
@@ -112,15 +112,15 @@ struct AddBookmarkSheet: View {
   var body: some View {
     Form {
       Section {
-        TextField(text: $note, axis: .vertical) {
+        TextField(text: $note, prompt: Text("Note", tableName: "Reader").shadowPrompt(), axis: .vertical) {
           Text("Note", tableName: "Reader")
         }
         .lineLimit(3...8)
         .accessibilityIdentifier(ReaderAccessibilityID.addBookmarkNote)
       } header: {
-        if let chapter = model.currentChapter { Text(verbatim: ReaderText.chapterName(chapter)) }
+        if let chapter = model.currentChapter { ShadowSectionHeader(Text(verbatim: ReaderText.chapterName(chapter))) }
       } footer: {
-        Text("The bookmark marks the paragraph at the top of the page.", tableName: "Reader")
+        ShadowSectionFooter(Text("The bookmark marks the paragraph at the top of the page.", tableName: "Reader"))
       }
     }
     .formStyle(.grouped)
