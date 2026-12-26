@@ -47,6 +47,16 @@
             try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
             try context.waitFor(LibraryAccessibilityID.chapterRow(chapter: "c2"))
           },
+          Step("Mark it as finished", expected: "The page's menu holds the library's commands, and now offers to mark it as being read.") { context in
+            try context.tap(LibraryAccessibilityID.novelMenu)
+            try context.tapMenuItem(LibraryAccessibilityID.menuFinish)
+            try context.tap(LibraryAccessibilityID.novelMenu)
+            try context.waitFor(LibraryAccessibilityID.menuReading)
+          } assertions: { context in
+            try context.requirePresent(LibraryAccessibilityID.menuRemoveDownload, because: "the novel is on this device")
+            try context.requirePresent(LibraryAccessibilityID.menuRemove, because: "the novel can leave the library from its page")
+            try context.tapMenuItem(LibraryAccessibilityID.menuReading)
+          },
           Step("Open Search", expected: "Search says every downloaded chapter is searchable.") { context in
             try context.open("search")
             try context.waitFor(SearchAccessibilityID.indexComplete)

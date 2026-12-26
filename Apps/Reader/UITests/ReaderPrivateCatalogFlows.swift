@@ -409,6 +409,7 @@
           Step("Remove it", expected: "The warning is gone, and the page says GitHub needs a token on this device.") { context in
             try context.reveal(SettingsAccessibilityID.sourceRemoveToken)
             try context.tap(SettingsAccessibilityID.sourceRemoveToken)
+            try context.tap(SettingsAccessibilityID.sourceRemoveAccessConfirm)
             try context.waitFor(SettingsAccessibilityID.sourceTokenStatus)
           } assertions: { context in
             try context.requireAbsent(SettingsAccessibilityID.sourceElsewhere, because: "nothing is saved any more")
