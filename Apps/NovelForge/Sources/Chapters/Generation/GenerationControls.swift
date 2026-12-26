@@ -9,6 +9,8 @@ struct GenerationControls: View {
   let context: NovelContext
   let chapter: Int
   let row: ChapterRow?
+  let hasPlan: Bool
+  @Environment(NovelNavigator.self) private var navigator
   @Environment(JobRuntimes.self) private var runtimes
   @Environment(AIServices.self) private var services
   @State private var jobs = ReadObserver<ChapterJobBoard>()
@@ -18,10 +20,11 @@ struct GenerationControls: View {
 
   private static let fallbackClock = LeaseClock(trusted: nil)
 
-  init(context: NovelContext, chapter: Int, row: ChapterRow?) {
+  init(context: NovelContext, chapter: Int, row: ChapterRow?, hasPlan: Bool) {
     self.context = context
     self.chapter = chapter
     self.row = row
+    self.hasPlan = hasPlan
     _model = State(initialValue: GenerationModel(novel: context.novel, chapter: chapter))
   }
 
@@ -33,7 +36,7 @@ struct GenerationControls: View {
     Group {
       if row?.stage != .final {
         VStack(alignment: .leading, spacing: Spacing.space3) {
-          if let line { progress(line) }
+          if let line, line.isRunning { progress(line) }
           actions(busy: line != nil)
           notice
         }
@@ -55,7 +58,7 @@ struct GenerationControls: View {
     }
     .aiProviderSheet(isPresented: $model.needsProvider, services: services) { options = model.providerConnected() }
     .aiConsentSheet($model.consent, services: services, store: context.store) { model.consentAllowed(on: runtimes.existing(for: context.store)) }
-    .alert(Text(verbatim: model.failure?.headline ?? ""), isPresented: isFailing, presenting: model.failure) { _ in
+    .shadowAlert(Text(verbatim: model.failure?.headline ?? ""), isPresented: isFailing, presenting: model.failure) { _ in
       Button {
         model.failure = nil
       } label: {
@@ -71,7 +74,23 @@ struct GenerationControls: View {
     return stage != .planned
   }
 
+  @ViewBuilder
   private func actions(busy: Bool) -> some View {
+    if hasPlan || busy {
+      generateButton(busy: busy)
+    } else if hasDraft {
+      note(Text("Regenerating writes a chapter from its plan. This chapter has none.", tableName: "Generation")).accessibilityIdentifier(ChapterAccessibilityID.generationNoPlan)
+    } else {
+      Button {
+        navigator.show(.chat)
+      } label: {
+        Label(title: { Text("Plan This Chapter", tableName: "Generation") }, icon: { Image(systemName: "list.bullet.rectangle") })
+      }
+      .accessibilityIdentifier(ChapterAccessibilityID.generationPlan)
+    }
+  }
+
+  private func generateButton(busy: Bool) -> some View {
     Button {
       let runtime = runtimes.existing(for: context.store)
       options = model.ask(hasDraft ? .regenerate : .generate, providerReady: services.isReady(toStart: .generate, on: runtime))
@@ -101,8 +120,8 @@ struct GenerationControls: View {
 
   private func progress(_ line: ChapterJobLine) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      (line.isRunning ? JobDisplay.title(.generate) : JobDisplay.message(line)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      if line.isRunning { steps(line.step) }
+      JobDisplay.title(.generate).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+      steps(line.step)
     }
     .padding(Spacing.space3)
     .background(ShadowColor.surfaceWell, in: RoundedRectangle(cornerRadius: Radius.md))

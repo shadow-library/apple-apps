@@ -3,12 +3,19 @@ import ShadowDesignSystem
 import ShadowReading
 import SwiftUI
 
+struct ProseImages {
+  static let none = ProseImages(urls: [:], removed: [])
+
+  let urls: [String: URL]
+  let removed: Set<String>
+}
+
 struct ProseView: View {
   private let blocks: [Block]
-  private let images: [String: URL]
+  private let images: ProseImages
 
   /// `images` are the files of the novel's images by key, for text that places them.
-  init(markdown: String, keepsLineBreaks: Bool = true, images: [String: URL] = [:]) {
+  init(markdown: String, keepsLineBreaks: Bool = true, images: ProseImages = .none) {
     blocks = ProseBlocks.parse(markdown, keepsLineBreaks: keepsLineBreaks)
     self.images = images
   }
@@ -22,7 +29,7 @@ struct ProseView: View {
 
 private struct ProseBlockList: View {
   let blocks: [Block]
-  let images: [String: URL]
+  let images: ProseImages
   var spacing = Spacing.space4
   var isAside = false
 
@@ -39,20 +46,22 @@ private struct ProseBlockList: View {
     switch block {
     case .heading(let level, let runs):
       Text(ProseBlocks.attributed(runs)).shadowFont(level == 1 ? .title2 : level == 2 ? .title3 : .headline).foregroundStyle(ShadowColor.textPrimary)
+        .proseDirection(of: runs.plainText)
         .accessibilityAddTraits(.isHeader)
     case .paragraph(let runs):
-      Text(ProseBlocks.attributed(runs)).shadowFont(.body).foregroundStyle(color).lineSpacing(Spacing.space1)
+      Text(ProseBlocks.attributed(runs)).shadowFont(.body).foregroundStyle(color).lineSpacing(Spacing.space1).proseDirection(of: runs.plainText)
     case .blockquote(let blocks):
       AnyView(ProseBlockList(blocks: blocks, images: images, spacing: Spacing.space2, isAside: true))
         .padding(.leading, Spacing.space4)
         .overlay(alignment: .leading) { Rectangle().fill(ShadowColor.borderDefault).frame(width: 2) }
     case .list(let list):
-      ProseList(list: list, level: 0, color: color)
+      ProseList(list: list, level: 0, color: color).proseDirection(of: list.items.first?.runs.plainText ?? "")
     case .thematicBreak:
       Text(verbatim: "* * *").shadowFont(.body).foregroundStyle(ShadowColor.textTertiary).frame(maxWidth: .infinity)
         .accessibilityLabel(Text(ChapterFormat.sceneBreak.label))
     case .image(let image):
-      ProseImage(caption: image.alt, url: Self.key(of: image).flatMap { images[$0] })
+      let key = Self.key(of: image)
+      ProseImage(caption: image.alt, url: key.flatMap { images.urls[$0] }, isRemoved: key.map(images.removed.contains) ?? false)
     case .codeBlock(_, let text):
       Text(verbatim: text).shadowFont(.monoBody).foregroundStyle(color).padding(Spacing.space3).frame(maxWidth: .infinity, alignment: .leading)
         .background(ShadowColor.surfaceWell, in: RoundedRectangle(cornerRadius: Radius.lg))
@@ -62,6 +71,7 @@ private struct ProseBlockList: View {
       ProsePanel(panel: panel) { AnyView(ProseBlockList(blocks: panel.blocks, images: images, spacing: Spacing.space2, isAside: panel.kind == .note)) }
     case .footnote(let footnote):
       Text(AttributedString("\(footnote.number). ") + ProseBlocks.attributed(footnote.runs)).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+        .proseDirection(of: footnote.runs.plainText)
     }
   }
 
@@ -194,6 +204,7 @@ struct ProseImage: View {
 
   let caption: String
   let url: URL?
+  var isRemoved = false
   @State private var picture: CGImage?
   @State private var isUnreadable = false
 
@@ -202,7 +213,7 @@ struct ProseImage: View {
       if let picture {
         Image(decorative: picture, scale: 1).resizable().scaledToFit().frame(maxHeight: 420).clipShape(RoundedRectangle(cornerRadius: Radius.lg))
       } else if url == nil || isUnreadable {
-        Label(title: { Text("This image isn’t on this device", tableName: "Images") }, icon: { Image(systemName: "photo") })
+        Label(title: { absence }, icon: { Image(systemName: "photo") })
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary)
       } else {
         ProgressView()
@@ -215,6 +226,7 @@ struct ProseImage: View {
     .accessibilityElement(children: .ignore)
     .accessibilityAddTraits(.isImage)
     .accessibilityLabel(caption.isEmpty ? Text("Image", tableName: "Images") : Text(verbatim: caption))
+    .accessibilityValue(url == nil || isUnreadable ? absence : Text(verbatim: ""))
     .task(id: url) {
       guard let url else {
         picture = nil
@@ -223,5 +235,9 @@ struct ProseImage: View {
       picture = await ImageEncoder.thumbnail(of: url, maximumPixels: Self.maximumPixels)
       isUnreadable = picture == nil
     }
+  }
+
+  private var absence: Text {
+    isRemoved ? Text("This image was removed", tableName: "Images") : Text("This image isn’t on this device", tableName: "Images")
   }
 }

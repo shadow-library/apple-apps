@@ -77,6 +77,26 @@ final class ReaderModel {
     }
   }
 
+  func deleteDraft(of chapter: Int) async -> Bool {
+    if let editor = editors[chapter] {
+      guard await editor.settledBase() != nil else { return false }
+    }
+    do {
+      try await service.removeDraft(chapter: chapter)
+      drop(chapter)
+      return true
+    } catch {
+      fail(error)
+      return false
+    }
+  }
+
+  /// A refusal only leaves the blank draft in the list, where the writer can delete it.
+  func removeUntouchedDraft(of chapter: Int) async {
+    guard editors[chapter] == nil else { return }
+    try? await service.removeUntouchedDraft(chapter: chapter)
+  }
+
   func restore(revision: String, in chapter: Int, current: String) async -> Bool {
     var base = current
     if let editor = editors[chapter] {

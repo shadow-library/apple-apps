@@ -9,12 +9,12 @@ struct VersionsView: View {
   let context: NovelContext
   let chapter: Int
   @Environment(ReaderModel.self) private var model
-  @Environment(NovelNavigator.self) private var navigator
+  @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var observer = ReadObserver<GenerationVersions>()
   @State private var generation = 0
-  @State private var restoring: VersionEntry?
+  @State private var restoring: VersionRestore?
   @State private var isRestoring = false
-  @State private var currentRevision: String?
   @State private var comparing: ComparePair?
 
   var body: some View {
@@ -25,19 +25,21 @@ struct VersionsView: View {
         let locator = ChapterLocator(novel: context.novel, chapter: chapter)
         await observer.run { store.observe(GenerationVersions.self, locator) }
       }
-      .confirmationDialog(
-        Text("Restore this version?", tableName: "Reader"), isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), titleVisibility: .visible,
-        presenting: restoring
-      ) { entry in
+      .shadowAlert(
+        Text("Restore this version?", tableName: "Reader"), isPresented: Binding(get: { restoring != nil }, set: { if !$0 { restoring = nil } }), presenting: restoring
+      ) { version in
         Button {
-          Task { await restore(entry) }
+          Task { await restore(version) }
         } label: {
           Text("Restore", tableName: "Reader")
         }
+        .shadowDialogDefaultAction()
+        .accessibilityIdentifier(ChapterAccessibilityID.versionsRestoreConfirm)
         Button(role: .cancel) {
         } label: {
           Text("Cancel", tableName: "Reader")
         }
+        .accessibilityIdentifier(ChapterAccessibilityID.versionsRestoreCancel)
       } message: { _ in
         Text("Your current text is kept as a version. The restored text needs approving again.", tableName: "Reader")
       }
@@ -45,7 +47,7 @@ struct VersionsView: View {
       .sheet(item: $comparing) { pair in
         CompareVersionsSheet(context: context, chapter: chapter, entries: pair.entries, older: pair.older, newer: pair.newer)
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.error.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
       ) {
         Button {
@@ -90,33 +92,37 @@ struct VersionsView: View {
 
   private func list(_ entries: [VersionEntry], kept: ChapterText?, loaded: GenerationVersions) -> some View {
     let current = entries.first { $0.version.isCurrent }?.version.revision
+    let groups = VersionGrouping.group(entries, tags: loaded.tags)
     return List {
       if loaded.generating {
         Text("This chapter is being written. Versions can be compared now and restored once it has finished.", tableName: "Generation").shadowFont(.footnote)
           .foregroundStyle(ShadowColor.textSecondary)
       }
       if let kept { keptRow(kept) }
-      ForEach(VersionGrouping.group(entries, tags: loaded.tags)) { group in
-        Section {
-          ForEach(group.entries) { entry in row(entry, current: current, loaded: loaded, entries: entries) }
-        } header: {
-          groupHeader(group)
-        }
+      ForEach(groups) { group in
+        groupHeader(group, isOnly: groups.count == 1).listRowSeparator(.hidden)
+        ForEach(group.entries) { entry in row(entry, current: current, loaded: loaded, entries: entries) }
       }
     }
     .listStyle(.inset)
     .shadowScreen(.pushed)
   }
 
-  private func groupHeader(_ group: VersionGroup) -> some View {
-    HStack(spacing: Spacing.space2) {
+  /// A row, not a section header: a pinned header has no background and is drawn over the versions that scroll under it.
+  private func groupHeader(_ group: VersionGroup, isOnly: Bool) -> some View {
+    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
+    return layout {
       switch group.kind {
       case .run(let number): Text("Run \(number)", tableName: "Generation")
-      case .other: Text("Other versions", tableName: "Generation")
+      case .other: isOnly ? Text("All versions", tableName: "Generation") : Text("Not from a run", tableName: "Generation")
       }
-      Spacer()
+      if !typeSize.isAccessibilitySize { Spacer(minLength: Spacing.space2) }
       Text("\(group.entries.count) versions", tableName: "Generation").monospacedDigit()
     }
+    .shadowFont(.subheadline)
+    .foregroundStyle(ShadowColor.textSecondary)
+    .accessibilityElement(children: .combine)
+    .accessibilityAddTraits(.isHeader)
   }
 
   private func keptRow(_ kept: ChapterText) -> some View {
@@ -134,43 +140,50 @@ struct VersionsView: View {
 
   private func row(_ entry: VersionEntry, current: String?, loaded: GenerationVersions, entries: [VersionEntry]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(spacing: Spacing.space3) {
-        Text(entry.version.created.date, format: .dateTime.day().month().year().hour().minute()).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-        ChapterDisplay.source(entry.version.source?.known).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-        if entry.version.isCurrent { Text("Current", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.accent) }
-        if loaded.judged.contains(entry.version.revision) { Text("Judged", tableName: "Generation").shadowFont(.caption).foregroundStyle(ShadowColor.infoText) }
-        if entry.version.isApproved { Text("Approved", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.successText) }
-        Spacer()
-        Text("\(entry.words) words", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary).monospacedDigit()
-        if !entry.version.isCurrent, let current {
-          Button {
-            comparing = ComparePair(entries: entries, older: entry.version.revision, newer: current)
-          } label: {
-            Text("Compare", tableName: "Generation")
-          }
-          Button {
-            restoring = entry
-            currentRevision = current
-          } label: {
-            Text("Restore", tableName: "Reader")
-          }
-          .disabled(isRestoring || !loaded.canRestore(entry))
-        }
+      Text(entry.version.created.date, format: .dateTime.day().month().year().hour().minute()).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+      ShadowFlowLayout {
+        ChapterDisplay.source(entry.version.source?.known).foregroundStyle(ShadowColor.textSecondary)
+        Text("\(entry.words) words", tableName: "Reader").foregroundStyle(ShadowColor.textSecondary).monospacedDigit()
+        if entry.version.isCurrent { Text("Current", tableName: "Reader").foregroundStyle(ShadowColor.accentText) }
+        if loaded.judged.contains(entry.version.revision) { Text("Judged", tableName: "Generation").foregroundStyle(ShadowColor.infoText) }
+        if entry.version.isApproved { Text("Approved", tableName: "Reader").foregroundStyle(ShadowColor.successText) }
       }
+      .shadowFont(.caption)
       if let title = ChapterDisplay.title(entry.title) { Text(verbatim: title).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary) }
       if !entry.excerpt.isEmpty {
         Text(verbatim: entry.excerpt).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(3)
       }
+      if !entry.version.isCurrent, let current { actions(on: entry, current: current, canRestore: loaded.canRestore(entry), entries: entries) }
     }
     .padding(.vertical, Spacing.space1)
   }
 
-  private func restore(_ entry: VersionEntry) async {
-    guard let currentRevision else { return }
+  /// Each button has an explicit style: in a list row, automatic ones all fire on one tap anywhere in the row.
+  private func actions(on entry: VersionEntry, current: String, canRestore: Bool, entries: [VersionEntry]) -> some View {
+    ShadowFlowLayout {
+      Button {
+        comparing = ComparePair(entries: entries, older: entry.version.revision, newer: current)
+      } label: {
+        Text("Compare", tableName: "Generation")
+      }
+      .accessibilityIdentifier(ChapterAccessibilityID.versionsCompareRow(entry.version.revision))
+      Button {
+        restoring = VersionRestore(revision: entry.version.revision, current: current)
+      } label: {
+        Text("Restore…", tableName: "Reader")
+      }
+      .disabled(isRestoring || !canRestore)
+      .accessibilityIdentifier(ChapterAccessibilityID.versionsRestoreRow(entry.version.revision))
+    }
+    .buttonStyle(.bordered)
+    .tint(ShadowColor.accent)
+  }
+
+  private func restore(_ version: VersionRestore) async {
     isRestoring = true
     defer { isRestoring = false }
-    guard await model.restore(revision: entry.version.revision, in: chapter, current: currentRevision) else { return }
-    navigator.pop(.reader)
+    guard await model.restore(revision: version.revision, in: chapter, current: version.current) else { return }
+    dismiss()
   }
 
   @ToolbarContentBuilder
@@ -200,4 +213,9 @@ struct ComparePair: Identifiable {
   let newer: String
 
   var id: String { older + "/" + newer }
+}
+
+private struct VersionRestore {
+  let revision: String
+  let current: String
 }

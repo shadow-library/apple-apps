@@ -11,13 +11,13 @@ import SwiftUI
 
 struct PlanStart: View {
   let context: NovelContext
-  /// Changes each time Waiting on you asks for the plan cards.
-  let reveal: Int
+  let model: PlanStartModel
+  let presenter: ChatCardsPresenter
+  /// The cards no message came after.
+  let cards: [PlanStartCardPlace]
   let isBusy: Bool
   @Environment(JobRuntimes.self) private var runtimes
   @Environment(AIServices.self) private var services
-  @State private var model: PlanStartModel
-  @State private var presenter = ChatCardsPresenter()
   @State private var reread = 0
   @State private var stopping: ChapterJobLine?
   @State private var failure: PresentedError?
@@ -25,63 +25,61 @@ struct PlanStart: View {
   @State private var awaitsConsent = false
 
   private static let fallbackClock = LeaseClock(trusted: nil)
-  private static let cardsAnchor = "plan-start-cards"
-
-  init(context: NovelContext, reveal: Int, isBusy: Bool) {
-    self.context = context
-    self.reveal = reveal
-    self.isBusy = isBusy
-    _model = State(initialValue: PlanStartModel(context: context))
-  }
+  static let cardsAnchor = "plan-start-cards"
 
   var body: some View {
+    @Bindable var model = model
     let runtime = runtimes.existing(for: context.store)
     let clock = runtime?.clock ?? Self.fallbackClock
-    ScrollViewReader { proxy in
-      content(runtime: runtime)
-        .onChange(of: reveal) { withAnimation { proxy.scrollTo(Self.cardsAnchor, anchor: .top) } }
-    }
-    .task(id: reread) { await model.observe(now: clock.now()) }
-    .task(id: model.state.value?.changesAt) {
-      guard let changesAt = model.state.value?.changesAt else { return }
-      let delay = max(0, changesAt.timeIntervalSince(clock.now().date))
-      guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
-      reread += 1
-    }
-    .confirmationDialog(Text("Discard this plan?", tableName: "PlanCard"), isPresented: isDiscarding, titleVisibility: .visible, presenting: presenter.discarding) { card in
-      Button(role: .destructive) {
-        Task { await card.discard() }
-      } label: {
-        Text("Discard", tableName: "PlanCard")
+    content(runtime: runtime)
+      .task(id: reread) { await model.observe(now: clock.now()) }
+      .task(id: model.state.value?.changesAt) {
+        guard let changesAt = model.state.value?.changesAt else { return }
+        let delay = max(0, changesAt.timeIntervalSince(clock.now().date))
+        guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
+        reread += 1
       }
-      .shadowDestructiveDialogAction()
-    } message: { _ in
-      Text("Nothing in it becomes the chapter’s plan. You can plan the chapter again.", tableName: "PlanCard")
-    }
-    .confirmationDialog(Text("Stop planning?", tableName: "PlanCard"), isPresented: isStopping, presenting: stopping) { line in
-      Button(role: .destructive) {
-        failure = nil
-        Task { failure = await runtime?.cancel(line.job) }
-      } label: {
-        Text("Stop Job", tableName: "PlanCard")
+      .shadowAlert(Text("Discard this plan?", tableName: "PlanCard"), isPresented: isDiscarding, presenting: presenter.discarding) { card in
+        Button(role: .destructive) {
+          Task { await card.discard() }
+        } label: {
+          Text("Discard", tableName: "PlanCard")
+        }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(ChatAccessibilityID.planDiscardConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Keep It", tableName: "PlanCard")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(ChatAccessibilityID.planDiscardCancel)
+      } message: { _ in
+        Text("Nothing in it becomes the chapter’s plan. You can plan the chapter again.", tableName: "PlanCard")
       }
-      Button(role: .cancel) {
-      } label: {
-        Text("Keep It", tableName: "PlanCard")
+      .shadowAlert(Text("Stop planning?", tableName: "PlanCard"), isPresented: isStopping, presenting: stopping) { line in
+        Button(role: .destructive) {
+          failure = nil
+          Task { failure = await runtime?.cancel(line.job) }
+        } label: {
+          Text("Stop Job", tableName: "PlanCard")
+        }
+        Button(role: .cancel) {
+        } label: {
+          Text("Keep It", tableName: "PlanCard")
+        }
+      } message: { _ in
+        Text("It stops on every device. You can plan the chapter again later.", tableName: "PlanCard")
       }
-    } message: { _ in
-      Text("It stops on every device. You can plan the chapter again later.", tableName: "PlanCard")
-    }
-    .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
-    .aiProviderSheet(isPresented: $model.needsProvider, services: services) { makePlan() }
-    .onChange(of: runtime?.consentNeeded != nil) { _, needed in
-      guard needed, awaitsConsent, let request = runtime?.consentNeeded else { return }
-      awaitsConsent = false
-      gate.ask(request)
-    }
-    .onChange(of: model.state.value?.isPlanning) { previous, planning in
-      if previous == true && planning == false { awaitsConsent = false }
-    }
+      .providerGate(gate, services: services, store: context.store) { runtime?.consentAllowed() }
+      .aiProviderSheet(isPresented: $model.needsProvider, services: services) { makePlan() }
+      .onChange(of: runtime?.consentNeeded != nil) { _, needed in
+        guard needed, awaitsConsent, let request = runtime?.consentNeeded else { return }
+        awaitsConsent = false
+        gate.ask(request)
+      }
+      .onChange(of: model.state.value?.isPlanning) { previous, planning in
+        if previous == true && planning == false { awaitsConsent = false }
+      }
   }
 
   private func content(runtime: JobRuntime?) -> some View {
@@ -119,11 +117,7 @@ struct PlanStart: View {
       note(Text("Plans waiting on you are not up to date on this device yet.", tableName: "PlanCard"))
     }
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      ForEach(model.cards, id: \.self) { proposal in
-        PlanStartCard(proposal: proposal, context: context, presenter: presenter).id(proposal)
-          .accessibilityElement(children: .contain)
-          .accessibilityIdentifier(ChatAccessibilityID.planStartCard(proposal))
-      }
+      ForEach(cards) { card in PlanStartCard(card: card, model: model, presenter: presenter) }
     }
     .id(Self.cardsAnchor)
     if let failure {
@@ -147,22 +141,23 @@ struct PlanStart: View {
   }
 
   private func panel(_ next: Int, runtime: JobRuntime?) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space3) {
+    @Bindable var model = model
+    return VStack(alignment: .leading, spacing: Spacing.space3) {
       Text("What happens in chapter \(next)", tableName: "PlanCard").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      TextField(text: $model.direction, prompt: Text("Optional. She sells the lamp, and regrets it by nightfall.", tableName: "PlanCard"), axis: .vertical) {
+      TextField(text: $model.direction, prompt: Text("Optional. She sells the lamp, and regrets it by nightfall.", tableName: "PlanCard").shadowPrompt(), axis: .vertical) {
         Text("What happens in chapter \(next)", tableName: "PlanCard")
       }
       .lineLimit(2...5)
       .shadowField()
       .disabled(model.isRequesting)
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button {
           failure = nil
           makePlan()
         } label: {
           Text("Make the Plan", tableName: "PlanCard")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowProminent)
         .accessibilityIdentifier(ChatAccessibilityID.planStartMake)
         Button {
           model.close()
@@ -305,17 +300,27 @@ struct PlanStart: View {
   }
 }
 
-private struct PlanStartCard: View {
-  @State private var model: ChatProposalCardModel
-  private let presenter: ChatCardsPresenter
-
-  init(proposal: UUID, context: NovelContext, presenter: ChatCardsPresenter) {
-    self.presenter = presenter
-    _model = State(initialValue: ChatProposalCardModel(proposal: proposal, context: context, writer: CoreChatProposalWriter(context: context)))
-  }
+struct PlanStartCard: View {
+  let card: PlanStartCardPlace
+  let model: PlanStartModel
+  let presenter: ChatCardsPresenter
 
   var body: some View {
-    ChatProposalCard(model: model, presenter: presenter)
+    ChatProposalCard(model: model.card(card.proposal), presenter: presenter)
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(ChatAccessibilityID.planStartCard(card.proposal))
+  }
+}
+
+nonisolated struct PlanStartCardPlace: Equatable, Identifiable, Sendable {
+  let proposal: UUID
+  let staged: HLCTimestamp
+
+  var id: UUID { proposal }
+
+  /// The cards by the position in `messages` they come before; those newer than every message are under `messages.count`.
+  static func grouped(_ cards: [PlanStartCardPlace], among messages: [HLCTimestamp]) -> [Int: [PlanStartCardPlace]] {
+    Dictionary(grouping: cards) { card in messages.firstIndex { $0 > card.staged } ?? messages.count }
   }
 }
 
@@ -331,7 +336,7 @@ nonisolated struct PlanStartSnapshot: Equatable, Sendable {
   let isPlanning: Bool
   let changesAt: Date?
   /// Pending and conflicted chapter_plan cards with no chat, oldest staged first.
-  let cards: [UUID]
+  let cards: [PlanStartCardPlace]
   let cardsUnavailable: Bool
 
   static func load(novel: UUID, replica: ReplicaID, now: LeaseInstant, in transaction: ReadTransaction) throws -> PlanStartSnapshot {
@@ -351,7 +356,9 @@ nonisolated struct PlanStartSnapshot: Equatable, Sendable {
     changes += [placements.changesAt].compactMap { $0 }
     let waiting = try ChatWaitingOnYou.load(novel, in: transaction).contents
     let plans = ((waiting.value?.cards ?? []) + (waiting.value?.conflicted ?? [])).filter { $0.session == .none && $0.state.kind == .known(.chapterPlan) }
-    let cards = plans.sorted { $0.state.staged == $1.state.staged ? $0.state.ref < $1.state.ref : $0.state.staged < $1.state.staged }.map(\.state.proposal)
+    let cards = plans.sorted { $0.state.staged == $1.state.staged ? $0.state.ref < $1.state.ref : $0.state.staged < $1.state.staged }.map {
+      PlanStartCardPlace(proposal: $0.state.proposal, staged: $0.state.staged)
+    }
     return PlanStartSnapshot(
       next: next, jobs: jobs, placements: placements, jobsUnavailable: chapterJobs?.jobs.isUnavailable == true || activity.isUnavailable, isPlanning: isPlanning,
       changesAt: changes.min(), cards: cards, cardsUnavailable: waiting.isUnavailable)
@@ -384,7 +391,8 @@ final class PlanStartModel {
   private(set) var isRequesting = false
   var needsProvider = false
   private(set) var refusal: PresentedError?
-  private(set) var cards: [UUID] = []
+  private(set) var cards: [PlanStartCardPlace] = []
+  @ObservationIgnored private var cardModels: [UUID: ChatProposalCardModel] = [:]
   private let observer = ReadObserver<PlanStartSnapshot>()
 
   init(context: NovelContext) {
@@ -401,8 +409,15 @@ final class PlanStartModel {
       onValue: { [weak self] snapshot in self?.keep(snapshot.cards) })
   }
 
-  private func keep(_ waiting: [UUID]) {
+  private func keep(_ waiting: [PlanStartCardPlace]) {
     cards += waiting.filter { !cards.contains($0) }
+  }
+
+  func card(_ proposal: UUID) -> ChatProposalCardModel {
+    if let known = cardModels[proposal] { return known }
+    let model = ChatProposalCardModel(proposal: proposal, context: context, writer: CoreChatProposalWriter(context: context))
+    cardModels[proposal] = model
+    return model
   }
 
   func open() {

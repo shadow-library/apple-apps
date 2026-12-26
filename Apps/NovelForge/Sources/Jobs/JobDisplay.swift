@@ -8,6 +8,7 @@ enum JobDisplay {
   static func chip(_ status: ChapterStatus) -> (label: String, intent: ShadowBadgeIntent, systemImage: String) {
     switch status {
     case .drafting: (String(localized: "Draft", table: "Jobs"), .neutral, "pencil.line")
+    case .waitingToGenerate: (String(localized: "Not started", table: "Jobs"), .neutral, "clock")
     case .generating(let step?): (String(localized: "Generating · \(progress(.generate, step))", table: "Jobs"), .info, "sparkles")
     case .generating(nil): (String(localized: "Generating", table: "Jobs"), .info, "sparkles")
     case .needsReview: (String(localized: "Needs review", table: "Jobs"), .warning, "exclamationmark.bubble")
@@ -92,7 +93,7 @@ enum JobDisplay {
     case .you: String(localized: "Waiting for you to run it", table: "Jobs")
     case .worker(let name?): String(localized: "Waiting for \(name)", table: "Jobs")
     case .worker(nil): String(localized: "Waiting for the Mac that runs jobs", table: "Jobs")
-    case .noWorker: String(localized: "No Mac runs jobs", table: "Jobs")
+    case .noWorker: String(localized: "Not started: no Mac runs jobs", table: "Jobs")
     case .requester(let name?): String(localized: "Waiting for \(name)", table: "Jobs")
     case .requester(nil): String(localized: "Waiting for the device that asked for it", table: "Jobs")
     }

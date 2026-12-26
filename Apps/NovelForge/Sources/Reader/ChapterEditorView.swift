@@ -4,6 +4,7 @@ import SwiftUI
 
 struct ChapterEditorView: View {
   @Bindable var editor: ChapterEditorModel
+  let plannedTitle: String?
   let onLeave: () -> Void
   @State private var replaced: ChapterText?
   @State private var confirmingLeave = false
@@ -11,7 +12,7 @@ struct ChapterEditorView: View {
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       banner
-      TextField(text: $editor.draftTitle, prompt: Text("Untitled chapter", tableName: "Reader")) { Text("Chapter title", tableName: "Reader") }
+      TextField(text: $editor.draftTitle, prompt: ChapterDisplay.name(editor.chapter, title: plannedTitle).shadowPrompt()) { Text("Chapter title", tableName: "Reader") }
         .shadowField(identifier: ChapterAccessibilityID.editorTitle)
         .disabled(!editor.isEditable)
       ShadowTextEditor(
@@ -22,7 +23,7 @@ struct ChapterEditorView: View {
       footer
     }
     .onChange(of: editor.text) { editor.textChanged() }
-    .confirmationDialog(Text("Leave the editor?", tableName: "Reader"), isPresented: $confirmingLeave, titleVisibility: .visible) {
+    .shadowAlert(Text("Leave the editor?", tableName: "Reader"), isPresented: $confirmingLeave) {
       Button(role: .destructive) {
         onLeave()
       } label: {
@@ -47,7 +48,7 @@ struct ChapterEditorView: View {
         Text("A newer version of this chapter arrived", tableName: "Reader"),
         message: Text("Your edits are waiting. Saving would replace a version you have not read.", tableName: "Reader"), intent: .warning
       ) {
-        HStack {
+        ShadowButtonRow(spacing: Spacing.space2) {
           Button {
             editor.keepMine()
           } label: {

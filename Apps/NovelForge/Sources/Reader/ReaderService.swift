@@ -27,8 +27,18 @@ nonisolated struct ReaderService: Sendable {
 
   func importDraft(chapter: Int, prose: String, base: String?) async throws(DomainError) -> String {
     let novel = novel
-    let draft = DraftImport(prose: prose)
+    let draft = DraftImport(markdown: prose, chapter: chapter)
     return try await store.writeDomain { transaction throws(DomainError) in try ChapterDrafts.importDraft(novel: novel, chapter: chapter, draft, base: base, in: &transaction) }
+  }
+
+  func removeDraft(chapter: Int) async throws(DomainError) {
+    let novel = novel
+    try await store.writeDomain { transaction throws(DomainError) in try ChapterDrafts.remove(novel: novel, chapter: chapter, base: nil, in: &transaction) }
+  }
+
+  func removeUntouchedDraft(chapter: Int) async throws(DomainError) {
+    let novel = novel
+    try await store.writeDomain { transaction throws(DomainError) in try ChapterDrafts.removeUntouched(novel: novel, chapter: chapter, in: &transaction) }
   }
 
   func restore(chapter: Int, revision: String, base: String?) async throws(DomainError) -> String {

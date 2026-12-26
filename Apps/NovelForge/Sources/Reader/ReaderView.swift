@@ -13,6 +13,7 @@ struct ReaderView: View {
   @State private var collapsed = Set<String>()
   @State private var seen = Set<String>()
   @State private var importing = false
+  @State private var deleting: Int?
 
   var body: some View {
     content
@@ -29,10 +30,11 @@ struct ReaderView: View {
       }
       .toolbar { toolbar }
       .onChange(of: observer.state, initial: true) { collapseGoalMetVolumes() }
+      .deleteDraftAlert($deleting) { chapter in Task { _ = await model.deleteDraft(of: chapter) } }
       .fileImporter(isPresented: $importing, allowedContentTypes: DraftImportTypes.allowed) { result in
         Task { await importFile(result) }
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.error.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
       ) {
         Button {
@@ -172,7 +174,7 @@ struct ReaderView: View {
 
   private func volumeState(_ state: VolumeState) -> some View {
     switch state {
-    case .active: Text("Active", tableName: "Reader").foregroundStyle(ShadowColor.accent).shadowFont(.caption)
+    case .active: Text("Active", tableName: "Reader").foregroundStyle(ShadowColor.accentText).shadowFont(.caption)
     case .goalMet: Text("Goal met", tableName: "Reader").foregroundStyle(ShadowColor.successText).shadowFont(.caption)
     case .notStarted: Text("Not started", tableName: "Reader").foregroundStyle(ShadowColor.textSecondary).shadowFont(.caption)
     }
@@ -183,10 +185,29 @@ struct ReaderView: View {
       ChapterRowView(row: row, heading: heading, isCursor: isCursor, hasUnsavedWork: model.hasUnsavedWork(in: row.chapter))
     }
     .accessibilityIdentifier(ChapterAccessibilityID.chapterRow(row.chapter))
+    .contextMenu {
+      Group {
+        if row.stage == .drafted || row.stage == .approved { deleteButton(row.chapter) }
+      }
+      .shadowMenuContent()
+    }
+    .swipeActions {
+      if row.stage == .drafted || row.stage == .approved { deleteButton(row.chapter) }
+    }
+  }
+
+  private func deleteButton(_ chapter: Int) -> some View {
+    Button {
+      deleting = chapter
+    } label: {
+      Label(title: { Text("Delete Draft…", tableName: "Reader") }, icon: { Image(systemName: "trash") })
+    }
+    .tint(ShadowColor.dangerSolid)
+    .accessibilityIdentifier(ChapterAccessibilityID.deleteDraftRow(chapter))
   }
 
   private func startRow(next: Int) -> some View {
-    HStack {
+    ShadowButtonRow(spacing: Spacing.space2) {
       Text("Chapter \(next) is next", tableName: "Reader").foregroundStyle(ShadowColor.textSecondary)
       Spacer()
       Button {
@@ -194,7 +215,9 @@ struct ReaderView: View {
       } label: {
         Text("Start Chapter \(next)", tableName: "Reader")
       }
+      .buttonStyle(.borderless)
       .disabled(model.isStarting)
+      .accessibilityIdentifier(ChapterAccessibilityID.readerStartRow)
     }
   }
 

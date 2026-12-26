@@ -41,6 +41,41 @@ struct ReaderModelTests {
     return draft
   }
 
+  @Test("should delete a draft and leave its chapter not started")
+  func deletesADraft() async throws {
+    let fixture = try await makeFixture()
+    let model = ReaderModel(context: fixture.context)
+    let chapter = try #require(await model.startNext())
+
+    #expect(await model.deleteDraft(of: chapter))
+
+    guard case .missing = try await content(chapter, in: fixture).body else {
+      Issue.record("the draft is still there")
+      return
+    }
+  }
+
+  @Test("should drop a draft nobody wrote in, and keep one with words")
+  func dropsOnlyAnUntouchedDraft() async throws {
+    let fixture = try await makeFixture()
+    let model = ReaderModel(context: fixture.context)
+    let chapter = try #require(await model.startNext())
+    await model.removeUntouchedDraft(of: chapter)
+    guard case .missing = try await content(chapter, in: fixture).body else {
+      Issue.record("a blank draft was kept")
+      return
+    }
+
+    let written = try #require(await model.startNext())
+    let editor = model.editor(for: written, draft: try await draft(written, in: fixture))
+    editor.text.body = "The lamp went out."
+    _ = await editor.finish()
+    model.release(written)
+    await model.removeUntouchedDraft(of: written)
+
+    #expect(try await draft(written, in: fixture).editable.body == "The lamp went out.")
+  }
+
   @Test("should list a final chapter and a started draft with their stages")
   func listsStages() async throws {
     let fixture = try await makeFixture()

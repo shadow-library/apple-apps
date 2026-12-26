@@ -12,7 +12,7 @@ struct KeptTextCallout: View {
       ShadowCallout(
         Text("Text kept on this device", tableName: "Reader"), message: Text("It is not part of the chapter and is not synced.", tableName: "Reader"), intent: .warning
       ) {
-        HStack {
+        ShadowButtonRow(spacing: Spacing.space2) {
           Button {
             showing.toggle()
           } label: {
@@ -37,7 +37,7 @@ struct KeptTextCallout: View {
         }
       }
     }
-    .confirmationDialog(Text("Discard the kept text?", tableName: "Reader"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
+    .shadowConfirmationDialog(Text("Discard the kept text?", tableName: "Reader"), isPresented: $confirmingDiscard, titleVisibility: .visible) {
       Button(role: .destructive) {
         Task { await onDiscard() }
       } label: {

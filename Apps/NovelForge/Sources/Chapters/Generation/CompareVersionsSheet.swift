@@ -22,16 +22,17 @@ struct CompareVersionsSheet: View {
   }
 
   var body: some View {
-    VStack(alignment: .leading, spacing: Spacing.space4) {
-      HStack(spacing: Spacing.space3) {
-        picker(Text("From", tableName: "Generation"), selection: $older)
-        Text("with", tableName: "Generation").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-        picker(Text("With", tableName: "Generation"), selection: $newer)
+    ScrollView {
+      VStack(alignment: .leading, spacing: Spacing.space4) {
+        VStack(alignment: .leading, spacing: Spacing.space2) {
+          picker(Text("Compare", tableName: "Generation"), selection: $older, identifier: ChapterAccessibilityID.compareOlder)
+          picker(Text("With", tableName: "Generation"), selection: $newer, identifier: ChapterAccessibilityID.compareNewer)
+        }
+        result
       }
-      result
+      .padding(Spacing.space6)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
-    .padding(Spacing.space6)
-    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     .shadowSheetHeader(
       Text("Compare Versions", tableName: "Generation"), subtitle: Text("Chapter \(chapter)", tableName: "Generation"),
       contentInsets: .none, cancel: ShadowSheetCancel(Text("Done", tableName: "Generation"), systemImage: "checkmark", identifier: ChapterAccessibilityID.compareDone) { dismiss() }
@@ -45,15 +46,38 @@ struct CompareVersionsSheet: View {
     return positions[0] >= positions[1] ? (older, newer) : (newer, older)
   }
 
-  private func picker(_ label: Text, selection: Binding<String>) -> some View {
-    Picker(selection: selection) {
-      ForEach(entries) { entry in
-        Text(verbatim: name(entry)).tag(entry.version.revision)
-      }
-    } label: {
-      label
+  private func picker(_ label: Text, selection: Binding<String>, identifier: String) -> some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.space3) { pickerParts(label, selection: selection, identifier: identifier) }
+      VStack(alignment: .leading, spacing: Spacing.space1) { pickerParts(label, selection: selection, identifier: identifier) }
     }
-    .labelsHidden()
+  }
+
+  @ViewBuilder
+  private func pickerParts(_ label: Text, selection: Binding<String>, identifier: String) -> some View {
+    label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
+    let chosen = Text(verbatim: entries.first { $0.version.revision == selection.wrappedValue }.map(name) ?? "")
+    Menu {
+      Picker(selection: selection) {
+        ForEach(entries) { entry in
+          Text(verbatim: name(entry)).tag(entry.version.revision)
+        }
+      } label: {
+        label
+      }
+      .pickerStyle(.inline)
+      .labelsHidden()
+    } label: {
+      HStack(spacing: Spacing.space1) {
+        chosen.multilineTextAlignment(.leading).fixedSize(horizontal: false, vertical: true)
+        Image(systemName: "chevron.up.chevron.down").imageScale(.small).accessibilityHidden(true)
+      }
+      .frame(minHeight: ShadowMetrics.tapTarget)
+      .contentShape(Rectangle())
+    }
+    .accessibilityLabel(label)
+    .accessibilityValue(chosen)
+    .accessibilityIdentifier(identifier)
   }
 
   private func name(_ entry: VersionEntry) -> String {
@@ -79,23 +103,23 @@ struct CompareVersionsSheet: View {
   }
 
   private func ready(_ diff: VersionDiff) -> some View {
-    ScrollView {
-      VStack(alignment: .leading, spacing: Spacing.space4) {
-        if diff.isIdentical {
-          Text("These versions have the same text.", tableName: "Generation").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-        } else {
-          Text("\(diff.wordsAdded) words added · \(diff.wordsRemoved) words removed", tableName: "Generation").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-          ForEach(Array(diff.rows.enumerated()), id: \.offset) { _, row in
-            switch row {
-            case .unchanged(let count): Text("\(count) unchanged paragraphs", tableName: "Generation").shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
-            case .paragraph(let paragraph): Text(Self.attributed(paragraph)).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
-            }
+    VStack(alignment: .leading, spacing: Spacing.space4) {
+      if diff.isIdentical {
+        Text("These versions have the same text.", tableName: "Generation").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+      } else {
+        Text("\(diff.wordsAdded) words added · \(diff.wordsRemoved) words removed", tableName: "Generation").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+        ForEach(Array(diff.rows.enumerated()), id: \.offset) { _, row in
+          switch row {
+          case .unchanged(let count): Text("\(count) unchanged paragraphs", tableName: "Generation").shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
+          case .paragraph(let paragraph):
+            Text(Self.attributed(paragraph)).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
+              .proseDirection(of: paragraph.pieces.map(\.text).joined(separator: " "))
           }
         }
       }
-      .frame(maxWidth: 720, alignment: .leading)
-      .frame(maxWidth: .infinity)
     }
+    .frame(maxWidth: 720, alignment: .leading)
+    .frame(maxWidth: .infinity)
   }
 
   static func attributed(_ paragraph: DiffParagraph) -> AttributedString {

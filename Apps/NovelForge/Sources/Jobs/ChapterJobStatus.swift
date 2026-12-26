@@ -6,6 +6,7 @@ import ShadowStore
 
 nonisolated enum ChapterStatus: Equatable, Sendable {
   case drafting
+  case waitingToGenerate
   case generating(AttemptStep?)
   case needsReview
   case contradiction
@@ -171,7 +172,9 @@ nonisolated struct ChapterWorkspaceStatus: Equatable, Sendable {
     guard let row else { return .drafting }
     if row.stage == .final { return .final }
     switch row.review {
-    case .generating?: return .generating(lines.first { $0.kind == .generate }.flatMap(\.step))
+    case .generating?:
+      let line = lines.first { $0.kind == .generate }
+      return line?.isRunning == false ? .waitingToGenerate : .generating(line?.step)
     case .needsReview?: return .needsReview
     case .contradiction?: return .contradiction
     case .approved?: return lines.contains { $0.kind == .finalizeReview && ($0.isRunning || $0.isQueued) } ? .finalizing : .approved

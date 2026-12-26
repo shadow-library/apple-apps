@@ -41,6 +41,7 @@ struct ChapterFormatBar: View {
         }
         .accessibilityIdentifier(ChapterAccessibilityID.editorInsert(format.rawValue))
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Insert", tableName: "Reader") }, icon: { Image(systemName: "plus") })
         .frame(minWidth: FormatButtonStyle.side, minHeight: FormatButtonStyle.side)

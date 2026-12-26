@@ -33,6 +33,17 @@ nonisolated struct ChapterContent: ReadModel {
     var editable: ChapterText { working ?? head }
   }
 
+  enum Plan: Sendable, Equatable {
+    case none
+    case unreadable
+    case saved(ChapterPlanContent)
+
+    var content: ChapterPlanContent? {
+      guard case .saved(let content) = self else { return nil }
+      return content
+    }
+  }
+
   enum Body: Sendable, Equatable {
     case missing
     case unreadable
@@ -43,13 +54,23 @@ nonisolated struct ChapterContent: ReadModel {
   let chapter: Int
   let body: Body
   let row: ChapterRow?
+  let plan: Plan
   let kept: ChapterText?
 
   static func load(_ locator: ChapterLocator, in transaction: ReadTransaction) throws(StoreError) -> ChapterContent {
     let row = try ChapterList.load(locator.novel, in: transaction).rows.value?.first { $0.chapter == locator.chapter }
     let copy = try DraftWorkingCopy.read(novel: locator.novel, chapter: locator.chapter, in: transaction.database)
     let body = try body(of: locator, copy: copy, in: transaction)
-    return ChapterContent(chapter: locator.chapter, body: body, row: row, kept: kept(copy, beside: body))
+    return ChapterContent(chapter: locator.chapter, body: body, row: row, plan: try plan(of: locator, in: transaction), kept: kept(copy, beside: body))
+  }
+
+  private static func plan(of locator: ChapterLocator, in transaction: ReadTransaction) throws(StoreError) -> Plan {
+    guard let ref = try? ChapterPlanRecord.ref(novel: locator.novel, chapter: locator.chapter) else { return .none }
+    switch try ChapterPlanRecord.read(ref, in: transaction) {
+    case .absent: return .none
+    case .unreadable: return .unreadable
+    case .readable(let entry): return entry.isRemoved ? .none : .saved(entry.record.content)
+    }
   }
 
   private static func kept(_ copy: DraftWorkingCopy?, beside body: Body) -> ChapterText? {

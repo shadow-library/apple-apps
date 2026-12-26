@@ -18,7 +18,7 @@ struct JobsStatusTests {
     let job = try await world.requestGeneration()
 
     let here = try await world.status(.mac)
-    #expect(here.status == .generating(nil))
+    #expect(here.status == .waitingToGenerate)
     let line = try #require(here.lines.first)
     let wait = try #require(line.wait)
     #expect(line.job == job && wait.starter == .here && wait.stopped == nil && line.actions == [.runHere, .cancel])
@@ -38,7 +38,7 @@ struct JobsStatusTests {
     let line = try #require(try await world.status(.phone, consentNeeded: true).lines.first)
 
     #expect(line.wait?.starter == .noWorker && line.actions == [.runHere, .cancel])
-    #expect(JobDisplay.summary(line, now: Date()).hasPrefix(String(localized: "No Mac runs jobs", table: "Jobs")))
+    #expect(JobDisplay.summary(line, now: Date()).hasPrefix(String(localized: "Not started: no Mac runs jobs", table: "Jobs")))
   }
 
   @Test func shouldAskForConsentOnlyForAJobThisDeviceStartsItself() async throws {
@@ -197,7 +197,8 @@ struct JobsStatusTests {
   @Test func shouldLabelEveryStatusWithTheReferencesChipAndIntent() {
     let step = AttemptStep(name: "draft", index: 1)
     let table: [(ChapterStatus, String, String)] = [
-      (.drafting, "Draft", "neutral"), (.generating(nil), "Generating", "info"), (.generating(step), "Generating · Step 2 · Drafting", "info"),
+      (.drafting, "Draft", "neutral"), (.waitingToGenerate, "Not started", "neutral"), (.generating(nil), "Generating", "info"),
+      (.generating(step), "Generating · Step 2 · Drafting", "info"),
       (.needsReview, "Needs review", "warning"), (.contradiction, "Conflict", "danger"), (.approved, "Approved", "success"), (.finalizing, "Finalizing", "info"),
       (.final, "Final", "success"),
     ]

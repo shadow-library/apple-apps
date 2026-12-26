@@ -353,17 +353,6 @@
         }
       }
     },
-    "No Mac runs jobs": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "No Mac runs jobs"
-          }
-        }
-      }
-    },
     "Novel Forge needs your permission before it sends this chapter.": {
       "extractionState": "manual",
       "localizations": {
@@ -1086,6 +1075,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your AI key couldn’t be read. Try again in a moment."
+          }
+        }
+      }
+    },
+    "Not started": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not started"
+          }
+        }
+      }
+    },
+    "Not started: no Mac runs jobs": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not started: no Mac runs jobs"
           }
         }
       }

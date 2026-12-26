@@ -1,12 +1,14 @@
 import NovelForgeCore
 import ShadowAppShell
 import ShadowDesignSystem
+import ShadowReading
 import SwiftUI
 
 struct ChapterView: View {
   let context: NovelContext
   let chapter: Int
   @Environment(ReaderModel.self) private var model
+  @Environment(NovelNavigator.self) private var navigator
   @State private var observer = ReadObserver<ChapterContent>()
   @State private var generation = 0
   @State private var editing = false
@@ -15,8 +17,12 @@ struct ChapterView: View {
   @State private var commenting = false
   @State private var checking = false
   @State private var listing = ReadObserver<ChapterList>()
+  @Environment(\.dismiss) private var dismiss
   @State private var images: ImagesModel
   @State private var placingImage = false
+  @State private var replacing: DraftReplacement?
+  @State private var deleting: Int?
+  @State private var showingPlan = false
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   #endif
@@ -50,7 +56,34 @@ struct ChapterView: View {
       .fileImporter(isPresented: $importing, allowedContentTypes: DraftImportTypes.allowed) { result in
         Task { await importFile(result) }
       }
-      .alert(
+      .shadowAlert(
+        Text("Replace this chapter’s text?", tableName: "Reader"), isPresented: Binding(get: { replacing != nil }, set: { if !$0 { replacing = nil } }), presenting: replacing
+      ) { replacement in
+        Button {
+          Task { _ = await model.importProse(replacement.prose, into: chapter, currentRevision: replacement.revision) }
+        } label: {
+          Text("Replace", tableName: "Reader")
+        }
+        .accessibilityIdentifier(ChapterAccessibilityID.replaceConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "Reader")
+        }
+        .accessibilityIdentifier(ChapterAccessibilityID.replaceCancel)
+      } message: { replacement in
+        Text(
+          "The chapter has \(replacement.currentWords) words and the file has \(replacement.importedWords). The current text stays in Versions.", tableName: "Reader")
+      }
+      .deleteDraftAlert($deleting) { chapter in
+        Task {
+          guard await model.deleteDraft(of: chapter) else { return }
+          dismiss()
+        }
+      }
+      .sheet(isPresented: $showingPlan) {
+        if let plan = observer.state.value?.plan.content { ChapterPlanSheet(chapter: chapter, plan: plan) }
+      }
+      .shadowAlert(
         Text(verbatim: model.failure?.error.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } })
       ) {
         Button {
@@ -125,7 +158,7 @@ struct ChapterView: View {
       VStack(spacing: Spacing.space6) {
         missingNotice(MissingChapter(row: loaded.row, chapter: chapter, listing: chapterListing))
         if loaded.row != nil { ChapterWorkspaceStrip(context: context, chapter: chapter, row: loaded.row) }
-        GenerationControls(context: context, chapter: chapter, row: loaded.row)
+        GenerationControls(context: context, chapter: chapter, row: loaded.row, hasPlan: loaded.plan != .none)
         keptCallout(loaded)
       }
       .padding(Spacing.space6)
@@ -182,12 +215,12 @@ struct ChapterView: View {
       VStack(alignment: .leading, spacing: Spacing.space6) {
         header(loaded, title: title, amended: amended)
         ChapterWorkspaceStrip(context: context, chapter: chapter, row: loaded.row)
-        GenerationControls(context: context, chapter: chapter, row: loaded.row)
+        GenerationControls(context: context, chapter: chapter, row: loaded.row, hasPlan: loaded.plan != .none)
         ChapterFinalizeBar(context: context, content: loaded)
         stateCallouts(loaded)
         keptCallout(loaded)
         unplacedScenes(in: markdown)
-        ProseView(markdown: markdown, keepsLineBreaks: false, images: images.urls)
+        ProseView(markdown: markdown, keepsLineBreaks: false, images: images.prose)
         if let note = ChapterDisplay.title(note) {
           ShadowCallout(Text("Author’s note", tableName: "Reader"), message: Text(verbatim: note), intent: .info) { EmptyView() }
         }
@@ -234,16 +267,27 @@ struct ChapterView: View {
   }
 
   private func header(_ loaded: ChapterContent, title: String?, amended: Bool) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
+    let shown = ChapterDisplay.title(title) ?? ChapterDisplay.title(loaded.plan.content?.title)
+    return VStack(alignment: .leading, spacing: Spacing.space2) {
       HStack(spacing: Spacing.space3) {
-        ChapterDisplay.heading(chapter).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+        if shown != nil { ChapterDisplay.heading(chapter).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary) }
         if amended { Text("Amended", tableName: "Reader").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary) }
       }
-      if let title = ChapterDisplay.title(title) {
-        Text(verbatim: title).shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary)
-      } else {
-        Text("Untitled chapter", tableName: "Reader").shadowFont(.largeTitle).foregroundStyle(ShadowColor.textTertiary)
+      ChapterDisplay.name(chapter, title: shown).shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary).proseDirection(of: shown ?? "")
+      planButton(loaded)
+    }
+  }
+
+  @ViewBuilder
+  private func planButton(_ loaded: ChapterContent) -> some View {
+    if loaded.plan.content != nil {
+      Button {
+        showingPlan = true
+      } label: {
+        Label(title: { Text("Chapter Plan", tableName: "Reader") }, icon: { Image(systemName: "list.bullet.rectangle") }).shadowFont(.subheadline)
       }
+      .buttonStyle(.borderless)
+      .accessibilityIdentifier(ChapterAccessibilityID.chapterPlan)
     }
   }
 
@@ -260,9 +304,13 @@ struct ChapterView: View {
   private func editorPage(_ loaded: ChapterContent, editor: ChapterEditorModel) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
-        ChapterDisplay.heading(chapter).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+        HStack(spacing: Spacing.space3) {
+          ChapterDisplay.heading(chapter).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
+          Spacer(minLength: Spacing.space2)
+          planButton(loaded)
+        }
         stateCallouts(loaded)
-        ChapterEditorView(editor: editor) { leaveEditor(editor) }
+        ChapterEditorView(editor: editor, plannedTitle: loaded.plan.content?.title) { leaveEditor(editor) }
       }
       .padding(Spacing.space6)
       .frame(maxWidth: 720, alignment: .leading)
@@ -342,6 +390,13 @@ struct ChapterView: View {
       }
       .shadowBarItem()
       .accessibilityIdentifier(ChapterAccessibilityID.chapterImportDraft)
+      Button(role: .destructive) {
+        deleting = chapter
+      } label: {
+        Label(title: { Text("Delete Draft…", tableName: "Reader") }, icon: { Image(systemName: "trash") })
+      }
+      .shadowBarItem()
+      .accessibilityIdentifier(ChapterAccessibilityID.chapterDeleteDraft)
     }
   }
 
@@ -365,13 +420,23 @@ struct ChapterView: View {
   }
 
   private func leave() {
-    guard let editor = model.existingEditor(for: chapter) else { return }
     let model = model
     let chapter = chapter
+    let editor = model.existingEditor(for: chapter)
+    let dropsBlank = navigator.isAtRoot(.reader) && isBlankDraft
+    guard editor != nil || dropsBlank else { return }
     Task {
-      _ = await editor.finish()
-      model.release(chapter)
+      if let editor {
+        _ = await editor.finish()
+        model.release(chapter)
+      }
+      if dropsBlank { await model.removeUntouchedDraft(of: chapter) }
     }
+  }
+
+  private var isBlankDraft: Bool {
+    guard case .draft(let draft)? = observer.state.value?.body else { return false }
+    return draft.body.allSatisfy(\.isWhitespace)
   }
 
   private func openEmptyDraft() {
@@ -388,12 +453,26 @@ struct ChapterView: View {
     case .success(let url):
       do {
         let prose = try await Task.detached { try DraftFile.read(from: url) }.value
-        var revision: String?
-        if case .draft(let draft)? = observer.state.value?.body { revision = draft.revision }
-        _ = await model.importProse(prose, into: chapter, currentRevision: revision)
+        guard case .draft(let draft)? = observer.state.value?.body else {
+          _ = await model.importProse(prose, into: chapter)
+          return
+        }
+        let text = model.existingEditor(for: chapter)?.text ?? draft.editable
+        guard !text.body.allSatisfy(\.isWhitespace) else {
+          _ = await model.importProse(prose, into: chapter, currentRevision: draft.revision)
+          return
+        }
+        replacing = DraftReplacement(prose: prose, revision: draft.revision, currentWords: ReadingWords.count(in: text.body), importedWords: ReadingWords.count(in: prose))
       } catch {
         model.failure = ActionFailure(error: DraftImportErrors.presented(error))
       }
     }
   }
+}
+
+private struct DraftReplacement {
+  let prose: String
+  let revision: String
+  let currentWords: Int
+  let importedWords: Int
 }

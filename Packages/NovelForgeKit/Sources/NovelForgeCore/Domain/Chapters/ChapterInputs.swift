@@ -1,5 +1,6 @@
 import Foundation
 import ShadowCore
+import ShadowText
 
 public struct PlanKnowledge: Sendable, Equatable, JSONWritable {
   public var pov: [String]
@@ -59,6 +60,25 @@ public struct DraftImport: Sendable, Equatable {
     self.title = title
     self.summary = summary
     self.isolated = isolated
+  }
+}
+
+extension DraftImport {
+  /// A file whose only level-one heading opens it names the chapter, as the exported manuscript does; "Chapter N" is only how it writes an untitled one.
+  public init(markdown: String, chapter: Int) {
+    self.init(prose: markdown)
+    let lines = normalizeLineEndings(markdown).split(separator: "\n", omittingEmptySubsequences: false)
+    guard let first = lines.firstIndex(where: { !$0.allSatisfy(\.isWhitespace) }), let heading = Self.heading(lines[first]) else { return }
+    let rest = lines[(first + 1)...].drop { $0.allSatisfy(\.isWhitespace) }
+    guard !rest.isEmpty, !rest.contains(where: { Self.heading($0) != nil }) else { return }
+    prose = rest.joined(separator: "\n")
+    if heading != "Chapter \(chapter)" { title = heading }
+  }
+
+  private static func heading(_ line: Substring) -> String? {
+    guard line.hasPrefix("# ") else { return nil }
+    let text = String(line.dropFirst(2)).jsTrim()
+    return text.isEmpty ? nil : text
   }
 }
 

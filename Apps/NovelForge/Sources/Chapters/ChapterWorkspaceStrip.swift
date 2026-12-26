@@ -26,8 +26,10 @@ struct ChapterWorkspaceStrip: View {
     let clock = runtime?.clock ?? Self.fallbackClock
     let status = ChapterWorkspaceStatus(row: row, board: jobs.state.value, replica: context.store.replica, standing: runtime?.standing ?? .starting)
     VStack(alignment: .leading, spacing: Spacing.space3) {
-      let chip = JobDisplay.chip(status.status)
-      ShadowBadge(Text(verbatim: chip.label), intent: chip.intent, systemImage: chip.systemImage)
+      if status.status != .drafting || row?.stage != .planned {
+        let chip = JobDisplay.chip(status.status)
+        ShadowBadge(Text(verbatim: chip.label), intent: chip.intent, systemImage: chip.systemImage)
+      }
       ForEach(status.lines) { line in
         ShadowCallout(JobDisplay.title(line), message: JobDisplay.message(line), intent: JobDisplay.intent(line)) {
           if let runtime { actions(line, runtime: runtime) }
@@ -48,7 +50,7 @@ struct ChapterWorkspaceStrip: View {
       guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
       reread += 1
     }
-    .confirmationDialog(Text("Stop this job?", tableName: "Jobs"), isPresented: isStopping, presenting: stopping) { line in
+    .shadowAlert(Text("Stop this job?", tableName: "Jobs"), isPresented: isStopping, presenting: stopping) { line in
       Button(role: .destructive) {
         Task { failure = await runtime?.cancel(line.job) }
       } label: {
@@ -61,7 +63,7 @@ struct ChapterWorkspaceStrip: View {
     } message: { _ in
       Text("It stops on every device. You can ask for it again later.", tableName: "Jobs")
     }
-    .alert(Text(verbatim: failure?.headline ?? ""), isPresented: isFailing, presenting: failure) { _ in
+    .shadowAlert(Text(verbatim: failure?.headline ?? ""), isPresented: isFailing, presenting: failure) { _ in
       Button {
         failure = nil
       } label: {
@@ -125,6 +127,7 @@ struct ChapterWorkspaceStrip: View {
       } label: {
         JobDisplay.runHere
       }
+      .buttonStyle(.shadowProminent)
       .accessibilityIdentifier(line.identifier(action, on: .strip))
     case .resume:
       Button {

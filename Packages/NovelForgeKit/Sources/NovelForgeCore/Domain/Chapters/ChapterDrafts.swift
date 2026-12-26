@@ -66,8 +66,44 @@ public enum ChapterDrafts {
   public static func startNext(novel: UUID, in transaction: inout WriteTransaction) throws(DomainError) -> Int {
     try transaction.requireNovel(novel)
     let chapter = try nextWritableChapter(novel: novel, in: transaction)
-    _ = try start(novel: novel, chapter: chapter, DraftContent(body: "", source: .known(.handEdited), generator: .known(.human)), in: &transaction)
+    let title = try plannedTitle(novel: novel, chapter: chapter, in: transaction)
+    _ = try start(novel: novel, chapter: chapter, DraftContent(title: title, body: "", source: .known(.handEdited), generator: .known(.human)), in: &transaction)
     return chapter
+  }
+
+  /// Removes the draft and keeps its versions and the chapter's plan; text this device holds becomes a version first.
+  public static func remove(novel: UUID, chapter: Int, base: String?, in transaction: inout WriteTransaction) throws(DomainError) {
+    try transaction.requireNovel(novel)
+    let live = try transaction.liveDraft(novel: novel, chapter: chapter)
+    try requireOpen(novel: novel, chapter: chapter, head: live, base: base, in: transaction)
+    let head = try keepWorkingCopy(novel: novel, chapter: chapter, over: live, in: &transaction)
+    try storeCall { () throws(StoreError) in _ = try DraftRecord.remove(head.record.ref, in: &transaction) }
+  }
+
+  /// Removes a draft that was started and never written in: one version, no text, and no title but the planned one.
+  @discardableResult
+  public static func removeUntouched(novel: UUID, chapter: Int, in transaction: inout WriteTransaction) throws(DomainError) -> Bool {
+    guard case .live(let head) = try transaction.draft(novel: novel, chapter: chapter), try !transaction.isFinal(novel: novel, chapter: chapter) else { return false }
+    let copy = try storeCall { () throws(StoreError) in try DraftWorkingCopy.read(novel: novel, chapter: chapter, in: transaction.database) }
+    let state = try storeCall { () throws(StoreError) in try transaction.state(of: head.record.ref, scope: .vault) }
+    guard case .revisioned(let revisioned)? = state, revisioned.revisions.count == 1 else { return false }
+    let title = try plannedTitle(novel: novel, chapter: chapter, in: transaction)
+    for content in [head.content, copy?.content].compactMap({ $0 }) {
+      guard content.body.jsTrim().isEmpty, nonBlank(content.title) == title || nonBlank(content.title) == nil else { return false }
+    }
+    try requireNotGenerating(novel: novel, chapter: chapter, in: transaction)
+    try discardWorkingCopy(novel: novel, chapter: chapter, in: transaction)
+    try storeCall { () throws(StoreError) in _ = try DraftRecord.remove(head.record.ref, in: &transaction) }
+    return true
+  }
+
+  private static func plannedTitle(novel: UUID, chapter: Int, in transaction: borrowing WriteTransaction) throws(DomainError) -> String? {
+    nonBlank(try transaction.planHead(novel: novel, chapter: chapter)?.record.content.title)
+  }
+
+  private static func nonBlank(_ text: String?) -> String? {
+    guard let trimmed = text?.jsTrim(), !trimmed.isEmpty else { return nil }
+    return trimmed
   }
 
   /// Commits this device's working copy as the next revision (on leaving the editor or approving); nil when it holds none, DRF_013 when it is over an old head.

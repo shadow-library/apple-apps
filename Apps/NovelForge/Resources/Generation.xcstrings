@@ -133,6 +133,17 @@
         }
       }
     },
+    "All versions": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All versions"
+          }
+        }
+      }
+    },
     "Another device is already writing this chapter.": {
       "extractionState": "manual",
       "localizations": {
@@ -309,17 +320,6 @@
         }
       }
     },
-    "From": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "From"
-          }
-        }
-      }
-    },
     "Generate": {
       "extractionState": "manual",
       "localizations": {
@@ -408,6 +408,17 @@
         }
       }
     },
+    "Not from a run": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not from a run"
+          }
+        }
+      }
+    },
     "OK": {
       "extractionState": "manual",
       "localizations": {
@@ -441,17 +452,6 @@
         }
       }
     },
-    "Other versions": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other versions"
-          }
-        }
-      }
-    },
     "Pick two different versions": {
       "extractionState": "manual",
       "localizations": {
@@ -459,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pick two different versions"
+          }
+        }
+      }
+    },
+    "Plan This Chapter": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan This Chapter"
           }
         }
       }
@@ -503,6 +514,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Regenerate…"
+          }
+        }
+      }
+    },
+    "Regenerating writes a chapter from its plan. This chapter has none.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regenerating writes a chapter from its plan. This chapter has none."
           }
         }
       }
@@ -724,17 +746,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Writes the chapter from its plan, then checks it and repairs what the checks find."
-          }
-        }
-      }
-    },
-    "with": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "with"
           }
         }
       }

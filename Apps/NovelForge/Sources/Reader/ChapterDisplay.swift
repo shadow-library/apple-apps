@@ -12,6 +12,11 @@ enum ChapterDisplay {
     Text("Chapter \(chapter)", tableName: "Reader")
   }
 
+  static func name(_ chapter: Int, title: String?) -> Text {
+    guard let title = Self.title(title) else { return heading(chapter) }
+    return Text(verbatim: title)
+  }
+
   static func title(_ title: String?) -> String? {
     guard let trimmed = title?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
     return trimmed

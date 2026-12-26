@@ -170,6 +170,65 @@ struct DraftSaveTests {
     #expect(try await book.view(1) == LifecycleView(review: .needsReview))
   }
 
+  @Test func shouldStartAPlannedChapterUnderItsPlannedTitle() async throws {
+    let book = try await ChapterBook.make()
+    let novel = book.novel
+    var edit = ChapterBook.planEdit()
+    edit.title = "The Tide"
+    try await book.plan(1, edit)
+    try await book.run { try ChapterDrafts.startNext(novel: novel, in: &$0) }
+    #expect(try await book.draftContent(1)?.title == "The Tide")
+  }
+
+  @Test func shouldRemoveADraftAndKeepItsVersionsAndPlan() async throws {
+    let book = try await ChapterBook.make()
+    let novel = book.novel
+    try await book.plan(1)
+    let head = try await book.draft(1, "First.")
+    try await book.save(1, "First, held.", base: head)
+    try await book.run { try ChapterDrafts.remove(novel: novel, chapter: 1, base: head, in: &$0) }
+    let bodies = try #require(try await book.history(1)).revisions.compactMap(\.body.body?.body)
+    #expect(bodies.contains("First.") && bodies.contains("First, held."))
+    #expect(try await book.planContent(1)?.body == "The plan.")
+    #expect(try await book.workingCopy(1) == nil)
+    await book.expect(.draftNotFound(1)) { try ChapterDrafts.remove(novel: novel, chapter: 1, base: nil, in: &$0) }
+    #expect(try await book.run { try ChapterDrafts.startNext(novel: novel, in: &$0) } == 1)
+  }
+
+  @Test func shouldRefuseToRemoveAFinalChapterOrADraftThatChangedSince() async throws {
+    let book = try await ChapterBook.make()
+    let novel = book.novel
+    try await book.finalized(through: 1)
+    await book.expect(.draftFinal(1)) { try ChapterDrafts.remove(novel: novel, chapter: 1, base: nil, in: &$0) }
+    let head = try await book.draft(2)
+    await book.expect(.draftConflict(chapter: 2, head: head)) { try ChapterDrafts.remove(novel: novel, chapter: 2, base: "v:read", in: &$0) }
+  }
+
+  @Test func shouldRemoveAnUntouchedDraftOnly() async throws {
+    let book = try await ChapterBook.make()
+    let novel = book.novel
+    try await book.run { try ChapterDrafts.startNext(novel: novel, in: &$0) }
+    #expect(try await book.run { try ChapterDrafts.removeUntouched(novel: novel, chapter: 1, in: &$0) })
+    #expect(try await book.run { try !ChapterDrafts.removeUntouched(novel: novel, chapter: 1, in: &$0) })
+    try await book.run { try ChapterDrafts.startNext(novel: novel, in: &$0) }
+    try await book.save(1, "", title: "Named", base: nil)
+    #expect(try await book.run { try !ChapterDrafts.removeUntouched(novel: novel, chapter: 1, in: &$0) })
+  }
+
+  @Test func shouldTakeAnImportedChapterTitleFromTheHeadingThatOpensTheFile() {
+    let titled = DraftImport(markdown: "\n# The Tide\r\n\r\nIt rises.\r\n## Later\n", chapter: 4)
+    #expect(titled.title == "The Tide")
+    #expect(titled.prose == "It rises.\n## Later\n")
+    let untitled = DraftImport(markdown: "# Chapter 4\n\nIt rises.", chapter: 4)
+    #expect(untitled.title == nil)
+    #expect(untitled.prose == "It rises.")
+    for whole in ["It rises.", "# Only a heading", "# One\n\nText.\n\n# Two\n\nText."] {
+      let plain = DraftImport(markdown: whole, chapter: 4)
+      #expect(plain.prose == whole)
+      #expect(plain.title == nil)
+    }
+  }
+
   @Test func shouldCommitTheWorkingCopyBeforeApprovingIt() async throws {
     let book = try await ChapterBook.make()
     let first = try await book.draft(1, "A")

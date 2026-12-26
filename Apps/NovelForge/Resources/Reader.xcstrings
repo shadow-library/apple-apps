@@ -177,6 +177,17 @@
         }
       }
     },
+    "Chapter %lld goes back to not started, and any plan for it stays. If you start it again, its earlier text is in Versions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld goes back to not started, and any plan for it stays. If you start it again, its earlier text is in Versions."
+          }
+        }
+      }
+    },
     "Chapter %lld has no draft yet": {
       "extractionState": "manual",
       "localizations": {
@@ -217,6 +228,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chapter %lld lost its approval."
+          }
+        }
+      }
+    },
+    "Chapter Plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter Plan"
           }
         }
       }
@@ -331,6 +353,50 @@
         }
       }
     },
+    "Delete Draft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Draft"
+          }
+        }
+      }
+    },
+    "Delete Draft…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete Draft…"
+          }
+        }
+      }
+    },
+    "Delete this draft?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete this draft?"
+          }
+        }
+      }
+    },
+    "Direction": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Direction"
+          }
+        }
+      }
+    },
     "Discard": {
       "extractionState": "manual",
       "localizations": {
@@ -393,6 +459,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Edited in chat"
+          }
+        }
+      }
+    },
+    "Ends on": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends on"
           }
         }
       }
@@ -806,6 +883,17 @@
         }
       }
     },
+    "Plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plan"
+          }
+        }
+      }
+    },
     "Planned": {
       "extractionState": "manual",
       "localizations": {
@@ -823,6 +911,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quote"
+          }
+        }
+      }
+    },
+    "Replace": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace"
+          }
+        }
+      }
+    },
+    "Replace this chapter’s text?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replace this chapter’s text?"
           }
         }
       }
@@ -856,6 +966,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Restored"
+          }
+        }
+      }
+    },
+    "Restore…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restore…"
           }
         }
       }
@@ -921,6 +1042,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scene Break"
+          }
+        }
+      }
+    },
+    "Scenes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scenes"
           }
         }
       }
@@ -1126,6 +1258,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "That version no longer exists."
+          }
+        }
+      }
+    },
+    "The chapter has %lld words and the file has %lld. The current text stays in Versions.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chapter has %1$lld words and the file has %2$lld. The current text stays in Versions."
           }
         }
       }
@@ -1416,6 +1559,17 @@
         }
       }
     },
+    "Title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
     "Titles and volumes are unavailable": {
       "extractionState": "manual",
       "localizations": {
@@ -1467,17 +1621,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unsaved changes"
-          }
-        }
-      }
-    },
-    "Untitled chapter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untitled chapter"
           }
         }
       }
@@ -1543,6 +1686,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volumes are unavailable"
+          }
+        }
+      }
+    },
+    "What this chapter does": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What this chapter does"
           }
         }
       }
