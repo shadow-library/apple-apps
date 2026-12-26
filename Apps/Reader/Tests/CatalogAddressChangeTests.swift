@@ -132,6 +132,7 @@ struct CatalogAddressChangeTests {
       #expect(model.refreshFailures[source]?.detail == Self.elsewhere)
       #expect(model.accessRefusal(of: source) == Self.elsewhere)
       #expect(harness.site.authorizations.isEmpty)
+      #expect(model.needsAttention(source))
 
       if saves {
         #expect(model.save(.bearer("again"), for: there))
@@ -145,6 +146,7 @@ struct CatalogAddressChangeTests {
       #expect(model.refreshFailures[source] == nil)
       #expect(model.accessRefusal(of: source) == nil)
       #expect(harness.site.authorizations.isEmpty)
+      #expect(!model.needsAttention(source))
     }
   }
 

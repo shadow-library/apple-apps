@@ -5,6 +5,7 @@ import SwiftUI
 
 struct SourcesView: View {
   @Bindable var model: SourcesModel
+  let openSource: (UUID) -> Void
 
   var body: some View {
     ScrollView {
@@ -69,8 +70,10 @@ struct SourcesView: View {
     case .loaded(let sources):
       ShadowGroupedSection {
         ForEach(sources) { source in
-          NavigationLink(value: SettingsRoute.source(source.id)) {
-            SourceRow(source: source, facts: model.facts[source.id], credential: model.credentials[source.id])
+          Button {
+            openSource(source.id)
+          } label: {
+            SourceRow(source: source, facts: model.facts[source.id], credential: model.credentials[source.id], needsAttention: model.needsAttention(source.id))
           }
           .buttonStyle(.shadowRow)
           .accessibilityIdentifier(SettingsAccessibilityID.sourceRow(source.id))
@@ -88,6 +91,7 @@ private struct SourceRow: View {
   let source: CatalogSourceSummary
   let facts: SourceFacts?
   let credential: CredentialState?
+  let needsAttention: Bool
 
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
@@ -99,7 +103,11 @@ private struct SourceRow: View {
           SourceText.summary(source, facts: facts).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        if credential?.isPrivate == true { ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral) }
+        if needsAttention {
+          ShadowBadge(Text("Needs attention", tableName: "Settings"), intent: .warning)
+        } else if credential?.isPrivate == true {
+          ShadowBadge(Text("Private", tableName: "Settings"), intent: .neutral)
+        }
       }
       Image(systemName: "chevron.right").foregroundStyle(ShadowColor.textTertiary).accessibilityHidden(true)
     }

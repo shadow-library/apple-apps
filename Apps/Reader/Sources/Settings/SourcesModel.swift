@@ -71,6 +71,10 @@ final class SourcesModel {
     return code
   }
 
+  func needsAttention(_ source: UUID) -> Bool {
+    refreshFailures[source] != nil || credentials[source] == .elsewhere || credentials[source] == .damaged
+  }
+
   func rename(_ source: UUID, to name: String) async -> Bool {
     do {
       try await service.rename(source, to: name.trimmingCharacters(in: .whitespacesAndNewlines))

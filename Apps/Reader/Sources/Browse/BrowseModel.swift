@@ -17,6 +17,7 @@ struct BrowseContext {
 struct BrowseHooks {
   var openNovel: ((NovelID) -> Void)?
   var openReader: ((NovelID, ReadingAnchor?) -> Void)?
+  var openSource: ((UUID) -> Void)?
 }
 
 nonisolated enum BrowseRecency: String, CaseIterable, Identifiable, Sendable {
@@ -91,6 +92,7 @@ final class BrowseModel {
   private(set) var home = Loadable<BrowseHome>.loading
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
+  private(set) var refusedAccess: Set<UUID> = []
   private(set) var isOnline = true
   private(set) var mirrorRevision = 0
   @ObservationIgnored let context: BrowseContext
@@ -235,6 +237,7 @@ final class BrowseModel {
       do {
         _ = try await context.catalog.refresh(source)
         refreshFailures[source.id] = nil
+        refusedAccess.remove(source.id)
         reachedAny = true
       } catch {
         if CatalogErrors.isCancellation(error) {
@@ -243,6 +246,7 @@ final class BrowseModel {
         }
         if let catalog = error as? CatalogError, CatalogErrors.isOffline(catalog) { isOnline = false }
         refreshFailures[source.id] = CatalogErrors.presented(error)
+        if CatalogErrors.concernsAccess(error) { refusedAccess.insert(source.id) } else { refusedAccess.remove(source.id) }
       }
       refreshing.remove(source.id)
     }

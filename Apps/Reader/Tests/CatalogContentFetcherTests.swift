@@ -246,7 +246,10 @@ struct CatalogNovelModelTests {
     let model = try await loaded(harness, updates: updates)
 
     model.startDownload()
+    let changed = ObservedChange { _ = model.isDownloading }
     await model.settle()
+    #expect(changed.happened)
+    #expect(!model.isDownloading)
     #expect(model.downloadFailure?.detail == "reader_update.download_missing")
     #expect(!model.addedButNotDownloaded)
   }

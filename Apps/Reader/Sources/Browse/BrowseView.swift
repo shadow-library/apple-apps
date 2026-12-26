@@ -12,32 +12,21 @@ extension View {
   func browseDestinations(context: BrowseContext, hooks: BrowseHooks) -> some View {
     navigationDestination(for: BrowseRoute.self) { route in
       switch route {
-      case .novel(let source, let novel): CatalogNovelView(source: source, novel: novel, context: context, hooks: hooks)
+      case .novel(let source, let novel): CatalogNovelView(source: source, novel: novel, context: context, hooks: hooks).id(route)
       }
-    }
-  }
-}
-
-struct BrowseTab: View {
-  let context: BrowseContext
-  let hooks: BrowseHooks
-  var source: UUID?
-  @State private var path: [BrowseRoute] = []
-
-  var body: some View {
-    NavigationStack(path: $path) {
-      BrowseView(context: context, hooks: hooks, source: source)
-        .browseDestinations(context: context, hooks: hooks)
     }
   }
 }
 
 struct BrowseView: View {
   let hooks: BrowseHooks
+  let navigate: (BrowseRoute) -> Void
   @State private var model: BrowseModel
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
-  init(context: BrowseContext, hooks: BrowseHooks, source: UUID? = nil) {
+  init(context: BrowseContext, hooks: BrowseHooks, source: UUID? = nil, navigate: @escaping (BrowseRoute) -> Void) {
     self.hooks = hooks
+    self.navigate = navigate
     let model = BrowseModel(context: context)
     model.selectedSource = source
     _model = State(initialValue: model)
@@ -58,7 +47,7 @@ struct BrowseView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text("Browse", tableName: "Browse"))
-    .shadowScreen(.root)
+    .searchRootScreen()
     .browseSearchable(text: $model.search, count: model.novelCount)
     .refreshable { await model.refreshShown() }
     .toolbar { toolbar }
@@ -104,7 +93,17 @@ struct BrowseView: View {
       if let failure = model.refreshFailures[source.id] {
         ShadowCallout(
           Text("\(source.name) couldn’t be refreshed", tableName: "Browse"), message: failure.text, intent: .warning,
-          identifier: BrowseAccessibilityID.refreshFailure(source.id))
+          identifier: BrowseAccessibilityID.refreshFailure(source.id)
+        ) {
+          if model.refusedAccess.contains(source.id), let openSource = hooks.openSource {
+            Button {
+              openSource(source.id)
+            } label: {
+              Text("Open Catalog", tableName: "Browse")
+            }
+            .accessibilityIdentifier(BrowseAccessibilityID.openSource(source.id))
+          }
+        }
       }
     }
     if model.isRefreshing {
@@ -162,7 +161,7 @@ struct BrowseView: View {
           Text("No matches", tableName: "Browse"), kind: .noResults,
           message: Text("No novel in these catalogs matches. Try fewer words or clear the filters.", tableName: "Browse"), identifier: BrowseAccessibilityID.noResults)
       } else {
-        BrowseList(hits: hits, model: model, row: BrowseAccessibilityID.resultRow)
+        BrowseList(hits: hits, model: model, navigate: navigate, row: BrowseAccessibilityID.resultRow)
           .accessibilityIdentifier(BrowseAccessibilityID.resultsSection)
       }
     }
@@ -202,7 +201,7 @@ struct BrowseView: View {
         if !home.tags.isEmpty { tags(home.tags) }
         VStack(alignment: .leading, spacing: Spacing.space2) {
           ShadowSectionHeader(Text("All novels", tableName: "Browse"))
-          BrowseList(hits: home.all, model: model, row: BrowseAccessibilityID.novelRow)
+          BrowseList(hits: home.all, model: model, navigate: navigate, row: BrowseAccessibilityID.novelRow)
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(BrowseAccessibilityID.allSection)
@@ -210,16 +209,20 @@ struct BrowseView: View {
     }
   }
 
+  private var recentWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 208 : 104 }
+
   private func recent(_ hits: [CatalogSearchHit]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       ShadowSectionHeader(Text("Recently updated", tableName: "Browse"))
       ScrollView(.horizontal) {
         LazyHStack(alignment: .top, spacing: Spacing.space3) {
           ForEach(hits, id: \.rowKey) { hit in
-            NavigationLink(value: BrowseRoute.novel(source: hit.source, novel: hit.entry.id)) {
+            Button {
+              navigate(.novel(source: hit.source, novel: hit.entry.id))
+            } label: {
               VStack(alignment: .leading, spacing: Spacing.space1) {
                 CoverView(request: hit.coverRequest, badges: CoverBadges(newChapters: nil, isOnDevice: true))
-                  .frame(width: 104)
+                  .frame(width: recentWidth)
                   .overlay(alignment: .topLeading) {
                     Text("Ch. \(hit.entry.chapters)", tableName: "Browse")
                       .shadowFont(.caption2)
@@ -236,7 +239,7 @@ struct BrowseView: View {
                   Text(updated, format: .relative(presentation: .named)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
                 }
               }
-              .frame(width: 104, alignment: .leading)
+              .frame(width: recentWidth, alignment: .leading)
             }
             .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
@@ -272,46 +275,49 @@ struct BrowseView: View {
     let tags = model.home.value?.tags ?? []
     HStack(spacing: Spacing.space2) {
       Menu {
-        ShadowMenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
-          model.filters.tag = nil
-        } title: {
-          Text("Any Tag", tableName: "Browse")
-        }
-        ForEach(tags, id: \.tag) { tag in
-          ShadowMenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
-            model.filters.tag = tag.tag
+        Group {
+          ShadowMenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
+            model.filters.tag = nil
           } title: {
-            Text(verbatim: tag.tag)
+            Text("Any Tag", tableName: "Browse")
           }
-        }
-        Divider()
-        if !languages.isEmpty {
-          ShadowMenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
-            model.filters.language = nil
-          } title: {
-            Text("Any Language", tableName: "Browse")
-          }
-          ForEach(languages, id: \.self) { language in
-            ShadowMenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
-              model.filters.language = language
+          ForEach(tags, id: \.tag) { tag in
+            ShadowMenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
+              model.filters.tag = tag.tag
             } title: {
-              Text(verbatim: BrowseText.language(language))
+              Text(verbatim: tag.tag)
             }
           }
           Divider()
-        }
-        ShadowMenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
-          model.filters.recency = nil
-        } title: {
-          Text("Any Time", tableName: "Browse")
-        }
-        ForEach(BrowseRecency.allCases) { recency in
-          ShadowMenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
-            model.filters.recency = recency
+          if !languages.isEmpty {
+            ShadowMenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
+              model.filters.language = nil
+            } title: {
+              Text("Any Language", tableName: "Browse")
+            }
+            ForEach(languages, id: \.self) { language in
+              ShadowMenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
+                model.filters.language = language
+              } title: {
+                Text(verbatim: BrowseText.language(language))
+              }
+            }
+            Divider()
+          }
+          ShadowMenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
+            model.filters.recency = nil
           } title: {
-            BrowseText.recency(recency)
+            Text("Any Time", tableName: "Browse")
+          }
+          ForEach(BrowseRecency.allCases) { recency in
+            ShadowMenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
+              model.filters.recency = recency
+            } title: {
+              BrowseText.recency(recency)
+            }
           }
         }
+        .shadowMenuContent()
       } label: {
         Label {
           Text("Filters", tableName: "Browse")
@@ -372,19 +378,16 @@ struct BrowseView: View {
 private struct BrowseList: View {
   let hits: [CatalogSearchHit]
   let model: BrowseModel
-  let row: (UUID, String) -> String
-
-  init(hits: [CatalogSearchHit], model: BrowseModel, row: @escaping (_ source: UUID, _ novel: String) -> String) {
-    self.hits = hits
-    self.model = model
-    self.row = row
-  }
+  let navigate: (BrowseRoute) -> Void
+  let row: (_ source: UUID, _ novel: String) -> String
 
   var body: some View {
     ShadowGroupedSection {
       LazyVStack(spacing: 0) {
         ForEach(hits, id: \.rowKey) { hit in
-          NavigationLink(value: BrowseRoute.novel(source: hit.source, novel: hit.entry.id)) {
+          Button {
+            navigate(.novel(source: hit.source, novel: hit.entry.id))
+          } label: {
             BrowseRow(hit: hit, sourceName: model.allSources.count > 1 ? model.source(hit.source)?.name : nil, isInLibrary: model.isInLibrary(hit.entry.id))
           }
           .buttonStyle(.shadowRow)

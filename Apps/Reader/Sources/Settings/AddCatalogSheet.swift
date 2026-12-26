@@ -62,7 +62,7 @@ struct AddCatalogSheet: View {
         }
         testSection
         SettingsField(label: Text("Name", tableName: "Settings")) {
-          TextField(text: $model.name, prompt: model.passed.map { Text(verbatim: $0.name) } ?? Text("Shown in Browse", tableName: "Settings")) {
+          TextField(text: $model.name, prompt: (model.passed.map { Text(verbatim: $0.name) } ?? Text("Shown in Browse", tableName: "Settings")).shadowPrompt()) {
             Text("Name", tableName: "Settings")
           }
           .submitLabel(.done)

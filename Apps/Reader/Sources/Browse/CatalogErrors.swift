@@ -24,6 +24,16 @@ enum CatalogErrors {
     }
   }
 
+  /// Whether the answer is on the catalog's own page, where its token or keys are entered.
+  static func concernsAccess(_ error: any Error) -> Bool {
+    switch error as? CatalogError {
+    case .unauthorized, .keyRejected, .signatureRejected, .accessDenied, .wrongRegion, .credentialForAnotherAddress, .tokenMissing, .tokenRejected, .repositoryRefused,
+      .invalidToken, .credentials:
+      true
+    default: false
+    }
+  }
+
   static func isOffline(_ error: CatalogError) -> Bool {
     guard case .transport(let transport) = error else { return false }
     return [.notConnectedToInternet, .networkConnectionLost, .dataNotAllowed, .internationalRoamingOff, .cannotFindHost, .timedOut].contains(transport.code)

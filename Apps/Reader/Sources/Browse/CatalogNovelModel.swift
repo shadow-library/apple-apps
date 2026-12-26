@@ -19,7 +19,7 @@ final class CatalogNovelModel {
   var failure: PresentedError?
   var reporting: CatalogReportLink?
   @ObservationIgnored let context: BrowseContext
-  @ObservationIgnored private var download: Task<Void, Never>?
+  private var download: Task<Void, Never>?
 
   init(source: UUID, novel: NovelID, context: BrowseContext) {
     self.source = source

@@ -30,9 +30,9 @@ struct SourceDetailView: View {
       await model.loadFacts(source)
     }
     .task(id: model.source(id)?.name) { name = model.source(id)?.name ?? name }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Remove this catalog?", tableName: "Settings"),
-      isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }), titleVisibility: .visible, presenting: model.removing
+      isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }), presenting: model.removing
     ) { source in
       Button(role: .destructive) {
         Task { if await model.remove(source) { dismiss() } }
@@ -50,7 +50,7 @@ struct SourceDetailView: View {
         "“\(source.name)” is removed from your library on every device. Novels you got from it stay, with every chapter you downloaded, but they’re no longer updated. Its list, and the token or keys you saved for it, are removed from each device.",
         tableName: "Settings")
     }
-    .alert(
+    .shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
       presenting: model.failure
     ) { _ in
@@ -113,7 +113,7 @@ struct SourceDetailView: View {
       }
       SettingsField(label: Text("Name", tableName: "Settings")) {
         nameLayout {
-          TextField(text: $name, prompt: Text(verbatim: source.name)) { Text("Name", tableName: "Settings") }
+          TextField(text: $name, prompt: Text(verbatim: source.name).shadowPrompt()) { Text("Name", tableName: "Settings") }
             .shadowField(identifier: SettingsAccessibilityID.sourceName)
           Button {
             Task { _ = await model.rename(source.id, to: name) }

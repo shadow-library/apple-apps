@@ -48,6 +48,7 @@ nonisolated enum BrowseAccessibilityID {
 
   static let sourceChipBase = "reader.browse.home.source"
   static let refreshFailureBase = "reader.browse.home.refresh-failure"
+  static let openSourceBase = "reader.browse.home.open-source"
   static let tagBase = "reader.browse.home.tag"
   static let tagOptionBase = "reader.browse.home.tag-option"
   static let languageOptionBase = "reader.browse.home.language-option"
@@ -58,6 +59,7 @@ nonisolated enum BrowseAccessibilityID {
   static let novelTagBase = "reader.browse.novel.tag"
 
   static func sourceChip(_ source: UUID) -> String { "\(sourceChipBase).row.\(RowKey.make(source))" }
+  static func openSource(_ source: UUID) -> String { "\(openSourceBase).row.\(RowKey.make(source))" }
   static func refreshFailure(_ source: UUID) -> String { "\(refreshFailureBase).row.\(RowKey.make(source))" }
   static func tag(_ tag: String) -> String { "\(tagBase).row.\(RowKey.make(tag))" }
   static func tagOption(_ tag: String) -> String { "\(tagOptionBase).row.\(RowKey.make(tag))" }

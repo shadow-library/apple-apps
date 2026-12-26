@@ -1,3 +1,4 @@
+import ShadowDesignSystem
 import SwiftUI
 
 #if os(iOS)
@@ -32,7 +33,7 @@ import SwiftUI
 
     func updateUIView(_ field: LeavingEmptyTextField, context: Context) {
       context.coordinator.field = self
-      field.placeholder = prompt
+      field.attributedPlaceholder = prompt.map { NSAttributedString(string: $0, attributes: [.foregroundColor: UIColor(ShadowColor.textPlaceholder)]) }
       field.returnKeyType = returnKey
       field.isEnabled = context.environment.isEnabled
       if field.window != nil, field.text != text { field.text = text }

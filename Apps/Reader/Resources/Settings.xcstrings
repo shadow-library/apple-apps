@@ -735,6 +735,16 @@
         }
       }
     },
+    "It’s deleted from this device’s Keychain. To read a private catalog here again, you enter it again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s deleted from this device’s Keychain. To read a private catalog here again, you enter it again."
+          }
+        }
+      }
+    },
     "Jurisdiction": {
       "localizations": {
         "en": {
@@ -841,6 +851,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "Needs attention": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs attention"
           }
         }
       }
@@ -991,6 +1011,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only novels you follow are checked, when you open the app: once a day, and again within hours when a catalog couldn’t be reached. A check fetches each catalog’s list of changes and the details of the novels you follow there, so the catalog can see which ones you follow. These settings apply to all your devices."
+          }
+        }
+      }
+    },
+    "Open Settings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
           }
         }
       }
@@ -1161,6 +1191,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove this catalog?"
+          }
+        }
+      }
+    },
+    "Remove what’s saved for this catalog?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove what’s saved for this catalog?"
           }
         }
       }

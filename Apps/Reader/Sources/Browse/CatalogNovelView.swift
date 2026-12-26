@@ -43,7 +43,7 @@ struct CatalogNovelView: View {
       await model.load()
       await model.measureDownload()
     }
-    .alert(
+    .shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
       presenting: model.failure
     ) { _ in
@@ -56,9 +56,9 @@ struct CatalogNovelView: View {
     } message: { failure in
       if let detail = failure.detail { Text(verbatim: detail) }
     }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Report this novel?", tableName: "Browse"),
-      isPresented: Binding(get: { model.reporting != nil }, set: { if !$0 { model.reporting = nil } }), titleVisibility: .visible, presenting: model.reporting
+      isPresented: Binding(get: { model.reporting != nil }, set: { if !$0 { model.reporting = nil } }), presenting: model.reporting
     ) { link in
       Button {
         openURL(link.url)

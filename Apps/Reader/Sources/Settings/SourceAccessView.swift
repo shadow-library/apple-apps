@@ -9,6 +9,7 @@ struct SourceAccessView: View {
   let model: SourcesModel
   let focus: FocusState<CatalogField?>.Binding
   @State private var issue: CatalogFieldIssue?
+  @State private var removing: CredentialState?
 
   private var form: SourceAccessForm { model.accessForm(of: source) }
 
@@ -40,6 +41,24 @@ struct SourceAccessView: View {
     .environment(\.catalogFields, form.fields(for: access))
     .onChange(of: form) { issue = nil }
     .onDisappear { model.forgetAccessForm(of: source.id) }
+    .shadowAlert(
+      Text("Remove what’s saved for this catalog?", tableName: "Settings"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
+      presenting: removing
+    ) { state in
+      Button(role: .destructive) {
+        model.removeCredential(for: source.id)
+      } label: {
+        Self.removalTitle(state)
+      }
+      .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveAccessConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Settings")
+      }
+      .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveAccessCancel)
+    } message: { _ in
+      Text("It’s deleted from this device’s Keychain. To read a private catalog here again, you enter it again.", tableName: "Settings")
+    }
   }
 
   private var elsewhere: some View {
@@ -116,11 +135,11 @@ struct SourceAccessView: View {
     .disabled(!form.isComplete(for: access))
     .accessibilityHint(Text(verbatim: stillNeeded(access) ?? ""))
     .accessibilityIdentifier(kind == .token ? SettingsAccessibilityID.sourceSaveToken : SettingsAccessibilityID.sourceSaveKeys)
-    if let title = removalTitle {
+    if state != .absent {
       Button(role: .destructive) {
-        model.removeCredential(for: source.id)
+        removing = state
       } label: {
-        title
+        Self.removalTitle(state)
       }
       .buttonStyle(.shadowBordered)
       .accessibilityIdentifier(SettingsAccessibilityID.sourceRemoveToken)
@@ -157,12 +176,11 @@ struct SourceAccessView: View {
     }
   }
 
-  private var removalTitle: Text? {
+  private static func removalTitle(_ state: CredentialState) -> Text {
     switch state {
-    case .absent: nil
     case .token: Text("Remove Token", tableName: "Settings")
     case .keys: Text("Remove Keys", tableName: "Settings")
-    case .elsewhere, .damaged, .unavailable: Text("Remove Saved Access", tableName: "Settings")
+    case .absent, .elsewhere, .damaged, .unavailable: Text("Remove Saved Access", tableName: "Settings")
     }
   }
 }

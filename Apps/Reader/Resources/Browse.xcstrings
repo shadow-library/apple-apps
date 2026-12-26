@@ -515,6 +515,16 @@
         }
       }
     },
+    "Open Catalog": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Catalog"
+          }
+        }
+      }
+    },
     "Open Report Page": {
       "localizations": {
         "en": {

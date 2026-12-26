@@ -38,7 +38,7 @@ struct CatalogEntryField: View {
     if field.isSecret {
       secretEntry
     } else {
-      TextField(text: $text, prompt: prompt.map { Text(verbatim: $0) }) { title }
+      TextField(text: $text, prompt: prompt.map { Text(verbatim: $0).shadowPrompt() }) { title }
         .autocorrectionDisabled()
         .textContentType(isAddress ? .URL : nil)
         .submitLabel(next == nil ? .done : .next)
@@ -57,7 +57,7 @@ struct CatalogEntryField: View {
     }
   #else
     private var secretEntry: some View {
-      SecureField(text: $text, prompt: prompt.map { Text(verbatim: $0) }) { title }
+      SecureField(text: $text, prompt: prompt.map { Text(verbatim: $0).shadowPrompt() }) { title }
         .autocorrectionDisabled()
         .textContentType(.oneTimeCode)
         .onSubmit { focus.wrappedValue = next }
