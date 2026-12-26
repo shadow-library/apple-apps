@@ -247,7 +247,7 @@ struct PendingTests {
     #expect(list.chats.count == 1 && list.chapters.count == 1)
     #expect(try await elsewhere.list().items.map(\.id) == ["review:1"])
     #expect(PendingDestination.of(try #require(list.items.first)) { $0 == cards.session } == .chat(cards.session, .proposal(card)))
-    #expect(PendingDestination.of(try #require(list.items.first)) { _ in false } == nil)
+    #expect(PendingDestination.of(try #require(list.items.first)) { _ in false } == .card(card))
   }
 
   @Test func shouldCountForTheBadgeWhatTheHomeListsAndFollowWrites() async throws {

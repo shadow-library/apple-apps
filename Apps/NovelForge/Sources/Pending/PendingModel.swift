@@ -38,16 +38,18 @@ nonisolated enum PendingDestination: Equatable, Sendable {
   case chat(UUID, ChatFocusTarget)
   /// Plan cards staged with no chat, shown with Plan next chapter.
   case plans
+  /// A card no listed chat holds, presented in place.
+  case card(UUID)
   case chapter(Int)
   /// The approved chapter's read of its Story Bible updates, presented in place.
   case finalize(Int)
 
-  /// A card in a chat this device does not list (deleted, or not received yet) has nowhere to be shown.
   @MainActor static func of(_ item: PendingItem, listed: (UUID) -> Bool) -> PendingDestination? {
     switch item.kind {
     case .chat(let chat):
       if chat.isPlan { return .plans }
-      return ChatTrayText.chat(of: chat, listed: listed).map { .chat($0, chat.target) }
+      if let session = ChatTrayText.chat(of: chat, listed: listed) { return .chat(session, chat.target) }
+      return chat.card.map { .card($0) }
     case .review(let chapter, _): return .chapter(chapter)
     case .finalize(let chapter, _): return .finalize(chapter)
     case .job(let job): return .chapter(job.chapter)
@@ -62,6 +64,7 @@ nonisolated enum PendingDestination: Equatable, Sendable {
 @Observable
 final class PendingActions {
   var finalizing: Int?
+  var card: UUID?
   var failure: PresentedError?
   var stopping: PendingJob?
   let gate = ProviderGate()
@@ -76,6 +79,7 @@ final class PendingActions {
       chats?.waiting.revealPlans()
     case .chapter(let chapter): navigator.openAbove(.reader, ReaderRoute.chapter(chapter))
     case .finalize(let chapter): finalizing = chapter
+    case .card(let proposal): card = proposal
     }
   }
 

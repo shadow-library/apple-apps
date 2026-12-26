@@ -112,6 +112,17 @@
         }
       }
     },
+    "Done": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
     "Failed": {
       "extractionState": "manual",
       "localizations": {
@@ -123,13 +134,13 @@
         }
       }
     },
-    "In chats": {
+    "Suggestions": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "In chats"
+            "value": "Suggestions"
           }
         }
       }
@@ -328,6 +339,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Story Bible Updates"
+          }
+        }
+      }
+    },
+    "Suggested Changes": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggested Changes"
           }
         }
       }

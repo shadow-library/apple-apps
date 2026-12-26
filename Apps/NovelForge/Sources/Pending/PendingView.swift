@@ -21,6 +21,7 @@ struct PendingView: View {
       .navigationTitle(Text("Waiting on You", tableName: "Pending"))
       .shadowScreen(.pushed)
       .pendingPresentations(actions, context: context)
+      .pendingObservation(model, context: context)
   }
 
   @ViewBuilder
@@ -66,7 +67,7 @@ struct PendingView: View {
         Section {
           ForEach(list.chats) { item in PendingRow(item: item, context: context, actions: actions, chats: chats) }
         } header: {
-          Text("In chats", tableName: "Pending")
+          Text("Suggestions", tableName: "Pending")
         }
       }
       if !list.chapters.isEmpty {

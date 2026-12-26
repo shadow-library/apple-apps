@@ -2,6 +2,8 @@ import Foundation
 
 nonisolated enum PendingAccessibilityID {
   static let openRowBase = "novelforge.pending.waiting.open"
+  static let cardDone = "novelforge.pending.card.done"
+  static let fixed: [String] = [cardDone]
 
   /// A row's summary, which opens where the item is settled, is named by the item's id.
   static func open(_ item: String) -> String { "\(openRowBase).row.\(ChapterAccessibilityID.normalized(item))" }

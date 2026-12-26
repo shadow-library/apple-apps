@@ -34,7 +34,7 @@ struct PendingRow: View {
       .accessibilityIdentifier(PendingAccessibilityID.open(item.id))
       buttons(runtime: runtime)
     }
-    .contextMenu { menu(runtime: runtime) }
+    .contextMenu { menu(runtime: runtime).shadowMenuContent() }
   }
 
   private var summary: some View {
@@ -132,7 +132,8 @@ private struct PendingPresentations: ViewModifier {
     let runtime = runtimes.existing(for: context.store)
     content
       .sheet(item: finalizing) { chapter in FinalizeReviewDialog(context: context, chapter: chapter.id) }
-      .confirmationDialog(Text("Cancel this job?", tableName: "Pending"), isPresented: isStopping, presenting: actions.stopping) { job in
+      .sheet(item: card) { card in PendingCardSheet(proposal: card.id, context: context) }
+      .shadowAlert(Text("Cancel this job?", tableName: "Pending"), isPresented: isStopping, presenting: actions.stopping) { job in
         Button(role: .destructive) {
           Task { await actions.stop(job, runtime: runtime) }
         } label: {
@@ -145,7 +146,7 @@ private struct PendingPresentations: ViewModifier {
       } message: { _ in
         Text("It stops on every device. You can ask for it again later.", tableName: "Pending")
       }
-      .alert(Text(verbatim: actions.failure?.headline ?? ""), isPresented: isFailing, presenting: actions.failure) { _ in
+      .shadowAlert(Text(verbatim: actions.failure?.headline ?? ""), isPresented: isFailing, presenting: actions.failure) { _ in
         Button {
           actions.failure = nil
         } label: {
@@ -161,6 +162,10 @@ private struct PendingPresentations: ViewModifier {
     Binding(get: { actions.finalizing.map(PendingChapter.init) }, set: { actions.finalizing = $0?.id })
   }
 
+  private var card: Binding<PendingCard?> {
+    Binding(get: { actions.card.map(PendingCard.init) }, set: { actions.card = $0?.id })
+  }
+
   private var isStopping: Binding<Bool> {
     Binding(get: { actions.stopping != nil }, set: { if !$0 { actions.stopping = nil } })
   }
@@ -172,6 +177,10 @@ private struct PendingPresentations: ViewModifier {
 
 private struct PendingChapter: Identifiable {
   let id: Int
+}
+
+private struct PendingCard: Identifiable {
+  let id: UUID
 }
 
 extension View {
