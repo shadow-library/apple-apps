@@ -35,7 +35,9 @@ struct FileImporterPage: View {
 
   var body: some View {
     ComponentPage(component: .fileImporter) {
-      StateSection("Button", note: "A button opens Files; on iPhone Photos is one row away. State the accepted types and size before people pick.") {
+      StateSection(
+        "Button", note: "A button opens Files; on iPhone Photos is one row away. State the accepted types and size first. The chosen file joins the transfers below."
+      ) {
         VStack(alignment: .leading, spacing: Spacing.space2) {
           Button {
             isImporting = true
@@ -54,7 +56,14 @@ struct FileImporterPage: View {
           Text("PNG or JPEG, up to 10 MB").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
         .shadowCard()
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.types) { _ in }
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: Self.types) { result in
+          if let url = try? result.get() { uploads.insert(Upload(name: url.lastPathComponent, size: "1.2 MB", symbol: "photo", state: .done), at: 0) }
+        }
+        .onChange(of: photo) { _, chosen in
+          guard chosen != nil else { return }
+          uploads.insert(Upload(name: "photo.jpeg", size: "1.2 MB", symbol: "photo", state: .done), at: 0)
+          photo = nil
+        }
       }
       if supportsDrop {
         StateSection("Drop zone", note: "iPad and Mac accept drags. While a file hovers, the zone tints accent-soft and its dashed edge turns accent.") {
@@ -66,7 +75,7 @@ struct FileImporterPage: View {
         }
       }
       StateSection(
-        "Transfers", note: "Each row is one state: uploading with progress and Cancel, done, failed with a way to retry, and queued. Uploads continue if people leave the screen."
+        "Transfers", note: "Each row is one state: uploading with progress and Cancel, done, failed with the reason, and queued. Uploads continue if people leave the screen."
       ) {
         VStack(spacing: Spacing.space3) {
           ForEach($uploads) { $upload in

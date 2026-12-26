@@ -117,16 +117,18 @@ enum DemoProse {
 struct DemoReader: View {
   var bold = false
   var italic = false
+  var paragraphs = DemoProse.paragraphs
+  var textStyle = ShadowTextStyle.body
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
-      ForEach(DemoProse.paragraphs, id: \.self) { paragraph in
+      ForEach(paragraphs, id: \.self) { paragraph in
         Text(verbatim: paragraph)
           .bold(bold)
           .italic(italic)
       }
     }
-    .shadowFont(.body)
+    .shadowFont(textStyle)
     .lineSpacing(Spacing.space1)
     .foregroundStyle(ShadowColor.textPrimary)
     .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
@@ -222,10 +224,29 @@ struct ContinueReadingAccessory: View {
 
 extension View {
   func demoInspector<Inspector: View>(isPresented: Binding<Bool>, @ViewBuilder content: @escaping () -> Inspector) -> some View {
+    modifier(DemoInspector(isPresented: isPresented, inspector: content))
+  }
+}
+
+// On iPhone the system inspector collapses to a sheet that no longer opens once it was dismissed by hand, so a compact width gets a plain sheet.
+private struct DemoInspector<Inspector: View>: ViewModifier {
+  @Binding var isPresented: Bool
+  @ViewBuilder let inspector: () -> Inspector
+  #if os(iOS)
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  #endif
+
+  func body(content: Content) -> some View {
     #if os(visionOS)
-      sheet(isPresented: isPresented, content: content)
+      content.sheet(isPresented: $isPresented, content: inspector)
+    #elseif os(iOS)
+      if horizontalSizeClass == .compact {
+        content.sheet(isPresented: $isPresented, content: inspector)
+      } else {
+        content.inspector(isPresented: $isPresented, content: inspector)
+      }
     #else
-      inspector(isPresented: isPresented, content: content)
+      content.inspector(isPresented: $isPresented, content: inspector)
     #endif
   }
 }

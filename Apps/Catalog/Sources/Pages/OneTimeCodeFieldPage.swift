@@ -26,7 +26,7 @@ struct OneTimeCodeFieldPage: View {
         VerificationCard(code: "482913")
           .shadowVerifying(Text("Verifying…"))
       }
-      StateSection("Error", note: "The boxes keep the code and select it, so typing replaces it. The row shakes once; with Reduce Motion only the colour changes.") {
+      StateSection("Error", note: "The boxes keep the code and select it, so typing replaces it. The row shakes once; with Reduce Motion only the color changes.") {
         VerificationCard(code: "551004", isFocused: true)
           .shadowValidation(Text("That code didn’t match. Check your authenticator app and try again."))
         VerificationCard(code: "551004")

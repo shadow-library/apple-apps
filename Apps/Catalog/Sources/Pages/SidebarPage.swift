@@ -73,12 +73,12 @@ struct SidebarPage: View {
       }
       .shadowListStyle(.sidebar)
       .catalogSnapshotFocus()
-      .safeAreaInset(edge: .top) {
+      .safeAreaBar(edge: .top) {
         ShadowOrganizationSwitcher("Switch novel", organizations: SidebarDemoNovel.all, selection: $novel)
           .padding(.horizontal, DemoLayout.margin)
           .padding(.vertical, Spacing.space2)
       }
-      .safeAreaInset(edge: .bottom) {
+      .safeAreaBar(edge: .bottom) {
         DemoAccountMenu(labelStyle: .avatarAndName)
           .padding(.horizontal, DemoLayout.margin)
           .padding(.vertical, Spacing.space3)

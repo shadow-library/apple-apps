@@ -24,8 +24,8 @@ struct GlassPage: View {
       }
       StateSection("Interactive", note: "Touch-down lifts, scales and brightens the glass; the system draws it. Press and hold any of these.") {
         GlassStage(height: 132, alignment: .center) {
-          HStack(spacing: Spacing.space3) {
-            ShadowIconButton("Favourite", systemImage: "heart", variant: .glass) {}
+          ShadowButtonRow {
+            ShadowIconButton("Favorite", systemImage: "heart", variant: .glass) {}
             Button("Save", systemImage: "bookmark") {}.buttonStyle(.shadowGlass)
             Button("Save", systemImage: "bookmark") {}.buttonStyle(.shadowGlass).controlSize(.large)
           }
@@ -63,7 +63,7 @@ struct GlassPage: View {
       }
       StateSection("Content stays flat", note: "Inside a card, glass is refused: glass buttons fall back to bordered and filled, and .shadowGlass draws nothing.") {
         ShadowCard {
-          HStack(spacing: Spacing.space3) {
+          ShadowButtonRow {
             Button("Save", systemImage: "bookmark") {}.buttonStyle(.shadowGlass)
             Button("Publish") {}.buttonStyle(.shadowGlassProminent)
             Text("Not glass")
@@ -77,6 +77,7 @@ struct GlassPage: View {
         }
       }
     }
+    .modifier(OpaqueTopBar())
   }
 }
 
@@ -222,6 +223,19 @@ private struct ScrollEdgeDemo: View {
     .overlay {
       RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous).strokeBorder(ShadowColor.borderDefault)
     }
+  }
+}
+
+// Glass drawn in scrolling content stays sharp under any scroll edge and prints through the title.
+private struct OpaqueTopBar: ViewModifier {
+  func body(content: Content) -> some View {
+    #if os(iOS)
+      content.toolbarBackground(ShadowColor.surfaceApp, for: .navigationBar).toolbarBackgroundVisibility(.visible, for: .navigationBar)
+    #elseif os(macOS)
+      content.scrollEdgeEffectStyle(.hard, for: .top)
+    #else
+      content
+    #endif
   }
 }
 

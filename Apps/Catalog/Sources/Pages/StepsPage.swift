@@ -39,7 +39,7 @@ private struct StepsDemo: View {
             .disabled(step == titles.count - 1)
         }
       #else
-        HStack(spacing: Spacing.space3) {
+        ShadowButtonRow(fillsWidth: true) {
           Button {
             step = max(step - 1, 0)
           } label: {
@@ -104,7 +104,7 @@ struct StepsPage: View {
       }
       StateSection(
         "Page dots",
-        note: "Only for swipeable pages of equal weight. The current page is text-primary, the rest border-strong. Tapping a dot jumps to it; VoiceOver adjusts it like a slider."
+        note: "Only for swipeable pages of equal weight. The current page is text-primary, the rest border-control. Tapping a dot jumps to it; VoiceOver adjusts it like a slider."
       ) {
         PageDotsDemo(page: 1)
         PageDotsDemo(page: 0, count: 5)

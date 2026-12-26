@@ -43,7 +43,7 @@ struct SwipeActionsPage: View {
       StateListSection(
         "Revealed",
         note:
-          "A static rendering of the system swipe: the row slides aside to reveal the leading reversible action in accent, trailing Flag in warning-solid-strong and Delete in danger-solid, each labelled with a word."
+          "A static rendering of the system swipe: the row slides aside to reveal the leading reversible action in accent, trailing Flag in warning-solid-strong and Delete in danger-solid, each labeled with a word."
       ) {
         RevealedRow(update: Update(id: 10, title: "Your streak is 12 days", detail: "Reader · 1 h", isUnread: true), edge: .leading)
         RevealedRow(update: Update(id: 11, title: "Chapter 43 of The Ninth Archive is out", detail: "Written by Mira Vale · 2 min", isUnread: false), edge: .trailing)
@@ -129,6 +129,7 @@ private struct RevealedRow: View {
   let edge: Edge
 
   private let tileWidth: CGFloat = 72
+  private let buttonSize = CGSize(width: 56, height: 36)
   private let insets = ShadowListMetrics().rowInsets
   private var revealedWidth: CGFloat { edge == .leading ? tileWidth : tileWidth * 2 }
   private var sectionRadius: CGFloat { ShadowDensity.current == .touch ? Radius.panel : 0 }
@@ -161,7 +162,7 @@ private struct RevealedRow: View {
   private var background: some View {
     HStack(spacing: 0) {
       if edge == .leading { tile("Read", "checkmark", ShadowColor.accent) }
-      ShadowColor.surfaceCard
+      ShadowDensity.current == .touch ? Color.clear : ShadowColor.surfaceCard
       if edge == .trailing {
         tile("Flag", "flag", ShadowRowActionKind.warning.token.color)
         tile("Delete", "trash", ShadowColor.dangerSolid)
@@ -169,15 +170,29 @@ private struct RevealedRow: View {
     }
   }
 
+  @ViewBuilder
   private func tile(_ title: LocalizedStringKey, _ systemImage: String, _ fill: Color) -> some View {
-    VStack(spacing: Spacing.space1) {
-      Image(systemName: systemImage).font(.body)
-      Text(title).shadowFont(.footnote)
+    if ShadowDensity.current == .touch {
+      VStack(spacing: Spacing.space1) {
+        Image(systemName: systemImage)
+          .font(.body)
+          .foregroundStyle(ShadowColor.onAccent)
+          .frame(width: buttonSize.width, height: buttonSize.height)
+          .background(fill, in: .capsule)
+        Text(title).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      }
+      .frame(width: tileWidth)
+      .frame(maxHeight: .infinity)
+    } else {
+      VStack(spacing: Spacing.space1) {
+        Image(systemName: systemImage).font(.body)
+        Text(title).shadowFont(.footnote)
+      }
+      .foregroundStyle(ShadowColor.onAccent)
+      .frame(width: tileWidth)
+      .frame(maxHeight: .infinity)
+      .background(fill)
     }
-    .foregroundStyle(ShadowColor.onAccent)
-    .frame(width: tileWidth)
-    .frame(maxHeight: .infinity)
-    .background(fill)
   }
 }
 

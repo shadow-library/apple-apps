@@ -26,11 +26,11 @@ struct ButtonPage: View {
         VStack(alignment: .leading, spacing: Spacing.space3) {
           ForEach(InteractionRow.all) { row in
             ShadowFlowLayout(spacing: Spacing.space3, lineSpacing: Spacing.space3) {
-              HStack(spacing: Spacing.space3) {
+              ShadowButtonRow {
                 Button(row.title) {}.buttonStyle(.shadowFilled)
                 Button(row.title) {}.buttonStyle(.shadowTinted)
               }
-              HStack(spacing: Spacing.space3) {
+              ShadowButtonRow {
                 Button(row.title) {}.buttonStyle(.shadowBordered)
                 Button(row.title) {}.buttonStyle(.shadowPlain)
               }
@@ -111,7 +111,7 @@ struct ButtonPage: View {
       }
       StateSection("Glass", note: "For floating chrome over content, one tinted action per group. Toolbar items take the system’s toolbar glass instead.") {
         GlassStage(height: 112, alignment: .center) {
-          HStack(spacing: Spacing.space3) {
+          ShadowButtonRow {
             Button("Save", systemImage: "bookmark") {}.buttonStyle(.shadowGlass)
             Button("Publish") {}.buttonStyle(.shadowGlassProminent)
             Button("Archive (disabled)") {}.buttonStyle(.shadowGlass).disabled(true)
@@ -119,7 +119,7 @@ struct ButtonPage: View {
         }
       }
       StateSection("Default and cancel", note: "Return triggers the default button and Escape cancels, on Mac and with an iPad keyboard.") {
-        HStack(spacing: Spacing.space3) {
+        ShadowButtonRow {
           Button("Cancel", role: .cancel) {}
             .buttonStyle(.shadowBordered)
             .keyboardShortcut(.cancelAction)

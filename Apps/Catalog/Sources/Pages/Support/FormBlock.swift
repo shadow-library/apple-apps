@@ -65,9 +65,9 @@ struct FormSection<Content: View, Header: View, Footer: View>: View {
           .listRowBackground(ShadowColor.surfaceCard)
         #endif
     } header: {
-      header
+      header.foregroundStyle(ShadowColor.textSecondary)
     } footer: {
-      footer
+      footer.foregroundStyle(ShadowColor.textSecondary)
     }
   }
 }

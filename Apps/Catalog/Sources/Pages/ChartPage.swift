@@ -79,6 +79,14 @@ private struct AppRequests: Identifiable {
   }
 }
 
+private struct ChartHeight: ViewModifier {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
+  func body(content: Content) -> some View {
+    content.frame(height: dynamicTypeSize.isAccessibilitySize ? chartHeight * 1.5 : chartHeight)
+  }
+}
+
 private func count(_ value: Double) -> Text { Text(value, format: .number.precision(.fractionLength(0))) }
 
 private struct ChartCard<Content: View, Footer: View>: View {
@@ -124,28 +132,30 @@ struct OutcomeBars: View {
           .accessibilityValue(count(point.count))
       }
       if let day = selected?.wrappedValue {
-        ShadowChartSelectionRule(x: day) {
-          ShadowChartCallout(
-            title: Text(verbatim: day), value: Text("\(count(delivered[weekdays.firstIndex(of: day) ?? 0])) · \(count(opened[weekdays.firstIndex(of: day) ?? 0]))"))
-        }
+        ShadowChartSelectionRule(x: day)
       }
     }
     .shadowChartStyle(series: outcomes) { count($0) }
     .chartXScale(domain: weekdays)
     .chartXSelection(value: selected ?? .constant(nil))
+    .shadowChartCallout(x: selected?.wrappedValue) {
+      let index = selected?.wrappedValue.flatMap(weekdays.firstIndex(of:)) ?? 0
+      ShadowChartCallout(title: Text(verbatim: weekdays[index]), value: Text("\(count(delivered[index])) · \(count(opened[index]))"))
+    }
     .shadowAccessibilityChart(
       ShadowChartAudioGraph(
         title: "Daily notification volume", summary: "Delivered and opened notifications by weekday", categories: weekdays, xTitle: "Day", yTitle: "Notifications",
         series: [.init("Delivered", values: delivered), .init("Opened", values: opened)])
     )
-    .frame(height: chartHeight)
+    .modifier(ChartHeight())
     .padding(.top, selected == nil ? 0 : Spacing.space10 + Spacing.space2)
   }
 }
 
 private struct SpendLine: View {
   var selected: Binding<Date?>?
-  var showsLatest = true
+
+  private var latest: DayValue? { selectedValue == nil ? DayValue.spend.last : nil }
 
   private var selectedValue: DayValue? {
     guard let date = selected?.wrappedValue else { return nil }
@@ -162,11 +172,9 @@ private struct SpendLine: View {
           .accessibilityValue(point.value.formatted(.currency(code: "USD")))
       }
       if let selectedValue {
-        ShadowChartSelectionRule(x: selectedValue.date) {
-          ShadowChartCallout(title: Text(selectedValue.date, format: .dateTime.day().month()), value: Text(selectedValue.value, format: .currency(code: "USD")))
-        }
-      } else if showsLatest, let last = DayValue.spend.last {
-        ShadowChartLatestMark(x: last.date, y: last.value, label: Text(last.value, format: .currency(code: "USD")), color: ShadowChartPalette.single)
+        ShadowChartSelectionRule(x: selectedValue.date)
+      } else if let latest {
+        ShadowChartLatestMark(x: latest.date, y: latest.value, color: ShadowChartPalette.single)
       }
     }
     .chartXAxis {
@@ -180,13 +188,19 @@ private struct SpendLine: View {
     }
     .shadowChartStyle { Text($0, format: .currency(code: "USD").precision(.fractionLength(0))) }
     .chartXSelection(value: selected ?? .constant(nil))
+    .shadowChartCallout(x: selectedValue?.date) {
+      if let selectedValue {
+        ShadowChartCallout(title: Text(selectedValue.date, format: .dateTime.day().month()), value: Text(selectedValue.value, format: .currency(code: "USD")))
+      }
+    }
+    .shadowChartLatestLabel(x: latest?.date, y: latest?.value, label: Text(latest?.value ?? 0, format: .currency(code: "USD")))
     .shadowAccessibilityChart(
       ShadowChartAudioGraph(
         title: "Spend this month", summary: "Synapse spend, cumulative, 1 to 14 November", categories: DayValue.spend.map { $0.date.formatted(.dateTime.day().month()) },
         xTitle: "Day",
         yTitle: "Spend", series: [.init("Spend", values: DayValue.spend.map(\.value), isContinuous: true)], format: { $0.formatted(.currency(code: "USD")) })
     )
-    .frame(height: chartHeight)
+    .modifier(ChartHeight())
     .padding(.top, selected == nil ? 0 : Spacing.space10 + Spacing.space2)
   }
 }
@@ -208,7 +222,7 @@ struct ChartPage: View {
           ShadowChartLegend(outcomes)
         }
       }
-      StateSection("Line with latest value", note: "The latest value is marked and labelled. Bars start at zero; lines may start where the data does.") {
+      StateSection("Line with latest value", note: "The latest value is marked and labeled. Bars start at zero; lines may start where the data does.") {
         ChartCard("Spend this month", "Synapse, cumulative · budget $60") {
           SpendLine()
         } footer: {
@@ -223,7 +237,7 @@ struct ChartPage: View {
           OutcomeBars(selected: $barSelection)
         }
       }
-      StateSection("Area", note: "A flat fill at low opacity under the line; one series, one colour.") {
+      StateSection("Area", note: "A flat fill at low opacity under the line; one series, one color.") {
         ChartCard("Readers", "Last 90 days") {
           Chart(DayValue.dense) { point in
             AreaMark(x: .value("Day", point.date), y: .value("Readers", point.value))
@@ -240,7 +254,7 @@ struct ChartPage: View {
               xTitle: "Day",
               yTitle: "Readers", series: [.init("Readers", values: DayValue.dense.map(\.value), isContinuous: true)])
           )
-          .frame(height: chartHeight)
+          .modifier(ChartHeight())
         }
       }
       StateSection("Stacked bars", note: "Stacks keep slot order from the bottom. Three series here; four is the most one chart should carry.") {
@@ -258,13 +272,13 @@ struct ChartPage: View {
               series: ReadingMinutes.books.map { book in .init(book, values: ReadingMinutes.week.filter { $0.book == book }.map(\.minutes)) },
               isStacked: true)
           )
-          .frame(height: chartHeight)
+          .modifier(ChartHeight())
         } footer: {
           ShadowChartLegend(ReadingMinutes.books)
         }
       }
       StateSection(
-        "Multiple series", note: "Lines share one scale and one legend. Colour is never the only cue: the legend names every series and the audio graph reads them one by one."
+        "Multiple series", note: "Lines share one scale and one legend. Color is never the only cue: the legend names every series and the audio graph reads them one by one."
       ) {
         ChartCard("Requests", "Thousands per day, by app") {
           Chart(AppRequests.week) { entry in
@@ -280,7 +294,7 @@ struct ChartPage: View {
               title: "Requests", summary: "Thousands of requests per day for Pulse, Identity and Synapse", categories: weekdays, xTitle: "Day", yTitle: "Thousands",
               series: AppRequests.apps.map { app in .init(app, values: AppRequests.week.filter { $0.app == app }.map(\.thousands), isContinuous: true) })
           )
-          .frame(height: chartHeight)
+          .modifier(ChartHeight())
         } footer: {
           ShadowChartLegend(AppRequests.apps)
         }
@@ -306,7 +320,7 @@ struct ChartPage: View {
               title: "Net subscribers", summary: "Subscribers gained minus lost per day", categories: NetChange.week.map(\.day), xTitle: "Day", yTitle: "Change",
               series: [.init("Change", values: NetChange.week.map(\.change))])
           )
-          .frame(height: chartHeight)
+          .modifier(ChartHeight())
         }
       }
       StateSection("Dense data", note: "Ninety days thin their own labels; the line drops its markers and stays two points wide.") {
@@ -318,13 +332,15 @@ struct ChartPage: View {
           }
           .shadowChartStyle()
           .chartYScale(domain: 40...240)
-          .frame(height: chartHeight)
+          .modifier(ChartHeight())
           .accessibilityLabel("Readers over the last 90 days")
         }
       }
       StateSection("Sparkline", note: "A bare trend with no axes sits beside a number. It is decorative: the value next to it carries the meaning.") {
         ShadowStatisticGrid(minimumWidth: 160) {
-          ShadowStatistic("Readers", value: Text("3,214"), delta: ShadowDeltaBadge(ShadowDelta(change: 12.5, fractionDigits: 1), unit: .percent), caption: Text("Last 7 days")) {
+          ShadowStatistic(
+            "Readers", value: Text(3_214, format: .number), delta: ShadowDeltaBadge(ShadowDelta(change: 12.5, fractionDigits: 1), unit: .percent), caption: Text("Last 7 days")
+          ) {
             ShadowSparkline([12, 14, 13, 18, 17, 22, 26]).tint(ShadowChartPalette.single)
           }
           ShadowStatistic("Spend", value: Text("$30.10"), caption: Text("Budget $60")) {

@@ -9,7 +9,7 @@ struct SliderPage: View {
 
   var body: some View {
     ComponentPage(component: .slider) {
-      StateSection("Continuous", note: "Accent fill over the fill-track colour, with symbols at both ends to show the direction.") {
+      StateSection("Continuous", note: "Accent fill over the fill-track color, with symbols at both ends to show the direction.") {
         FormBlock {
           FormSection {
             symbolSlider("Brightness", value: $brightness, minimum: "sun.min", maximum: "sun.max")
@@ -52,11 +52,18 @@ struct SliderPage: View {
       Slider(value: value) {
         Text(title)
       } minimumValueLabel: {
-        Image(systemName: minimum).foregroundStyle(ShadowColor.textSecondary).frame(width: Spacing.space6)
+        symbol(minimum)
       } maximumValueLabel: {
-        Image(systemName: maximum).foregroundStyle(ShadowColor.textSecondary).frame(width: Spacing.space6)
+        symbol(maximum)
       }
     }
+  }
+
+  private func symbol(_ systemImage: String) -> some View {
+    Image(systemName: systemImage)
+      .foregroundStyle(ShadowColor.textSecondary)
+      .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+      .frame(minWidth: Spacing.space6)
   }
 
   @ViewBuilder

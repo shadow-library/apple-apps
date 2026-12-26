@@ -59,9 +59,6 @@ private struct DeliveryTable: View {
   @State var sortOrder: [KeyPathComparator<Delivery>] = [KeyPathComparator(\.time, order: .reverse)]
   @State var selection: Set<Delivery.ID> = []
 
-  @Environment(\.horizontalSizeClass) private var horizontalSizeClass
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
-
   init(
     rows: [Delivery], isLoading: Bool = false, sizing: DemoTableSizing? = nil, sortedBy: [KeyPathComparator<Delivery>]? = nil, selected: Set<Delivery.ID> = [],
     takesSnapshotFocus: Bool = false
@@ -73,8 +70,6 @@ private struct DeliveryTable: View {
     _sortOrder = State(initialValue: sortedBy ?? [KeyPathComparator(\.time, order: .reverse)])
     _selection = State(initialValue: selected)
   }
-
-  private var isList: Bool { ShadowTableLayout(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) == .list }
 
   private var compactSort: ShadowTableCompactSort<Delivery> {
     ShadowTableCompactSort(
@@ -110,14 +105,14 @@ private struct DeliveryTable: View {
     }
     .contextMenu(forSelectionType: Delivery.ID.self) { ids in
       if !ids.isEmpty {
-        Button("Resend", systemImage: "arrow.clockwise") {}
-        Button("Copy ID", systemImage: "doc.on.doc") {}
+        Group {
+          Button("Resend", systemImage: "arrow.clockwise") {}
+          Button("Copy ID", systemImage: "doc.on.doc") {}
+        }
+        .shadowMenuContent()
       }
     } primaryAction: { _ in
     }
-    #if os(iOS)
-      .environment(\.editMode, .constant(isList && !selection.isEmpty ? .active : .inactive))
-    #endif
     .modifier(SnapshotFocusIf(isEnabled: takesSnapshotFocus))
     .demoTableFrame(sizing)
   }
@@ -129,7 +124,7 @@ struct TablePage: View {
       StateSection(
         "Deliveries",
         note:
-          "Mac and iPad use the native Table with sortable headers; selection is the native band, accent while the table is focused and grey otherwise. Identifiers use the mono face and numbers and times are tabular and right-aligned. iPhone collapses to a list with the rest as subtitle and a trailing badge, and a Sort menu replaces the headers."
+          "Mac and iPad use the native Table with sortable headers; selection is the native band, accent while the table is focused and gray otherwise. Identifiers use the mono face and numbers and times are tabular and right-aligned. iPhone collapses to a list with the rest as subtitle and a trailing badge, and a Sort menu replaces the headers."
       ) {
         DeliveryTable(rows: Delivery.sample)
       }
@@ -138,7 +133,7 @@ struct TablePage: View {
         DeliveryTable(rows: Delivery.sample, selected: ["step-up-code"], takesSnapshotFocus: true)
       }
       .shadowColumnSpan(.full)
-      StateSection("Multiple selection", note: "Shift and Command extend the selection on Mac; iPhone enters selection mode.") {
+      StateSection("Multiple selection", note: "Shift and Command extend the selection on Mac; on iPhone, Edit above the rows turns selection on and off.") {
         DeliveryTable(rows: Delivery.sample, selected: ["chapter-released", "step-up-code"])
       }
       .shadowColumnSpan(.full)

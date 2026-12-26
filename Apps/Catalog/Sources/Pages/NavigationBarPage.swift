@@ -3,11 +3,11 @@ import SwiftUI
 
 enum NavigationBarDemoRoute: Hashable {
   case book(CatalogBook)
-  case chapter(DemoChapter)
+  case chapter(DemoChapter, CatalogBook)
 }
 
 struct NavigationBarPage: View {
-  @State private var path: [NavigationBarDemoRoute] = DemoPlatform.opensDetail ? [.book(CatalogBook.shelf[0]), .chapter(.featured)] : []
+  @State private var path: [NavigationBarDemoRoute] = DemoPlatform.opensDetail ? [.book(CatalogBook.shelf[0]), .chapter(.featured, CatalogBook.shelf[0])] : []
 
   var body: some View {
     NavigationStack(path: $path) {
@@ -15,7 +15,7 @@ struct NavigationBarPage: View {
         .navigationDestination(for: NavigationBarDemoRoute.self) { route in
           switch route {
           case .book(let book): NavigationBarBookScreen(book: book)
-          case .chapter(let chapter): NavigationBarChapterScreen(chapter: chapter, path: $path)
+          case .chapter(let chapter, let book): NavigationBarChapterScreen(chapter: chapter, book: book, path: $path)
           }
         }
     }
@@ -24,7 +24,7 @@ struct NavigationBarPage: View {
 
 private struct NavigationBarLibraryScreen: View {
   @State private var query = ""
-  @State private var showsFinished = true
+  @State private var showsRecentlyAdded = true
 
   var body: some View {
     ScrollView {
@@ -47,15 +47,17 @@ private struct NavigationBarLibraryScreen: View {
         } header: {
           ShadowSectionHeader("Continue reading")
         }
-        ShadowGroupedSection {
-          ForEach(CatalogBook.shelf.suffix(4)) { book in
-            NavigationLink(value: NavigationBarDemoRoute.book(book)) {
-              ShadowListRow(title: Text(verbatim: book.title), subtitle: Text(verbatim: book.progress), accessory: .chevron) { ListCover(book: book) }
+        if showsRecentlyAdded {
+          ShadowGroupedSection {
+            ForEach(CatalogBook.shelf.suffix(4)) { book in
+              NavigationLink(value: NavigationBarDemoRoute.book(book)) {
+                ShadowListRow(title: Text(verbatim: book.title), subtitle: Text(verbatim: book.progress), accessory: .chevron) { ListCover(book: book) }
+              }
+              .buttonStyle(.shadowRow)
             }
-            .buttonStyle(.shadowRow)
+          } header: {
+            ShadowSectionHeader("Recently added")
           }
-        } header: {
-          ShadowSectionHeader("Recently added")
         }
       }
       .frame(maxWidth: ShadowMetrics.readableWidth)
@@ -70,7 +72,7 @@ private struct NavigationBarLibraryScreen: View {
       CatalogDemoCloseItem()
       ToolbarItemGroup(placement: .primaryAction) {
         Menu("Filter", systemImage: "line.3.horizontal.decrease") {
-          Toggle("Show finished books", isOn: $showsFinished)
+          Toggle("Show recently added", isOn: $showsRecentlyAdded)
         }
         .shadowBarItem()
         Menu("More", systemImage: "ellipsis") {
@@ -101,7 +103,7 @@ private struct NavigationBarBookScreen: View {
       }
       Section {
         ForEach(DemoChapter.all) { chapter in
-          NavigationLink(value: NavigationBarDemoRoute.chapter(chapter)) {
+          NavigationLink(value: NavigationBarDemoRoute.chapter(chapter, book)) {
             ShadowListRow(title: Text(verbatim: chapter.heading), subtitle: Text(verbatim: chapter.title), value: Text(verbatim: chapter.status.rawValue))
           }
         }
@@ -118,25 +120,26 @@ private struct NavigationBarBookScreen: View {
 
 private struct NavigationBarChapterScreen: View {
   let chapter: DemoChapter
+  let book: CatalogBook
   @Binding var path: [NavigationBarDemoRoute]
-  @State private var textSize = 1
+  @State private var textStyle = ShadowTextStyle.body
 
   var body: some View {
     ScrollView {
-      DemoReader()
+      DemoReader(textStyle: textStyle)
     }
     .catalogScrollAnchor()
     .navigationTitle(chapter.heading)
-    .demoSubtitle("Library › The Ninth Archive")
+    .demoSubtitle("Library › \(book.title)")
     .shadowScreen(.pushed)
     .demoEditorRoleWhenRegular()
     .toolbar {
       ToolbarItemGroup(placement: .primaryAction) {
         Menu("Reading options", systemImage: "textformat.size") {
-          Picker("Text size", selection: $textSize) {
-            Text("Small").tag(0)
-            Text("Default").tag(1)
-            Text("Large").tag(2)
+          Picker("Text size", selection: $textStyle) {
+            Text("Small").tag(ShadowTextStyle.callout)
+            Text("Default").tag(ShadowTextStyle.body)
+            Text("Large").tag(ShadowTextStyle.title2)
           }
         }
         .shadowBarItem()
@@ -156,19 +159,11 @@ private struct NavigationBarChapterScreen: View {
 
 extension View {
   func demoSubtitle(_ subtitle: LocalizedStringKey) -> some View {
-    demoSubtitle(Text(subtitle))
+    shadowSubtitle(Text(subtitle))
   }
 
   func demoSubtitle(verbatim subtitle: String) -> some View {
-    demoSubtitle(Text(verbatim: subtitle))
-  }
-
-  func demoSubtitle(_ subtitle: Text) -> some View {
-    #if os(visionOS)
-      self
-    #else
-      navigationSubtitle(subtitle)
-    #endif
+    shadowSubtitle(Text(verbatim: subtitle))
   }
 
   func demoEditorRoleWhenRegular() -> some View {

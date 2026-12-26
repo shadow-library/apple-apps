@@ -7,7 +7,7 @@ struct TokenFieldPage: View {
   @State private var suggestedEvents = ["user.created"]
   @State private var suggestedQuery = "role"
   @State private var emptyTags: [String] = []
-  @State private var manyTags = ["fantasy", "found family", "slow burn", "magic academy", "political intrigue", "morally grey", "archives", "glass magic"]
+  @State private var manyTags = ["fantasy", "found family", "slow burn", "magic academy", "political intrigue", "morally gray", "archives", "glass magic"]
   @State private var selectedTags = ["fantasy", "found family", "slow burn"]
   @State private var limitedGenres: [Genre] = [.fantasy, .mystery, .romance]
   @State private var rejectedGenre = Self.rejectedGenreTitle
@@ -87,7 +87,7 @@ struct TokenFieldPage: View {
           }
         }
       }
-      StateSection("Long token", note: "A token never wraps; the middle truncates so both ends stay recognisable.") {
+      StateSection("Long token", note: "A token never wraps; the middle truncates so both ends stay recognizable.") {
         FieldStack {
           TokenRow(title: "Tags") {
             ShadowTokenField("Tags", tokens: $longTags, removeLabel: removeLabel)
@@ -150,7 +150,7 @@ private enum AuditEvent {
 }
 
 private enum Tag {
-  static let all = ["fantasy", "found family", "slow burn", "enemies to lovers", "magic academy", "political intrigue", "morally grey", "archives"]
+  static let all = ["fantasy", "found family", "slow burn", "enemies to lovers", "magic academy", "political intrigue", "morally gray", "archives"]
 }
 
 nonisolated private enum Genre: String, CaseIterable, Hashable, Sendable {

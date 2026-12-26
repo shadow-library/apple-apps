@@ -8,6 +8,7 @@ private let labels = ShadowNotificationLabels(
 )
 
 struct NotificationListPage: View {
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @State private var items: [Item] = Self.sample
   @State private var longItems: [Item] = Self.longSample
   @State private var showsPopover = false
@@ -52,14 +53,15 @@ struct NotificationListPage: View {
     .shadowListStyle()
     .toolbar {
       ToolbarItem {
-        ShadowMarkAllReadButton("Mark all as read", unreadCount: (items + longItems).shadowUnreadCount()) {
+        ShadowMarkAllReadButton("Mark all as read", unreadCount: unreadCount) {
           markAllRead(in: $items)
           markAllRead(in: $longItems)
         }
       }
       ToolbarItem {
-        Button("Updates", systemImage: "bell") { showsPopover = true }
-          .badge((items + longItems).shadowUnreadCount())
+        Button("Updates", systemImage: marksBellInSymbol ? "bell.badge" : "bell") { showsPopover = true }
+          .badge(marksBellInSymbol ? 0 : unreadCount)
+          .accessibilityLabel(marksBellInSymbol ? "Updates, \(unreadCount) unread" : "Updates")
           .popover(isPresented: $showsPopover) {
             ShadowNotificationList(
               items, now: now, labels: labels, onOpen: { markRead($0, in: $items) }, onToggleRead: { toggle($0, in: $items) }, onDelete: { delete($0, in: $items) }
@@ -73,6 +75,11 @@ struct NotificationListPage: View {
     .catalogListPage(.notificationList, anchors: ["Default", "With icons and messages", "Loading", "Empty"])
     .catalogAutoPresent($showsPopover)
   }
+
+  private var unreadCount: Int { (items + longItems).shadowUnreadCount() }
+
+  // The system badge grows with the text and covers the bell, whatever size its button is capped to.
+  private var marksBellInSymbol: Bool { dynamicTypeSize.isAccessibilitySize && unreadCount > 0 }
 
   @ViewBuilder
   private func sections(for binding: Binding<[Item]>) -> some View {

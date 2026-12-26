@@ -266,7 +266,7 @@ private struct DailyQuest: Identifiable {
 private let dailyQuests = [
   DailyQuest(id: 0, title: "Walk 6,000 steps"),
   DailyQuest(id: 1, title: "Log today’s spending"),
-  DailyQuest(id: 2, title: "Drink 2 litres of water"),
+  DailyQuest(id: 2, title: "Drink 2 liters of water"),
   DailyQuest(id: 3, title: "Read for 20 minutes"),
   DailyQuest(id: 4, title: "Stretch for 10 minutes"),
 ]

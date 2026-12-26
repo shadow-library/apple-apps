@@ -4,7 +4,7 @@ import SwiftUI
 struct BadgePage: View {
   var body: some View {
     ComponentPage(component: .badge) {
-      StateSection("Status", note: "Status always pairs a word with its tone; every intent badge carries a symbol, so colour is never the only signal.") {
+      StateSection("Status", note: "Status always pairs a word with its tone; every intent badge carries a symbol, so color is never the only signal.") {
         VStack(alignment: .leading, spacing: Spacing.space3) {
           ShadowFlowLayout(spacing: Spacing.space2, lineSpacing: Spacing.space2) { StatusBadges() }
           ShadowFlowLayout(spacing: Spacing.space4, lineSpacing: Spacing.space3) {
@@ -66,7 +66,7 @@ struct BadgePage: View {
         note: ShadowDensity.current == .touch
           ? "24pt capsules on iPhone and iPad." : "20pt capsules on Mac; sidebar counts are plain text-tertiary numbers unless they need attention."
       ) {
-        HStack(spacing: Spacing.space3) {
+        ShadowFlowLayout(spacing: Spacing.space3) {
           ShadowBadge("Draft")
           ShadowBadge("Canon", intent: .success)
           ShadowBadge("Failed", intent: .danger)

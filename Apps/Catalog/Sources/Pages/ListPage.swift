@@ -12,7 +12,7 @@ struct ListPage: View {
       StateSection(
         "Library",
         note:
-          "ShadowGroupedSection cards on surface-card, so static rows can sit in columns. A native grouped List with .shadowListStyle() keeps the system grey grouped style on Mac (see Notification list and Swipe actions). Rows grow to two lines before truncating, and separators start at the text."
+          "ShadowGroupedSection cards on surface-card, so static rows can sit in columns. A native grouped List with .shadowListStyle() keeps the system gray grouped style on Mac (see Notification list and Swipe actions). Rows grow to two lines before truncating, and separators start at the text."
       ) {
         ShadowGroupedSection {
           ShadowListRow(
@@ -33,7 +33,7 @@ struct ListPage: View {
       StateSection(
         "Selected",
         note:
-          "A native List with selection. Touch uses accent-soft with accent-text. Mac keeps the native band: accent with on-accent labels while the list is focused, grey otherwise."
+          "A native List with selection. Touch uses accent-soft with accent-text. Mac keeps the native band: accent with on-accent labels while the list is focused, gray otherwise."
       ) {
         SelectableListBlock(selection: $selection) {
           ForEach(books) { book in

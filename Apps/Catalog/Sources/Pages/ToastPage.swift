@@ -8,7 +8,7 @@ struct ToastPage: View {
     ComponentPage(component: .toast) {
       StateSection(
         "Over content",
-        note: "A glass capsule at the bottom of the screen that presents it, above the tab bar, for about four seconds. Mac: a smaller capsule at the bottom centre of the window."
+        note: "A glass capsule at the bottom of the screen that presents it, above the tab bar, for about four seconds. Mac: a smaller capsule at the bottom center of the window."
       ) {
         PresentationBackdrop(alignment: .bottom) {
           ShadowToastView(DemoToast.saved)

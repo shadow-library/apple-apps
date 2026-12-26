@@ -7,7 +7,7 @@ struct TokensPage: View {
 
   var body: some View {
     ComponentPage(id: "tokens") {
-      StateSection("Colour", note: "Every semantic token, rendered in light (left) and dark (right).") {
+      StateSection("Color", note: "Every semantic token, rendered in light (left) and dark (right).") {
         ShadowAdaptiveColumns(maxColumns: Self.maxSwatchColumns, minColumnWidth: Self.swatchRowWidth, spacing: Spacing.space5, rowSpacing: Spacing.space2) {
           ForEach(ShadowColorToken.allCases, id: \.self) { token in
             ColorSwatchRow(token: token)

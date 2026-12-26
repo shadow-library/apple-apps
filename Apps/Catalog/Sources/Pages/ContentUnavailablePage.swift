@@ -28,7 +28,7 @@ struct ContentUnavailablePage: View {
           }
         }
       }
-      StateSection("Search with the system view", note: "`ContentUnavailableView.search(text:)` supplies the system wording; its title is the system’s own capitalisation.") {
+      StateSection("Search with the system view", note: "`ContentUnavailableView.search(text:)` supplies the system wording; its title is the system’s own capitalization.") {
         Region {
           ContentUnavailableView.search(text: "glass st")
         }
@@ -38,7 +38,7 @@ struct ContentUnavailablePage: View {
           ShadowContentUnavailable("No results for “glass st”", kind: .noResults, message: "Check the spelling or try a new search.")
         }
       }
-      StateSection("Compact", note: "In a small region the view shrinks to its content and centres.") {
+      StateSection("Compact", note: "In a small region the view shrinks to its content and centers.") {
         ShadowContentUnavailable("No notifications", kind: .empty, systemImage: "bell", message: "You’re all caught up.")
           .frame(maxWidth: .infinity, minHeight: 160)
           .shadowCard()

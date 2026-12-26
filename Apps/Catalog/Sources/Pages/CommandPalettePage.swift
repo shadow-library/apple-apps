@@ -54,7 +54,7 @@ struct CommandPalettePage: View {
   private var palettePages: some View {
     StateSection(
       "Palette",
-      note: "⌘K opens a centred glass panel. ↑ and ↓ move the selection, Return runs it, Escape closes. Matching characters are highlighted; shortcuts trail."
+      note: "⌘K opens a centered glass panel. ↑ and ↓ move the selection, Return runs it, Escape closes. Matching characters are highlighted; shortcuts trail."
     ) {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         Button("Open command palette", systemImage: "command") { isPresented = true }

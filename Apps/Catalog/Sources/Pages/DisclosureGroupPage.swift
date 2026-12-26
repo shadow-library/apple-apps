@@ -26,7 +26,7 @@ struct DisclosureGroupPage: View {
         }
         .disclosureGroupStyle(.shadow)
       }
-      StateSection("Long text", note: "Headings wrap; the chevron stays on the first line’s centre and the content flows at body size.") {
+      StateSection("Long text", note: "Headings wrap; the chevron stays on the first line’s center and the content flows at body size.") {
         ShadowGroupedSection {
           DisclosureGroup("What happens to my secrets and to the readers’ wiki when I finalize a chapter into canon?", isExpanded: $long) {
             Text(unlocking + " " + unlocking)

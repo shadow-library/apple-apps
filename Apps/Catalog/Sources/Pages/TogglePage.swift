@@ -21,7 +21,7 @@ struct TogglePage: View {
 
   var body: some View {
     ComponentPage(component: .toggle) {
-      StateSection("Switch", note: "The system switch, tinted with accent instead of green. The knob moves, so state never depends on colour alone.") {
+      StateSection("Switch", note: "The system switch, tinted with accent instead of green. The knob moves, so state never depends on color alone.") {
         FormBlock {
           FormSection {
             Toggle(isOn: $chapterUpdates) { ShadowRowLabel("Chapter updates", subtitle: "When a novel in your library gets a new chapter") }
@@ -38,7 +38,7 @@ struct TogglePage: View {
           .toggleStyle(.switch)
         #endif
       }
-      StateSection("Long label", note: "Labels wrap onto as many lines as they need. The switch stays vertically centred in the row, as it does in Settings.") {
+      StateSection("Long label", note: "Labels wrap onto as many lines as they need. The switch stays vertically centered in the row, as it does in Settings.") {
         FormBlock {
           FormSection {
             Toggle(isOn: $longLabel) {

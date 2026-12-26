@@ -8,13 +8,17 @@ struct DatePickerPage: View {
   @State private var starts = start
   @State private var rangeStart = calendar.date(from: DateComponents(year: 2026, month: 11, day: 10)) ?? .now
   @State private var rangeEnd = calendar.date(from: DateComponents(year: 2026, month: 11, day: 16)) ?? .now
-  @State private var days: Set<DateComponents> = [
-    DateComponents(calendar: calendar, year: 2026, month: 11, day: 10), DateComponents(calendar: calendar, year: 2026, month: 11, day: 12),
-  ]
+  // The calendar always opens on the current month, so the chosen days sit there.
+  @State private var days: Set<DateComponents> = Set(
+    [10, 12, 13].map { day in
+      var components = calendar.dateComponents([.calendar, .year, .month], from: .now)
+      components.day = day
+      return components
+    })
   @State private var time = start
 
   private var bounds: Range<Date> {
-    let lower = Self.calendar.date(from: DateComponents(year: 2026, month: 11, day: 1)) ?? Self.start
+    let lower = Self.calendar.dateInterval(of: .month, for: .now)?.start ?? Self.start
     return lower..<(Self.calendar.date(byAdding: .year, value: 1, to: lower) ?? lower)
   }
 
@@ -34,7 +38,7 @@ struct DatePickerPage: View {
           .datePickerStyle(.compact)
         #endif
       }
-      StateSection("Graphical", note: "When the date itself is the task. The system marks the selected day in accent and today in accent text.") {
+      StateSection("Graphical", note: "When the date itself is the task. The system draws the selected day as a filled circle in its own color.") {
         DatePicker("Starts", selection: $starts, displayedComponents: .date)
           .datePickerStyle(.graphical)
           .labelsHidden()

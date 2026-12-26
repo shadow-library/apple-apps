@@ -18,7 +18,7 @@ struct AlertPage: View {
             .buttonStyle(.shadowFilled)
         }
       }
-      StateSection("Acknowledge a failure", note: "One action that names the next step, and a way out. The safe action is the default.") {
+      StateSection("Acknowledge a failure", note: "One action that names the next step, and a way out. On Mac the safe action is the default.") {
         Button("Sync library") { showsSyncFailure = true }
           .buttonStyle(.shadowBordered)
       }
@@ -32,7 +32,7 @@ struct AlertPage: View {
           .foregroundStyle(ShadowColor.textSecondary)
       }
     }
-    .alert("Revoke this session?", isPresented: $showsRevoke) {
+    .shadowAlert(Text("Revoke this session?"), isPresented: $showsRevoke) {
       Button("Cancel", role: .cancel) {}
         .shadowDialogCancelAction()
       Button("Revoke", role: .destructive) {}
@@ -40,14 +40,14 @@ struct AlertPage: View {
     } message: {
       Text("This device will be signed out within a minute.")
     }
-    .alert("Couldn’t sync your library", isPresented: $showsSyncFailure) {
+    .shadowAlert(Text("Couldn’t sync your library"), isPresented: $showsSyncFailure) {
       Button("Try again") {}
-        .keyboardShortcut(.defaultAction)
+        .shadowDialogDefaultAction()
       Button("Not now", role: .cancel) {}
     } message: {
       Text("Check your connection, then try again. Your changes are saved on this device.")
     }
-    .alert("Delete your account and every novel, chapter and draft in it?", isPresented: $showsAccountDeletion) {
+    .shadowAlert(Text("Delete your account and every novel, chapter and draft in it?"), isPresented: $showsAccountDeletion) {
       Button("Cancel", role: .cancel) {}
         .shadowDialogCancelAction()
       Button("Delete account and all novels", role: .destructive) {}

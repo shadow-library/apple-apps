@@ -37,7 +37,7 @@ struct ProgressViewPage: View {
           "Determinate rings sit on fill-track in three sizes; the large ring shows its value. The spinner is the native one, for short waits with a label that says what is happening."
       ) {
         VStack(alignment: .leading, spacing: Spacing.space4) {
-          HStack(spacing: Spacing.space4) {
+          ShadowFlowLayout(spacing: Spacing.space4) {
             ProgressView(value: 0.62) {
               Text("")
             } currentValueLabel: {
@@ -63,7 +63,7 @@ struct ProgressViewPage: View {
         "Capacity gauge",
         note: "Progress toward a limit such as a budget: the ring shows the value and a title, turns warning from 90% and danger at the limit."
       ) {
-        HStack(spacing: Spacing.space4) {
+        ShadowFlowLayout(spacing: Spacing.space4) {
           ShadowCapacityGauge("Synapse budget", value: 41.2, in: 0...60)
           ShadowCapacityGauge("Storage", value: 0.08)
           ShadowCapacityGauge("Seats", value: 25, in: 0...25)
@@ -97,7 +97,7 @@ struct ProgressViewPage: View {
       }
       StateSection(
         "Native default",
-        note: "For comparison: the system styles draw a thinner bar in their own track colour and have no success state, which is why Shadow replaces them."
+        note: "For comparison: the system styles draw a thinner bar in their own track color and have no success state, which is why Shadow replaces them."
       ) {
         VStack(alignment: .leading, spacing: Spacing.space4) {
           ProgressView(value: 0.62) { Text("Uploading cover") }
@@ -116,7 +116,7 @@ struct ProgressViewPage: View {
             .progressViewStyle(.shadowLinear)
             ProgressView(value: 1) { Text("Chapter 42 · read") }
               .progressViewStyle(.shadowLinear)
-            HStack(spacing: Spacing.space3) {
+            ShadowFlowLayout(spacing: Spacing.space3) {
               ProgressView(value: 0.62).progressViewStyle(.shadowRing).controlSize(.large)
               ProgressView(value: 0.3).progressViewStyle(.shadowRing)
               ProgressView().progressViewStyle(.shadowRing)

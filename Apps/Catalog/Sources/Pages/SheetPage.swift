@@ -170,11 +170,11 @@ private struct ChapterDetailsSheet: View {
   private var fields: some View {
     #if os(macOS)
       Form {
-        TextField("Title", text: $title)
+        TextField("Title", text: $title, prompt: Text("Title").shadowPrompt())
           .textFieldStyle(.roundedBorder)
         LabeledContent("Target") {
           HStack(spacing: Spacing.space2) {
-            TextField("Target", value: $target, format: .number)
+            TextField("Target", value: $target, format: .number, prompt: Text("Target").shadowPrompt())
               .textFieldStyle(.roundedBorder)
               .monospacedDigit()
               .labelsHidden()
@@ -187,10 +187,10 @@ private struct ChapterDetailsSheet: View {
     #else
       VStack(alignment: .leading, spacing: Spacing.space5) {
         FieldRow(title: "Title") {
-          TextField("Title", text: $title).shadowField()
+          TextField("Title", text: $title, prompt: Text("Title").shadowPrompt()).shadowField()
         }
         FieldRow(title: "Chapter word-count target") {
-          TextField("Chapter word-count target", value: $target, format: .number)
+          TextField("Chapter word-count target", value: $target, format: .number, prompt: Text("Chapter word-count target").shadowPrompt())
             .keyboardType(.numberPad)
             .shadowField()
         }
@@ -247,14 +247,14 @@ private struct RenameChapterSheet: View {
   private var form: some View {
     #if os(macOS)
       Form {
-        TextField("Name", text: $title)
+        TextField("Name", text: $title, prompt: Text("Name").shadowPrompt())
       }
       .formStyle(.columns)
       .frame(width: 320)
     #else
       ScrollView {
         FieldRow(title: "Name") {
-          TextField("Name", text: $title).shadowField()
+          TextField("Name", text: $title, prompt: Text("Name").shadowPrompt()).shadowField()
         }
         .padding(.vertical, Spacing.space4)
       }

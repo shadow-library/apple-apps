@@ -88,7 +88,7 @@ struct TimelinePage: View {
         PathCard(events: chapterPath)
       }
       StateSection(
-        "Failed and ongoing", note: "A failure gets a cross and the destructive label colour, so it never relies on colour alone; the ongoing step names what is happening now."
+        "Failed and ongoing", note: "A failure gets a cross and the destructive label color, so it never relies on color alone; the ongoing step names what is happening now."
       ) {
         PathCard(events: deliveryAttempts)
       }

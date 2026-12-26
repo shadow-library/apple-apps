@@ -17,7 +17,7 @@ struct IconButtonPage: View {
         ShadowFlowLayout(spacing: Spacing.space4, lineSpacing: Spacing.space3) {
           if ShadowDensity.current == .touch {
             ShadowIconButton("New quest", systemImage: "plus", variant: .filled) {}
-            ShadowIconButton("Favourite", systemImage: "heart", variant: .tinted) {}
+            ShadowIconButton("Favorite", systemImage: "heart", variant: .tinted) {}
           } else {
             ShadowIconButton("New quest", systemImage: "plus", variant: .bordered) {}
           }
@@ -54,7 +54,7 @@ struct IconButtonPage: View {
       StateSection("Hover and pressed", note: "Pointer hover adds bg-hover; touch-down uses bg-pressed or the active accent.") {
         ShadowFlowLayout(spacing: Spacing.space4, lineSpacing: Spacing.space3) {
           ForEach(ShadowButtonInteraction.allCases, id: \.self) { interaction in
-            ShadowIconButton("Favourite", systemImage: "heart", variant: .tinted) {}.shadowPreviewInteraction(interaction)
+            ShadowIconButton("Favorite", systemImage: "heart", variant: .tinted) {}.shadowPreviewInteraction(interaction)
           }
           ForEach(ShadowButtonInteraction.allCases, id: \.self) { interaction in
             ShadowIconButton("Refresh deliveries", systemImage: "arrow.clockwise") {}.shadowPreviewInteraction(interaction)
@@ -64,7 +64,7 @@ struct IconButtonPage: View {
       StateSection("Disabled") {
         ShadowFlowLayout(spacing: Spacing.space4, lineSpacing: Spacing.space3) {
           ShadowIconButton("New quest", systemImage: "plus", variant: .filled) {}
-          ShadowIconButton("Favourite", systemImage: "heart", variant: .tinted) {}
+          ShadowIconButton("Favorite", systemImage: "heart", variant: .tinted) {}
           ShadowIconButton("Share", systemImage: "square.and.arrow.up", variant: .bordered) {}
           ShadowIconButton("Notifications", systemImage: "bell", badgeCount: 3) {}
         }

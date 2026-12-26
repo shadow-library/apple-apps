@@ -15,7 +15,7 @@ struct ConfirmationDialogPage: View {
         PresentationBackdrop(alignment: .topTrailing) {
           Button("Delete", systemImage: "trash", role: .destructive) { showsDelete = true }
             .buttonStyle(.shadowTinted)
-            .confirmationDialog("Delete “The Glass Stair”?", isPresented: $showsDelete, titleVisibility: .visible) {
+            .shadowConfirmationDialog(Text("Delete “The Glass Stair”?"), isPresented: $showsDelete, titleVisibility: .visible) {
               Button("Delete chapter", role: .destructive) {}
                 .shadowDestructiveDialogAction()
               Button("Move to drafts") {}
@@ -29,7 +29,7 @@ struct ConfirmationDialogPage: View {
       StateSection("Safe alternatives", note: "Without a destructive option the first choice may be the default; Cancel still closes it.") {
         Button("Publish…") { showsPublish = true }
           .buttonStyle(.shadowBordered)
-          .confirmationDialog("Publish chapter 42?", isPresented: $showsPublish, titleVisibility: .visible) {
+          .shadowConfirmationDialog(Text("Publish chapter 42?"), isPresented: $showsPublish, titleVisibility: .visible) {
             Button("Publish now") {}
             Button("Schedule for Friday") {}
             Button("Cancel", role: .cancel) {}

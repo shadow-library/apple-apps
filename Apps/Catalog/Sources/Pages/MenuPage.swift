@@ -32,21 +32,21 @@ struct MenuPage: View {
           ForEach(DemoChapter.recent.suffix(3)) { chapter in
             ShadowListRow(title: Text(verbatim: chapter.title), subtitle: Text(verbatim: chapter.heading), value: Text(verbatim: chapter.status.rawValue))
               .contentShape(.rect)
-              .contextMenu { chapterActions }
+              .contextMenu { chapterActions.shadowMenuContent() }
           }
         }
       }
       StateSection("Submenu, toggle and picker", note: "Menus can nest one level, hold toggles and inline pickers.") {
         Menu {
-          Toggle("Show word count", systemImage: "number", isOn: $showsWordCount)
-          Toggle("Show secrets", systemImage: "lock", isOn: $showsSecrets)
-          Picker("Sort by", selection: $sort) {
-            ForEach(ChapterSort.allCases) { sort in Text(sort.title).tag(sort) }
+          Group {
+            Toggle("Show word count", systemImage: "number", isOn: $showsWordCount)
+            Toggle("Show secrets", systemImage: "lock", isOn: $showsSecrets)
+            sortSection
+            Menu("Move to", systemImage: "folder") {
+              ForEach(CatalogBook.shelf.prefix(4)) { book in Button(book.title) {} }
+            }
           }
-          .pickerStyle(.inline)
-          Menu("Move to", systemImage: "folder") {
-            ForEach(CatalogBook.shelf.prefix(4)) { book in Button(book.title) {} }
-          }
+          .shadowMenuContent()
         } label: {
           Label("View options", systemImage: "slider.horizontal.3")
         }
@@ -54,9 +54,12 @@ struct MenuPage: View {
       }
       StateSection("Primary action", note: "A click runs the main action; the arrow or a long press shows the alternatives.") {
         Menu {
-          Button("Export as EPUB", systemImage: "book.closed") {}
-          Button("Export as PDF", systemImage: "doc.richtext") {}
-          Button("Export as Markdown", systemImage: "doc.plaintext") {}
+          Group {
+            Button("Export as EPUB", systemImage: "book.closed") {}
+            Button("Export as PDF", systemImage: "doc.richtext") {}
+            Button("Export as Markdown", systemImage: "doc.plaintext") {}
+          }
+          .shadowMenuContent()
         } label: {
           Label("Export", systemImage: "square.and.arrow.up")
         } primaryAction: {
@@ -77,18 +80,18 @@ struct MenuPage: View {
 
   private var moreButton: some View {
     Menu {
-      Section {
-        Button("Add to library", systemImage: "bookmark") {}
-        Button("Share chapter", systemImage: "square.and.arrow.up") {}
-        Button("Copy link", systemImage: "doc.on.doc") {}
+      Group {
+        Section {
+          Button("Add to library", systemImage: "bookmark") {}
+          Button("Share chapter", systemImage: "square.and.arrow.up") {}
+          Button("Copy link", systemImage: "doc.on.doc") {}
+        }
+        sortSection
+        Section {
+          Button("Remove download", systemImage: "trash", role: .destructive) {}
+        }
       }
-      Picker("Sort by", selection: $sort) {
-        ForEach(ChapterSort.allCases) { sort in Text(sort.title).tag(sort) }
-      }
-      .pickerStyle(.inline)
-      Section {
-        Button("Remove download", systemImage: "trash", role: .destructive) {}
-      }
+      .shadowMenuContent()
     } label: {
       GlassCircleLabel {
         Label("More", systemImage: "ellipsis").labelStyle(.iconOnly)
@@ -98,6 +101,15 @@ struct MenuPage: View {
     .buttonStyle(.plain)
     .menuIndicator(.hidden)
     .fixedSize()
+  }
+
+  // An inline picker in a menu shows neither its own label nor the title of a section around it.
+  private var sortSection: some View {
+    Section("Sort by") {
+      ForEach(ChapterSort.allCases) { choice in
+        Toggle(isOn: Binding(get: { sort == choice }, set: { _ in sort = choice })) { Text(choice.title) }
+      }
+    }
   }
 
   @ViewBuilder

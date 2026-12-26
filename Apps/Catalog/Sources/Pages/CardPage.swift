@@ -50,7 +50,7 @@ private struct DailyQuestsCard: View {
   private let quests: [(title: LocalizedStringKey, isDone: Bool)] = [
     ("Walk 6,000 steps", true),
     ("Log today’s spending", true),
-    ("Drink 2 litres of water", true),
+    ("Drink 2 liters of water", true),
     ("Read for 20 minutes", false),
     ("Stretch for 10 minutes", false),
   ]
@@ -115,6 +115,7 @@ private struct ContinueReadingCard: View {
       HStack(spacing: Spacing.space3) {
         CoverArt(book: book, showsTitle: false)
           .frame(width: 48, height: 64)
+          .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.space05) {
           Text("Continue reading")
             .shadowFont(.caption)

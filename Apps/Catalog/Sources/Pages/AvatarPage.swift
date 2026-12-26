@@ -18,14 +18,14 @@ struct AvatarPage: View {
         .shadowCard()
       }
       StateSection(
-        "Initials tint", note: "With no tint chosen, each person gets one of the eight chart colours from their id or name, so the same person always has the same colour."
+        "Initials tint", note: "With no tint chosen, each person gets one of the eight chart colors from their id or name, so the same person always has the same color."
       ) {
         ShadowFlowLayout(spacing: Spacing.space3, lineSpacing: Spacing.space3) {
           ForEach(Self.people, id: \.self) { ShadowAvatar(name: $0) }
         }
         .shadowCard()
       }
-      StateSection("Spec tints and organisations", note: "Accent-soft is the brand tint for people, warm marks a second group, and organisations use neutral-solid.") {
+      StateSection("Spec tints and organizations", note: "Accent-soft is the brand tint for people, warm marks a second group, and organizations use neutral-solid.") {
         HStack(spacing: Spacing.space3) {
           ShadowAvatar(name: "Ana López", tint: .accent)
           ShadowAvatar(name: "Mira Vale", tint: .warm)
@@ -51,7 +51,7 @@ struct AvatarPage: View {
       StateSection(
         "Presence",
         note:
-          "A dot ringed in the surface colour: online, away, busy and offline. Offline is hollow and busy carries a bar, so the dot is not colour alone; the state is also announced."
+          "A dot ringed in the surface color: online, away, busy and offline. Offline is hollow and busy carries a bar, so the dot is not color alone; the state is also announced."
       ) {
         HStack(spacing: Spacing.space4) {
           ShadowAvatar(name: "Ada Lovelace", presence: .online, presenceLabel: Text("Online"))

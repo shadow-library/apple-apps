@@ -48,7 +48,7 @@ private struct StoryBibleEditor: View {
   @State private var isItalic = false
   @State private var isBookmarked = true
   @State private var query = ""
-  @State private var pageNumber = 3
+  @State private var pageNumber = 1
 
   #if os(iOS)
     @Environment(\.horizontalSizeClass) private var horizontalSizeClass
@@ -56,7 +56,7 @@ private struct StoryBibleEditor: View {
 
   var body: some View {
     ScrollView {
-      DemoReader(bold: isBold, italic: isItalic)
+      DemoReader(bold: isBold, italic: isItalic, paragraphs: pageParagraphs)
     }
     .catalogScrollAnchor()
     .navigationTitle(LocalizedStringKey(page.rawValue))
@@ -76,6 +76,19 @@ private struct StoryBibleEditor: View {
       }
     #else
       .toolbar { regularToolbar }
+    #endif
+  }
+
+  private static let paragraphsPerPage = 2
+  private static let pageCount = (DemoProse.paragraphs.count + paragraphsPerPage - 1) / paragraphsPerPage
+
+  // Only the iPhone toolbar turns pages; elsewhere the text runs on.
+  private var pageParagraphs: [String] {
+    #if os(iOS)
+      guard horizontalSizeClass == .compact else { return DemoProse.paragraphs }
+      return Array(DemoProse.paragraphs.dropFirst((pageNumber - 1) * Self.paragraphsPerPage).prefix(Self.paragraphsPerPage))
+    #else
+      DemoProse.paragraphs
     #endif
   }
 
@@ -116,8 +129,8 @@ private struct StoryBibleEditor: View {
       ToolbarItem(placement: .confirmationAction) { doneButton }
       ToolbarItemGroup(placement: .bottomBar) {
         Group {
-          Button("Previous page", systemImage: "chevron.backward") { pageNumber -= 1 }
-          Button("Next page", systemImage: "chevron.forward") { pageNumber += 1 }
+          Button("Previous page", systemImage: "chevron.backward") { pageNumber -= 1 }.disabled(pageNumber == 1)
+          Button("Next page", systemImage: "chevron.forward") { pageNumber += 1 }.disabled(pageNumber == Self.pageCount)
         }
         .shadowBarItem()
       }

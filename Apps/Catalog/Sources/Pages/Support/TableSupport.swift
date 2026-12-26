@@ -16,13 +16,14 @@ private struct DemoTableFrame: ViewModifier {
 
   @State private var scrollContentHeight: CGFloat?
   @State private var rowsExtent: CGFloat?
+  @State private var width: CGFloat?
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
   @ScaledMetric(relativeTo: .body) private var scale = 1
 
   private var contentHeight: CGFloat? { rowsExtent ?? scrollContentHeight }
 
-  private var isList: Bool { ShadowTableLayout(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize) == .list }
+  private var isList: Bool { ShadowTableLayout(horizontalSizeClass: horizontalSizeClass, isAccessibilitySize: dynamicTypeSize.isAccessibilitySize, width: width) == .list }
 
   private func estimate(rows: Int) -> CGFloat {
     let count = CGFloat(rows)
@@ -53,6 +54,11 @@ private struct DemoTableFrame: ViewModifier {
         if newValue > 0 && !isFixed { scrollContentHeight = newValue }
       }
       .frame(height: height)
+      .onGeometryChange(for: CGFloat.self) {
+        $0.size.width
+      } action: {
+        width = $0
+      }
       .background { rowsExtentReader }
       .clipShape(.rect(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous))
       .overlay { RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous).strokeBorder(ShadowColor.borderDefault, lineWidth: 1) }

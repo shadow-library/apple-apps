@@ -94,13 +94,18 @@ private struct RatingLine<Content: View>: View {
   let title: LocalizedStringKey
   @ViewBuilder let content: Content
 
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+
   init(_ title: LocalizedStringKey, @ViewBuilder content: () -> Content) {
     self.title = title
     self.content = content()
   }
 
   var body: some View {
-    HStack(spacing: Spacing.space3) {
+    let layout =
+      dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
+    layout {
       Text(title)
         .foregroundStyle(ShadowColor.textPrimary)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -145,6 +150,7 @@ private struct BookRatingRow: View {
     HStack(spacing: Spacing.space3) {
       CoverArt(book: rated.book, showsTitle: false)
         .frame(width: Spacing.space10, height: Spacing.space10 * 1.4)
+        .accessibilityHidden(true)
       VStack(alignment: .leading, spacing: Spacing.space05) {
         Text(verbatim: rated.book.title)
           .foregroundStyle(ShadowColor.textPrimary)
