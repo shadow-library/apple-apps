@@ -40,7 +40,7 @@ private struct NovelImporter: ViewModifier {
           },
           cancel: { model.cancel() })
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: model.failure
       ) { _ in
         Button {

@@ -53,48 +53,78 @@ struct ReaderNavigatorTests {
     #expect(navigator.libraryPath.isEmpty)
   }
 
-  @Test("should push a novel onto the stack of the tab showing")
+  @Test("should push a page onto the stack of the tab showing")
   func shouldPushOntoTheTabShowing() {
     let navigator = ReaderNavigator()
     navigator.tab = .browse
-    navigator.openLibraryNovel(Self.novel)
-    #expect(navigator.browsePath.count == 1)
+    navigator.open(BrowseRoute.novel(source: UUID(), novel: Self.novel))
+    navigator.push(LibraryRoute.novel(Self.novel))
+    #expect(navigator.browsePath.count == 2)
     navigator.tab = .settings
-    navigator.openLibraryNovel(Self.novel)
-    #expect(navigator.section == .library)
-    #expect(navigator.libraryPath.count == 1)
+    navigator.open(SettingsRoute.sources)
+    navigator.push(SettingsRoute.source(UUID()))
+    #expect(navigator.settingsPath.count == 2)
+    #expect(navigator.browsePath.count == 2)
   }
 
-  @Test("should start the detail column over for each library link, and clear it with the section")
-  func shouldReplaceTheDetailColumn() {
+  @Test("should show an imported novel in the library when it was imported from Settings", arguments: [ReaderLayout.tabs, .columns])
+  func shouldShowTheImportedNovel(layout: ReaderLayout) {
+    let navigator = ReaderNavigator()
+    navigator.layout = layout
+    navigator.section = .settings
+    navigator.open(SettingsRoute.sources)
+    navigator.openImported(Self.novel)
+    #expect(navigator.section == .library)
+    #expect((layout == .tabs ? navigator.libraryPath : navigator.detailPath) == NavigationPath([LibraryRoute.novel(Self.novel)]))
+  }
+
+  @Test("should replace the detail column from a section's first screen, push from a page, and clear it with the section")
+  func shouldOwnTheDetailColumn() {
     let navigator = ReaderNavigator()
     navigator.layout = .columns
-    navigator.showLibrary(.novel(Self.novel))
-    navigator.showLibrary(.storage)
-    #expect(navigator.detailPath.count == 1)
-    navigator.openCatalogNovel(source: UUID(), novel: Self.novel)
+    navigator.open(LibraryRoute.novel(Self.novel))
+    navigator.open(LibraryRoute.storage)
+    #expect(navigator.detailPath == NavigationPath([LibraryRoute.storage]))
+    navigator.show(.settings)
+    #expect(navigator.detailPath.isEmpty)
+    navigator.open(SettingsRoute.sources)
+    navigator.push(SettingsRoute.source(UUID()))
     #expect(navigator.detailPath.count == 2)
     navigator.show(.search)
     #expect(navigator.detailPath.isEmpty)
   }
 
-  @Test("should open Browse on a source from a fresh stack")
-  func shouldBrowseASource() {
+  @Test("should open Browse on a source from a fresh stack", arguments: [ReaderLayout.tabs, .columns])
+  func shouldBrowseASource(layout: ReaderLayout) {
     let navigator = ReaderNavigator()
     let source = UUID()
-    navigator.tab = .browse
-    navigator.openCatalogNovel(source: source, novel: Self.novel)
+    navigator.layout = layout
+    navigator.section = .browse
+    navigator.open(BrowseRoute.novel(source: source, novel: Self.novel))
     navigator.browse(source: source)
     #expect(navigator.section == .browse)
     #expect(navigator.browseSource == source)
     #expect(navigator.browsePath.isEmpty)
+    #expect(navigator.detailPath.isEmpty)
+  }
+
+  @Test("should open a catalog's page in Settings over the list of catalogs", arguments: [ReaderLayout.tabs, .columns])
+  func shouldOpenASource(layout: ReaderLayout) {
+    let navigator = ReaderNavigator()
+    let source = UUID()
+    navigator.layout = layout
+    navigator.section = .browse
+    navigator.openSource(source)
+    #expect(navigator.section == .settings)
+    #expect((layout == .tabs ? navigator.settingsPath : navigator.detailPath) == NavigationPath([SettingsRoute.sources, .source(source)]))
   }
 
   @Test("should ask the reader to open a novel at an anchor")
   func shouldOpenTheReader() {
     let navigator = ReaderNavigator()
-    navigator.openReader(Self.novel, at: nil)
+    navigator.openReader(Self.novel, at: nil, highlighting: "glass stair")
     #expect(navigator.readerRequest?.novel == Self.novel)
+    #expect(navigator.readerRequest?.highlight == "glass stair")
   }
 
   @Test("should show tabs only in a compact width")

@@ -6,6 +6,7 @@ struct ContinueReadingCard: View {
   let entry: ContinueReadingEntry
   let content: ContentReads
   let open: (NovelID, ReadingAnchor?) -> Void
+  let navigate: (LibraryRoute) -> Void
   @State private var chapter: ChapterRecord?
 
   private var item: LibraryEntry { entry.item }
@@ -58,7 +59,9 @@ struct ContinueReadingCard: View {
       .controlSize(.large)
       .accessibilityIdentifier(LibraryAccessibilityID.continueResume)
     } else {
-      NavigationLink(value: LibraryRoute.novel(item.work.novel)) {
+      Button {
+        navigate(.novel(item.work.novel))
+      } label: {
         Label {
           Text("Show Download Options", tableName: "Library")
         } icon: {

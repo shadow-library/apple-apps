@@ -88,23 +88,11 @@ final class LibraryModel {
   }
 
   func toggle(_ shelf: UUID, for item: LibraryEntry) async {
-    let novel = item.work.novel
-    if item.shelves.contains(shelf) {
-      await perform { try await self.context.library.writes.remove(novel, fromShelf: shelf) }
-    } else {
-      await perform { try await self.context.library.writes.add(novel, toShelf: shelf) }
-    }
+    await perform { try await self.context.toggle(shelf, of: item) }
   }
 
-  /// The download goes first: a novel still in the library can always reach its download, one that has left it cannot.
   func remove(_ item: LibraryEntry) async {
-    let novel = item.work.novel
-    await perform {
-      if try await self.context.content.hasContent(novel) { try await self.context.downloads.remove(novel) }
-      self.context.covers?.forget(novel)
-      try await self.context.library.writes.removeFromLibrary(novel)
-      _ = await self.context.downloads.releaseLogged()
-    }
+    await perform { try await self.context.remove(item.work.novel) }
   }
 
   func dismissFailure() { failure = nil }

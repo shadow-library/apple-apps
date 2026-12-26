@@ -229,6 +229,16 @@
         }
       }
     },
+    "Search finds novels in the lists of the catalogs you added, whether or not you downloaded them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search finds novels in the lists of the catalogs you added, whether or not you downloaded them."
+          }
+        }
+      }
+    },
     "Search finds words in your novels’ titles, authors and downloaded chapters, on this device.": {
       "localizations": {
         "en": {
@@ -327,6 +337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Titles, authors and chapter text"
+          }
+        }
+      }
+    },
+    "Titles, authors and tags": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Titles, authors and tags"
           }
         }
       }

@@ -17,6 +17,24 @@ struct LibraryContext {
   }
 }
 
+extension LibraryContext {
+  /// The download goes first: a novel still in the library can always reach its download, one that has left it cannot.
+  func remove(_ novel: NovelID) async throws {
+    if try await content.hasContent(novel) { try await downloads.remove(novel) }
+    covers?.forget(novel)
+    try await library.writes.removeFromLibrary(novel)
+    _ = await downloads.releaseLogged()
+  }
+
+  func toggle(_ shelf: UUID, of item: LibraryEntry) async throws {
+    if item.shelves.contains(shelf) {
+      try await library.writes.remove(item.work.novel, fromShelf: shelf)
+    } else {
+      try await library.writes.add(item.work.novel, toShelf: shelf)
+    }
+  }
+}
+
 struct LibraryHooks {
   let openReader: (NovelID, ReadingAnchor?) -> Void
   var browseCatalog: (() -> Void)?

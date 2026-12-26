@@ -59,6 +59,7 @@ final class ReaderNavigator {
   var libraryPath = NavigationPath()
   var browsePath = NavigationPath()
   var searchPath = NavigationPath()
+  var settingsPath = NavigationPath()
   var detailPath = NavigationPath()
   var browseSource: UUID?
   var readerRequest: ReaderRequest?
@@ -80,40 +81,51 @@ final class ReaderNavigator {
 
   func browse(source: UUID?) {
     browseSource = source
-    browsePath = NavigationPath()
     show(.browse)
+    path = NavigationPath()
   }
 
-  func openReader(_ novel: NovelID, at anchor: ReadingAnchor?) {
-    readerRequest = ReaderRequest(novel: novel, anchor: anchor)
+  func openReader(_ novel: NovelID, at anchor: ReadingAnchor?, highlighting words: String? = nil) {
+    readerRequest = ReaderRequest(novel: novel, anchor: anchor, highlight: words)
   }
 
-  func openLibraryNovel(_ novel: NovelID) {
-    push(LibraryRoute.novel(novel))
+  /// Opens a page from a section's first screen, which in columns stays beside it and so replaces the page shown before.
+  func open(_ route: some Hashable) {
+    if layout == .columns { path = NavigationPath() }
+    path.append(route)
   }
 
-  func openCatalogNovel(source: UUID, novel: NovelID) {
-    push(BrowseRoute.novel(source: source, novel: novel))
+  func push(_ route: some Hashable) {
+    path.append(route)
   }
 
-  func showLibrary(_ route: LibraryRoute) {
-    switch layout {
-    case .tabs: libraryPath.append(route)
-    case .columns: detailPath = NavigationPath([route])
+  func openImported(_ novel: NovelID) {
+    if section == .settings { section = .library }
+    open(LibraryRoute.novel(novel))
+  }
+
+  func openSource(_ source: UUID) {
+    section = .settings
+    path = NavigationPath([SettingsRoute.sources, .source(source)])
+  }
+
+  private var path: NavigationPath {
+    get {
+      switch (layout, tab) {
+      case (.columns, _): detailPath
+      case (.tabs, .library), (.tabs, .updates): libraryPath
+      case (.tabs, .browse): browsePath
+      case (.tabs, .search): searchPath
+      case (.tabs, .settings): settingsPath
+      }
     }
-  }
-
-  private func push(_ route: some Hashable) {
-    switch layout {
-    case .columns:
-      detailPath.append(route)
-    case .tabs:
-      switch tab {
-      case .library, .updates, .settings:
-        section = .library
-        libraryPath.append(route)
-      case .browse: browsePath.append(route)
-      case .search: searchPath.append(route)
+    set {
+      switch (layout, tab) {
+      case (.columns, _): detailPath = newValue
+      case (.tabs, .library), (.tabs, .updates): libraryPath = newValue
+      case (.tabs, .browse): browsePath = newValue
+      case (.tabs, .search): searchPath = newValue
+      case (.tabs, .settings): settingsPath = newValue
       }
     }
   }

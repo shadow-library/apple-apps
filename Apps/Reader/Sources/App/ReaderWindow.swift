@@ -23,10 +23,12 @@ struct ReaderWindow: View {
 final class ReaderWindowServices {
   let importer: NovelImportModel
   let libraryContext: LibraryContext
+  let settings: SettingsModel
 
   init(services: ReaderServices) {
     importer = services.importModel()
     libraryContext = services.libraryContext(importer: importer)
+    settings = SettingsModel(context: services.settingsContext)
   }
 }
 
@@ -50,7 +52,7 @@ struct ReaderMainWindow: View {
     }
     .onChange(of: ReaderLayout(sizeClass: sizeClass), initial: true) { _, layout in navigator.layout = layout }
     .readerPresentation(Bindable(navigator).readerRequest, context: services.readerContext)
-    .novelImporter(window.importer) { novel in navigator.openLibraryNovel(novel) }
+    .novelImporter(window.importer) { novel in navigator.openImported(novel) }
     .task(id: opens.received) {
       while let url = opens.take() { await window.importer.open(url: url) }
     }
@@ -58,6 +60,9 @@ struct ReaderMainWindow: View {
     .preferredColorScheme(services.theme.colorScheme)
     .focusedSceneValue(\.readerNavigator, navigator)
     .diagnostics(.reader(stores: services.opened.stores, sync: sync, syncs: location.syncs))
+    .task(id: navigator.section == .settings) {
+      if navigator.section == .settings { await window.settings.observe() }
+    }
     .task { navigator.importNovel = { [importer = window.importer] in importer.choose() } }
     #if DEBUG
       .task { await ReaderUITestMode.current?.openLaunchImport(in: window.importer) }
@@ -82,20 +87,24 @@ struct ReaderHooks {
     library = LibraryHooks(
       openReader: openReader, browseCatalog: { navigator.show(.browse) }, updates: services.updates.libraryHook { navigator.show(.updates) },
       updateBanner: { [updates = services.updates] novel in updates.banner(for: novel) })
-    browse = BrowseHooks(openNovel: { navigator.openLibraryNovel($0) }, openReader: openReader)
-    search = SearchHooks(openReader: openReader, openCatalogNovel: { source, novel in navigator.openCatalogNovel(source: source, novel: novel) })
+    browse = BrowseHooks(openNovel: { navigator.push(LibraryRoute.novel($0)) }, openReader: openReader, openSource: { navigator.openSource($0) })
+    search = SearchHooks(
+      openReader: { novel, anchor, words in navigator.openReader(novel, at: anchor, highlighting: words) },
+      openCatalogNovel: { source, novel in navigator.open(BrowseRoute.novel(source: source, novel: novel)) })
     settings = SettingsHooks(
       readingDefaults: nil, syncSettings: { AnyView(ReaderSyncSettings(location: location, sync: sync)) }, openInBrowse: { navigator.browse(source: $0) },
+      openSource: { navigator.push(SettingsRoute.source($0)) },
       offersDiagnostics: true)
-    openUpdatesNovel = { navigator.openLibraryNovel($0) }
+    openUpdatesNovel = { navigator.open(LibraryRoute.novel($0)) }
   }
 }
 
 extension View {
-  /// Every destination a cross-area link may push: a library novel or Storage, a catalog novel, and Updates.
+  /// Every page any section may open, declared on each stack so a page opens wherever its row was tapped.
   func readerDestinations(services: ReaderServices, window: ReaderWindowServices, hooks: ReaderHooks) -> some View {
     libraryDestinations(context: window.libraryContext, hooks: hooks.library)
       .browseDestinations(context: services.browseContext, hooks: hooks.browse)
+      .settingsDestinations(model: window.settings, hooks: hooks.settings)
       .navigationDestination(for: ReaderAppRoute.self) { route in
         switch route {
         case .updates: UpdatesView(model: services.updates, openNovel: hooks.openUpdatesNovel)

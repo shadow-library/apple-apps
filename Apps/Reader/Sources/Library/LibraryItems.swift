@@ -7,6 +7,7 @@ struct LibraryItems: View {
   let layout: LibraryLayout
   let shelves: [ShelfSummary]
   let model: LibraryModel
+  let navigate: (LibraryRoute) -> Void
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -14,25 +15,38 @@ struct LibraryItems: View {
     case .grid:
       LazyVGrid(columns: [GridItem(.adaptive(minimum: columnMinimum, maximum: columnMinimum * 1.6), spacing: Spacing.space4, alignment: .top)], spacing: Spacing.space5) {
         ForEach(items, id: \.work.novel) { item in
-          NavigationLink(value: LibraryRoute.novel(item.work.novel)) { LibraryGridCell(item: item) }
-            .buttonStyle(.plain)
-            .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
-            .accessibilityIdentifier(LibraryAccessibilityID.gridRow(item.work.novel))
-            .contextMenu { LibraryItemMenu(item: item, shelves: shelves, model: model) }
+          Button {
+            navigate(.novel(item.work.novel))
+          } label: {
+            LibraryGridCell(item: item)
+          }
+          .buttonStyle(.plain)
+          .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
+          .accessibilityIdentifier(LibraryAccessibilityID.gridRow(item.work.novel))
+          .contextMenu { menu(for: item) }
         }
       }
     case .list:
       ShadowGroupedSection {
         ForEach(items, id: \.work.novel) { item in
-          NavigationLink(value: LibraryRoute.novel(item.work.novel)) { LibraryListRow(item: item) }
-            .buttonStyle(.shadowRow)
-            .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
-            .accessibilityIdentifier(LibraryAccessibilityID.listRow(item.work.novel))
-            .contextMenu { LibraryItemMenu(item: item, shelves: shelves, model: model) }
+          Button {
+            navigate(.novel(item.work.novel))
+          } label: {
+            LibraryListRow(item: item)
+          }
+          .buttonStyle(.shadowRow)
+          .accessibilityLabel(LibraryText.accessibilityLabel(of: item))
+          .accessibilityIdentifier(LibraryAccessibilityID.listRow(item.work.novel))
+          .contextMenu { menu(for: item) }
           if item.work.novel != items.last?.work.novel { Divider() }
         }
       }
     }
+  }
+
+  private func menu(for item: LibraryEntry) -> some View {
+    LibraryItemMenu(
+      item: item, shelves: shelves, setStatus: { await model.setStatus($0, of: item) }, toggle: { await model.toggle($0, for: item) }, remove: { model.removing = item })
   }
 
   private var columnMinimum: CGFloat { dynamicTypeSize.isAccessibilitySize ? 200 : 96 }
@@ -97,12 +111,20 @@ private struct LibraryListRow: View {
 struct LibraryItemMenu: View {
   let item: LibraryEntry
   let shelves: [ShelfSummary]
-  let model: LibraryModel
+  let setStatus: (LibraryStatus) async -> Void
+  let toggle: (UUID) async -> Void
+  var removeDownload: (() -> Void)?
+  let remove: () -> Void
 
   var body: some View {
+    Group { content }.shadowMenuContent()
+  }
+
+  @ViewBuilder
+  private var content: some View {
     if item.status?.known == .finished {
       Button {
-        Task { await model.setStatus(.reading, of: item) }
+        Task { await setStatus(.reading) }
       } label: {
         Label {
           Text("Mark as Reading", tableName: "Library")
@@ -113,7 +135,7 @@ struct LibraryItemMenu: View {
       .accessibilityIdentifier(LibraryAccessibilityID.menuReading)
     } else {
       Button {
-        Task { await model.setStatus(.finished, of: item) }
+        Task { await setStatus(.finished) }
       } label: {
         Label {
           Text("Mark as Finished", tableName: "Library")
@@ -127,7 +149,7 @@ struct LibraryItemMenu: View {
       Menu {
         ForEach(shelves, id: \.shelf.id) { summary in
           ShadowMenuChoice(isSelected: item.shelves.contains(summary.shelf.id), identifier: LibraryAccessibilityID.menuShelf(summary.shelf.id)) {
-            Task { await model.toggle(summary.shelf.id, for: item) }
+            Task { await toggle(summary.shelf.id) }
           } title: {
             Text(verbatim: summary.shelf.name)
           }
@@ -142,9 +164,17 @@ struct LibraryItemMenu: View {
       .accessibilityIdentifier(LibraryAccessibilityID.menuShelves)
     }
     Divider()
-    Button(role: .destructive) {
-      model.removing = item
-    } label: {
+    if let removeDownload {
+      Button(role: .destructive, action: removeDownload) {
+        Label {
+          Text("Remove Download", tableName: "Library")
+        } icon: {
+          Image(systemName: "xmark.circle")
+        }
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.menuRemoveDownload)
+    }
+    Button(role: .destructive, action: remove) {
       Label {
         Text("Remove from Library", tableName: "Library")
       } icon: {

@@ -72,9 +72,8 @@ struct LibraryWelcomeView: View {
                 "Your place, bookmarks and shelves follow you to your other devices. Each device downloads the novels it needs, and a novel imported from a file is imported again on each device.",
                 tableName: "Library")
               : Text("Sign in to iCloud in Settings to use it. You can switch later.", tableName: "Library"),
-            identifier: LibraryAccessibilityID.welcomeICloud
+            isAvailable: isICloudAvailable, identifier: LibraryAccessibilityID.welcomeICloud
           )
-          .disabled(!isICloudAvailable)
           option(
             .thisDevice, title: Text("This Device Only", tableName: "Library"), systemImage: "iphone",
             message: Text("Your library stays on this device. Catalogs you add are still contacted. You can turn on sync later.", tableName: "Library"),
@@ -104,7 +103,7 @@ struct LibraryWelcomeView: View {
     }
   }
 
-  private func option(_ location: LibraryLocation, title: Text, systemImage: String, message: Text, identifier: String) -> some View {
+  private func option(_ location: LibraryLocation, title: Text, systemImage: String, message: Text, isAvailable: Bool = true, identifier: String) -> some View {
     Button {
       selection = location
     } label: {
@@ -113,23 +112,33 @@ struct LibraryWelcomeView: View {
           .shadowFont(.title3)
           .foregroundStyle(ShadowColor.accentText)
           .frame(width: ShadowMetrics.tapTarget)
+          .opacity(isAvailable ? 1 : ShadowOpacity.disabled)
           .accessibilityHidden(true)
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+          title.shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).opacity(isAvailable ? 1 : ShadowOpacity.disabled)
           message.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).fixedSize(horizontal: false, vertical: true)
         }
         Spacer(minLength: 0)
         Image(systemName: selection == location ? "checkmark.circle.fill" : "circle")
           .foregroundStyle(selection == location ? ShadowColor.accentText : ShadowColor.textTertiary)
+          .opacity(isAvailable ? 1 : ShadowOpacity.disabled)
           .accessibilityHidden(true)
       }
       .padding(Spacing.space4)
       .frame(maxWidth: .infinity, alignment: .leading)
       .contentShape(Rectangle())
     }
-    .buttonStyle(.plain)
+    .buttonStyle(LocationOptionStyle())
+    .disabled(!isAvailable)
     .shadowCard()
     .accessibilityAddTraits(selection == location ? .isSelected : [])
     .accessibilityIdentifier(identifier)
+  }
+}
+
+/// The plain style dims all of a disabled button, and here the message says what to do about it.
+private struct LocationOptionStyle: ButtonStyle {
+  func makeBody(configuration: Configuration) -> some View {
+    configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
   }
 }

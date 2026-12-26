@@ -29,7 +29,7 @@ struct LibraryView: View {
           ShelfChips(shelves: shelves, selection: Binding(get: { model.activeShelf }, set: { model.shelf = $0 }))
         }
         if model.showsContinueReading, let entry = model.continueReading.state.value ?? nil {
-          ContinueReadingCard(entry: entry, content: model.context.content, open: hooks.openReader)
+          ContinueReadingCard(entry: entry, content: model.context.content, open: hooks.openReader, navigate: navigate)
         }
         content
       }
@@ -39,32 +39,13 @@ struct LibraryView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text("Library", tableName: "Library"))
-    .shadowScreen(.root)
+    .searchRootScreen()
     .librarySearchable(text: $model.search)
     .toolbar { toolbar }
     .task { await model.observeLibrary() }
     .task(id: model.listLoad) { await model.observeList() }
     .task(id: model.search) { await model.runSearch() }
-    .confirmationDialog(
-      Text("Remove this novel from your library?", tableName: "Library"),
-      isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }), titleVisibility: .visible, presenting: model.removing
-    ) { item in
-      Button(role: .destructive) {
-        Task { await model.remove(item) }
-      } label: {
-        Text("Remove from Library", tableName: "Library")
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.removeConfirm)
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Library")
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.removeCancel)
-    } message: { item in
-      Text(
-        "“\(item.work.title)” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept.",
-        tableName: "Library")
-    }
+    .removesFromLibrary($model.removing) { await model.remove($0) }
     .sheet(isPresented: $model.managingShelves) {
       ManageShelvesSheet(library: model.context.library)
     }
@@ -91,7 +72,7 @@ struct LibraryView: View {
       if model.isLibraryEmpty {
         emptyLibrary
       } else if let items = model.shownItems, !items.isEmpty {
-        LibraryItems(items: items, layout: model.layout, shelves: model.shelves.state.value?.shelves ?? [], model: model)
+        LibraryItems(items: items, layout: model.layout, shelves: model.shelves.state.value?.shelves ?? [], model: model, navigate: navigate)
       } else if model.isSearching {
         ShadowContentUnavailable(
           Text("No matches", tableName: "Library"), kind: .noResults,
@@ -171,42 +152,45 @@ struct LibraryView: View {
     }
     ToolbarItem(placement: .primaryAction) {
       Menu {
-        ForEach(LibrarySort.allCases, id: \.self) { sort in
-          ShadowMenuChoice(isSelected: model.sort == sort, identifier: LibraryAccessibilityID.sortOption(sort)) {
-            model.sort = sort
-          } title: {
-            LibraryText.sort(sort)
+        Group {
+          ForEach(LibrarySort.allCases, id: \.self) { sort in
+            ShadowMenuChoice(isSelected: model.sort == sort, identifier: LibraryAccessibilityID.sortOption(sort)) {
+              model.sort = sort
+            } title: {
+              LibraryText.sort(sort)
+            }
           }
-        }
-        Divider()
-        ForEach(LibraryLayout.allCases) { layout in
-          ShadowMenuChoice(isSelected: model.layout == layout, identifier: LibraryAccessibilityID.layoutOption(layout)) {
-            model.layout = layout
-          } title: {
-            LibraryText.layout(layout)
+          Divider()
+          ForEach(LibraryLayout.allCases) { layout in
+            ShadowMenuChoice(isSelected: model.layout == layout, identifier: LibraryAccessibilityID.layoutOption(layout)) {
+              model.layout = layout
+            } title: {
+              LibraryText.layout(layout)
+            }
           }
-        }
-        Divider()
-        Button {
-          model.managingShelves = true
-        } label: {
-          Label {
-            Text("Manage Shelves", tableName: "Library")
-          } icon: {
-            Image(systemName: "books.vertical")
+          Divider()
+          Button {
+            model.managingShelves = true
+          } label: {
+            Label {
+              Text("Manage Shelves", tableName: "Library")
+            } icon: {
+              Image(systemName: "books.vertical")
+            }
           }
-        }
-        .accessibilityIdentifier(LibraryAccessibilityID.manageShelves)
-        Button {
-          navigate(.storage)
-        } label: {
-          Label {
-            Text("Storage", tableName: "Library")
-          } icon: {
-            Image(systemName: "internaldrive")
+          .accessibilityIdentifier(LibraryAccessibilityID.manageShelves)
+          Button {
+            navigate(.storage)
+          } label: {
+            Label {
+              Text("Storage", tableName: "Library")
+            } icon: {
+              Image(systemName: "internaldrive")
+            }
           }
+          .accessibilityIdentifier(LibraryAccessibilityID.storage)
         }
-        .accessibilityIdentifier(LibraryAccessibilityID.storage)
+        .shadowMenuContent()
       } label: {
         Label {
           Text("View Options", tableName: "Library")
@@ -229,8 +213,31 @@ extension View {
     #endif
   }
 
+  func removesFromLibrary(_ removing: Binding<LibraryEntry?>, remove: @escaping (LibraryEntry) async -> Void) -> some View {
+    shadowAlert(
+      Text("Remove this novel from your library?", tableName: "Library"),
+      isPresented: Binding(get: { removing.wrappedValue != nil }, set: { if !$0 { removing.wrappedValue = nil } }), presenting: removing.wrappedValue
+    ) { item in
+      Button(role: .destructive) {
+        Task { await remove(item) }
+      } label: {
+        Text("Remove from Library", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeCancel)
+    } message: { item in
+      Text(
+        "“\(item.work.title)” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept.",
+        tableName: "Library")
+    }
+  }
+
   func libraryFailureAlert(_ failure: Binding<PresentedError?>) -> some View {
-    alert(
+    shadowAlert(
       Text(verbatim: failure.wrappedValue?.headline ?? ""), isPresented: Binding(get: { failure.wrappedValue != nil }, set: { if !$0 { failure.wrappedValue = nil } }),
       presenting: failure.wrappedValue
     ) { _ in

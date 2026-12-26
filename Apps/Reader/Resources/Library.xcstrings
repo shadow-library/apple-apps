@@ -653,6 +653,16 @@
         }
       }
     },
+    "It came from a file, so there is no catalog to check for new chapters.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It came from a file, so there is no catalog to check for new chapters."
+          }
+        }
+      }
+    },
     "Items": {
       "localizations": {
         "en": {
@@ -733,12 +743,32 @@
         }
       }
     },
+    "More": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
+          }
+        }
+      }
+    },
     "Name": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Name"
+          }
+        }
+      }
+    },
+    "New or revised": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New or revised"
           }
         }
       }
@@ -923,12 +953,52 @@
         }
       }
     },
+    "Remove Download": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Download"
+          }
+        }
+      }
+    },
+    "Remove this download?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this download?"
+          }
+        }
+      }
+    },
     "Show Later Chapters": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Show Later Chapters"
+          }
+        }
+      }
+    },
+    "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again."
+          }
+        }
+      }
+    },
+    "You already have a shelf with this name.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You already have a shelf with this name."
           }
         }
       }
@@ -1369,16 +1439,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unread"
-          }
-        }
-      }
-    },
-    "Updated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Updated"
           }
         }
       }

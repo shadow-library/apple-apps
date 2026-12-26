@@ -45,6 +45,59 @@ struct NovelPageModelTests {
     #expect((model.content.value??.bytes ?? 0) > 0)
   }
 
+  @Test("should remove the download and keep the novel, then remove the novel with it")
+  func shouldRemoveFromThePage() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let package = try LibraryHarness.package()
+    try await harness.add(package)
+    let model = NovelPageModel(novel: package.novel, context: harness.context(onDevice: [package.novel]))
+
+    await model.removeDownload()
+    #expect(try await harness.content.hasContent(package.novel) == false)
+    #expect(try await harness.library().reads.detail(of: package.novel) != nil)
+
+    try await harness.add(package)
+    await model.remove()
+    #expect(try await harness.content.hasContent(package.novel) == false)
+    #expect(try await harness.library().reads.detail(of: package.novel) == nil)
+    #expect(model.failure == nil)
+  }
+
+  @Test("should offer to follow only a novel with a catalog, or one already followed")
+  func shouldOfferFollowing() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let package = try LibraryHarness.package()
+    try await harness.add(package)
+    let model = NovelPageModel(novel: package.novel, context: harness.context(onDevice: [package.novel]))
+    let observing = Task { await model.observe() }
+    defer { observing.cancel() }
+    try await LibraryHarness.eventually { model.item != nil }
+    #expect(!model.canFollow)
+
+    await model.setFollowed(true)
+    try await LibraryHarness.eventually { model.item?.work.followed == true }
+    #expect(model.canFollow)
+  }
+
+  @Test("should tell a shelf's name apart from another shelf's whatever its case")
+  func shouldRefuseTakenShelfNames() async throws {
+    let harness = try LibraryHarness()
+    defer { harness.tearDown() }
+    let library = harness.library()
+    let shelf = try await library.writes.createShelf(named: "Night reading")
+    let shelves = ReadObserver<ShelfList>()
+    let observing = Task { await shelves.run { library.reads.observeShelves() } }
+    defer { observing.cancel() }
+    try await LibraryHarness.eventually { shelves.state.value?.shelves.isEmpty == false }
+    let list = try #require(shelves.state.value)
+
+    #expect(list.isTaken("night READING"))
+    #expect(!list.isTaken("night READING", except: shelf))
+    #expect(!list.isTaken("Night"))
+  }
+
   @Test("should mark the chapters the latest import added or changed")
   func shouldMarkLatestChanges() async throws {
     let harness = try LibraryHarness()

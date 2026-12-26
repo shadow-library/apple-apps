@@ -3,17 +3,6 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-struct SearchTab: View {
-  let context: SearchContext
-  let hooks: SearchHooks
-
-  var body: some View {
-    NavigationStack {
-      SearchView(context: context, hooks: hooks)
-    }
-  }
-}
-
 struct SearchView: View {
   let hooks: SearchHooks
   @State private var model: SearchModel
@@ -52,11 +41,25 @@ struct SearchView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text("Search", tableName: "Search"))
-    .shadowScreen(.root)
-    .searchablePinned(text: $model.text, prompt: Text("Titles, authors and chapter text", tableName: "Search"))
+    .searchRootScreen()
+    .searchablePinned(text: $model.text, prompt: fieldPrompt)
     .onSubmit(of: .search) { model.remember() }
     .task(id: model.key) { await model.run() }
     .task { await model.loadStatus() }
+  }
+
+  private var fieldPrompt: Text {
+    switch model.area {
+    case .library: Text("Titles, authors and chapter text", tableName: "Search")
+    case .catalogs: Text("Titles, authors and tags", tableName: "Search")
+    }
+  }
+
+  private var explanation: Text {
+    switch model.area {
+    case .library: Text("Search finds words in your novels’ titles, authors and downloaded chapters, on this device.", tableName: "Search")
+    case .catalogs: Text("Search finds novels in the lists of the catalogs you added, whether or not you downloaded them.", tableName: "Search")
+    }
   }
 
   @ViewBuilder
@@ -94,12 +97,12 @@ struct SearchView: View {
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(SearchAccessibilityID.recentSection)
     } else {
-      Text("Search finds words in your novels’ titles, authors and downloaded chapters, on this device.", tableName: "Search")
+      explanation
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.textSecondary)
         .accessibilityIdentifier(SearchAccessibilityID.prompt)
     }
-    indexSection
+    if model.area == .library { indexSection }
   }
 
   @ViewBuilder
@@ -159,7 +162,7 @@ struct SearchView: View {
         ForEach(results.groups, id: \.novel) { group in
           SearchGroupView(group: group) { anchor in
             model.remember()
-            hooks.openReader(group.novel, anchor)
+            hooks.openReader(group.novel, anchor, anchor == nil ? nil : model.trimmed)
           }
         }
         if results.isTruncated {

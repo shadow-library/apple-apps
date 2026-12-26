@@ -27,12 +27,12 @@ struct ReaderTabShell: View {
     switch section {
     case .library, .updates:
       NavigationStack(path: $navigator.libraryPath) {
-        LibraryView(context: window.libraryContext, hooks: hooks.library) { navigator.showLibrary($0) }
+        LibraryView(context: window.libraryContext, hooks: hooks.library) { navigator.open($0) }
           .readerDestinations(services: services, window: window, hooks: hooks)
       }
     case .browse:
       NavigationStack(path: $navigator.browsePath) {
-        BrowseView(context: services.browseContext, hooks: hooks.browse, source: navigator.browseSource)
+        BrowseView(context: services.browseContext, hooks: hooks.browse, source: navigator.browseSource) { navigator.open($0) }
           .id(navigator.browseSource)
           .readerDestinations(services: services, window: window, hooks: hooks)
       }
@@ -42,7 +42,10 @@ struct ReaderTabShell: View {
           .readerDestinations(services: services, window: window, hooks: hooks)
       }
     case .settings:
-      SettingsTab(context: services.settingsContext, hooks: hooks.settings)
+      NavigationStack(path: $navigator.settingsPath) {
+        SettingsView(model: window.settings, hooks: hooks.settings) { navigator.open($0) }
+          .readerDestinations(services: services, window: window, hooks: hooks)
+      }
     }
   }
 }
@@ -64,6 +67,7 @@ struct ReaderColumnShell: View {
         }
       }
       .listStyle(.sidebar)
+      .tint(ShadowColor.accent)
       .navigationTitle(Text("Shadow Reader", tableName: "App"))
       .shadowColumnWidth(.sidebar)
       .toolbar {
@@ -89,16 +93,16 @@ struct ReaderColumnShell: View {
   private func content(of section: ReaderSection) -> some View {
     switch section {
     case .library:
-      LibraryView(context: window.libraryContext, hooks: hooks.library) { navigator.showLibrary($0) }
+      LibraryView(context: window.libraryContext, hooks: hooks.library) { navigator.open($0) }
     case .updates:
       UpdatesView(model: services.updates, openNovel: hooks.openUpdatesNovel)
     case .browse:
-      BrowseView(context: services.browseContext, hooks: hooks.browse, source: navigator.browseSource)
+      BrowseView(context: services.browseContext, hooks: hooks.browse, source: navigator.browseSource) { navigator.open($0) }
         .id(navigator.browseSource)
     case .search:
       SearchView(context: services.searchContext, hooks: hooks.search)
     case .settings:
-      SettingsTab(context: services.settingsContext, hooks: hooks.settings, ownsStack: false)
+      SettingsView(model: window.settings, hooks: hooks.settings) { navigator.open($0) }
     }
   }
 }

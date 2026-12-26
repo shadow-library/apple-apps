@@ -49,6 +49,8 @@ final class NovelPageModel {
   var section = NovelSection.chapters
   var failure: PresentedError?
   var showsLaterPictures = false
+  var removing: LibraryItem?
+  var removingDownload: LibraryItem?
   let detail = ReadObserver<NovelDetail?>()
   let shelves = ReadObserver<ShelfList>()
   let chapters = ReadObserver<NovelChapters>()
@@ -130,16 +132,26 @@ final class NovelPageModel {
     await perform { try await self.context.library.writes.setRating(rating, of: self.novel) }
   }
 
+  /// A novel followed before its catalog went can still be unfollowed.
+  var canFollow: Bool { item.map { $0.work.source != nil || $0.work.followed } ?? false }
+
   func setFollowed(_ followed: Bool) async {
     await perform { try await self.context.library.writes.follow(self.novel, followed) }
   }
 
   func toggle(_ shelf: UUID) async {
     guard let item else { return }
-    if item.shelves.contains(shelf) {
-      await perform { try await self.context.library.writes.remove(self.novel, fromShelf: shelf) }
-    } else {
-      await perform { try await self.context.library.writes.add(self.novel, toShelf: shelf) }
+    await perform { try await self.context.toggle(shelf, of: item) }
+  }
+
+  func remove() async {
+    await perform { try await self.context.remove(self.novel) }
+  }
+
+  func removeDownload() async {
+    await perform {
+      try await self.context.downloads.remove(self.novel)
+      _ = await self.context.downloads.releaseLogged()
     }
   }
 

@@ -45,7 +45,8 @@ enum ImportErrors {
     case .missingChapter(let number): String(localized: "Chapter \(number) is listed in the file but missing from it.", table: "Import")
     case .hashMismatch(let number): String(localized: "Chapter \(number) doesn’t match the checksum the file records, so the file was changed or damaged.", table: "Import")
     case .tooLarge: String(localized: "This file is larger than a reading copy may be.", table: "Import")
-    case .unreadable, .unsafeEntry: String(localized: "This file is damaged or can’t be read safely.", table: "Import")
+    case .unreadable: String(localized: "This file is damaged or incomplete. Download it or export it again, then open that.", table: "Import")
+    case .unsafeEntry: String(localized: "This file is damaged or can’t be read safely.", table: "Import")
     case .textTooLong: String(localized: "This file holds a title or text longer than a reading copy may.", table: "Import")
     }
   }

@@ -7,54 +7,26 @@ struct SettingsHooks {
   var readingDefaults: (() -> AnyView)?
   var syncSettings: (() -> AnyView)?
   var openInBrowse: ((UUID) -> Void)?
+  let openSource: (UUID) -> Void
   /// True only where the window sets `.diagnosticsSources`, which About reads but an app cannot.
   var offersDiagnostics = false
 }
 
-struct SettingsTab: View {
-  let context: SettingsContext
-  let hooks: SettingsHooks
-  let ownsStack: Bool
-  @State private var model: SettingsModel
-  @State private var path: [SettingsRoute] = []
-
-  /// Without its own stack, as the middle column of a split view, a setting opens in the detail column's stack.
-  init(context: SettingsContext, hooks: SettingsHooks, ownsStack: Bool = true) {
-    self.context = context
-    self.hooks = hooks
-    self.ownsStack = ownsStack
-    _model = State(initialValue: SettingsModel(context: context))
-  }
-
-  var body: some View {
-    Group {
-      if ownsStack {
-        NavigationStack(path: $path) { list }
-      } else {
-        list
+extension View {
+  func settingsDestinations(model: SettingsModel, hooks: SettingsHooks) -> some View {
+    navigationDestination(for: SettingsRoute.self) { route in
+      switch route {
+      case .sources: SourcesView(model: model.sources, openSource: hooks.openSource)
+      case .source(let id): SourceDetailView(id: id, model: model.sources, openInBrowse: hooks.openInBrowse).id(id)
+      case .updates: UpdateSettingsView(model: model)
+      case .storage:
+        if let storage = model.context.storage { StorageView(context: storage) }
+      case .readingDefaults:
+        if let readingDefaults = hooks.readingDefaults { readingDefaults() }
+      case .sync:
+        if let syncSettings = hooks.syncSettings { syncSettings() }
+      case .about: AboutView(identity: .reader, disclosures: AboutDisclosure.reader)
       }
-    }
-    .task { await model.observe() }
-  }
-
-  private var list: some View {
-    SettingsView(model: model, hooks: hooks)
-      .navigationDestination(for: SettingsRoute.self) { route in destination(route) }
-  }
-
-  @ViewBuilder
-  private func destination(_ route: SettingsRoute) -> some View {
-    switch route {
-    case .sources: SourcesView(model: model.sources)
-    case .source(let id): SourceDetailView(id: id, model: model.sources, openInBrowse: hooks.openInBrowse)
-    case .updates: UpdateSettingsView(model: model)
-    case .storage:
-      if let storage = context.storage { StorageView(context: storage) }
-    case .readingDefaults:
-      if let readingDefaults = hooks.readingDefaults { readingDefaults() }
-    case .sync:
-      if let syncSettings = hooks.syncSettings { syncSettings() }
-    case .about: AboutView(identity: .reader, disclosures: AboutDisclosure.reader)
     }
   }
 }
@@ -62,6 +34,7 @@ struct SettingsTab: View {
 struct SettingsView: View {
   @Bindable var model: SettingsModel
   let hooks: SettingsHooks
+  let navigate: (SettingsRoute) -> Void
 
   var body: some View {
     ScrollView {
@@ -121,7 +94,7 @@ struct SettingsView: View {
     }
     .navigationTitle(Text("Settings", tableName: "Settings"))
     .shadowScreen(.root)
-    .alert(
+    .shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
       presenting: model.failure
     ) { _ in
@@ -142,7 +115,9 @@ struct SettingsView: View {
   }
 
   private func link(_ route: SettingsRoute, title: Text, value: Text? = nil, identifier: String) -> some View {
-    NavigationLink(value: route) {
+    Button {
+      navigate(route)
+    } label: {
       ShadowListRow(title: title, value: value, accessory: .chevron)
     }
     .buttonStyle(.shadowRow)

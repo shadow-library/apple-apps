@@ -41,7 +41,7 @@ struct SearchContext {
 }
 
 struct SearchHooks {
-  let openReader: (NovelID, ReadingAnchor?) -> Void
+  let openReader: (_ novel: NovelID, _ anchor: ReadingAnchor?, _ words: String?) -> Void
   var openCatalogNovel: ((UUID, NovelID) -> Void)?
 }
 

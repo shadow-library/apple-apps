@@ -6,6 +6,7 @@ import SwiftUI
 struct NovelPageView: View {
   let hooks: LibraryHooks
   @State private var model: NovelPageModel
+  @Environment(\.dismiss) private var dismiss
 
   init(novel: NovelID, context: LibraryContext, hooks: LibraryHooks) {
     self.hooks = hooks
@@ -33,7 +34,53 @@ struct NovelPageView: View {
     .shadowScreen(.pushed)
     .task { await model.observe() }
     .task(id: model.contentKey) { await model.loadOffers() }
+    .toolbar { toolbar }
+    .removesFromLibrary($model.removing) { _ in
+      await model.remove()
+      if model.failure == nil { dismiss() }
+    }
+    .shadowAlert(
+      Text("Remove this download?", tableName: "Library"),
+      isPresented: Binding(get: { model.removingDownload != nil }, set: { if !$0 { model.removingDownload = nil } }), presenting: model.removingDownload
+    ) { _ in
+      Button(role: .destructive) {
+        Task { await model.removeDownload() }
+      } label: {
+        Text("Remove Download", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadCancel)
+    } message: { item in
+      Text(
+        "This removes the downloaded text and images of “\(item.work.title)”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.",
+        tableName: "Library")
+    }
     .libraryFailureAlert($model.failure)
+  }
+
+  @ToolbarContentBuilder
+  private var toolbar: some ToolbarContent {
+    if let item = model.item {
+      ToolbarItem(placement: .primaryAction) {
+        Menu {
+          LibraryItemMenu(
+            item: item, shelves: model.shelves.state.value?.shelves ?? [], setStatus: { await model.setStatus($0) }, toggle: { await model.toggle($0) },
+            removeDownload: item.isOnDevice ? { model.removingDownload = item } : nil, remove: { model.removing = item })
+        } label: {
+          Label {
+            Text("More", tableName: "Library")
+          } icon: {
+            Image(systemName: "ellipsis")
+          }
+        }
+        .shadowBarItem()
+        .accessibilityIdentifier(LibraryAccessibilityID.novelMenu)
+      }
+    }
   }
 
   private func page(_ item: LibraryEntry) -> some View {
@@ -83,7 +130,7 @@ enum NovelPageText {
 
   static func change(_ change: ChapterMarkChange) -> Text {
     switch change {
-    case .updated: Text("Updated", tableName: "Library")
+    case .updated: Text("New or revised", tableName: "Library")
     case .noLongerInSource: Text("No longer in source", tableName: "Library")
     }
   }
@@ -241,6 +288,7 @@ private struct NovelGhost: View {
 private struct NovelChapters: View {
   let model: NovelPageModel
   let open: (NovelID, ReadingAnchor?) -> Void
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     switch model.content {
@@ -280,23 +328,30 @@ private struct NovelChapters: View {
     } label: {
       HStack(spacing: Spacing.space3) {
         dot(mark.state)
-        Text("\(mark.chapter.record.number). \(mark.chapter.record.title)", tableName: "Library")
-          .shadowFont(.body)
-          .foregroundStyle(mark.state == .read ? ShadowColor.textSecondary : ShadowColor.textPrimary)
-          .lineLimit(2)
-          .multilineTextAlignment(.leading)
-        Spacer(minLength: 0)
-        if let change = mark.change {
-          ShadowBadge(NovelPageText.change(change), intent: change == .noLongerInSource ? .warning : .accent)
+        titleLayout {
+          Text("\(mark.chapter.record.number). \(mark.chapter.record.title)", tableName: "Library")
+            .shadowFont(.body)
+            .foregroundStyle(mark.state == .read ? ShadowColor.textSecondary : ShadowColor.textPrimary)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? nil : 2)
+            .multilineTextAlignment(.leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
+          if let change = mark.change {
+            ShadowBadge(NovelPageText.change(change), intent: change == .noLongerInSource ? .warning : .accent)
+          }
         }
       }
       .padding(.horizontal, Spacing.space4)
+      .padding(.vertical, Spacing.space2)
       .frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget, alignment: .leading)
       .contentShape(Rectangle())
     }
     .buttonStyle(.shadowRow)
     .accessibilityLabel(label(mark))
     .accessibilityIdentifier(LibraryAccessibilityID.chapterRow(mark.id))
+  }
+
+  private var titleLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
   }
 
   private func label(_ mark: ChapterMark) -> Text {
@@ -322,6 +377,7 @@ private struct NovelChapters: View {
 private struct NovelDetails: View {
   let model: NovelPageModel
   let item: LibraryEntry
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
@@ -333,10 +389,12 @@ private struct NovelDetails: View {
         Toggle(isOn: Binding(get: { item.work.followed }, set: { followed in Task { await model.setFollowed(followed) } })) {
           VStack(alignment: .leading, spacing: Spacing.space05) {
             Text("Follow updates", tableName: "Library").shadowFont(.body)
-            Text("Check its catalog for new chapters.", tableName: "Library").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+            followCaption.shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
           }
         }
+        .disabled(!model.canFollow)
         .padding(.horizontal, Spacing.space4)
+        .padding(.vertical, Spacing.space2)
         .frame(minHeight: ShadowMetrics.tapTarget)
         .accessibilityIdentifier(LibraryAccessibilityID.novelFollow)
       } header: {
@@ -365,10 +423,25 @@ private struct NovelDetails: View {
     }
   }
 
+  private var followCaption: Text {
+    item.work.source == nil
+      ? Text("It came from a file, so there is no catalog to check for new chapters.", tableName: "Library")
+      : Text("Check its catalog for new chapters.", tableName: "Library")
+  }
+
+  private var rowLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space1)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
+  }
+
+  @ViewBuilder
+  private var rowSpacer: some View {
+    if !dynamicTypeSize.isAccessibilitySize { Spacer(minLength: 0) }
+  }
+
   private var statusRow: some View {
-    HStack(spacing: Spacing.space2) {
+    rowLayout {
       Text("Status", tableName: "Library").shadowFont(.body)
-      Spacer(minLength: Spacing.space2)
+      rowSpacer
       Picker(
         selection: Binding(get: { item.status?.known }, set: { status in if let status { Task { await model.setStatus(status) } } })
       ) {
@@ -382,13 +455,24 @@ private struct NovelDetails: View {
       .accessibilityIdentifier(LibraryAccessibilityID.novelStatus)
     }
     .padding(.horizontal, Spacing.space4)
-    .frame(minHeight: ShadowMetrics.tapTarget)
+    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.space3 : 0)
+    .frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget, alignment: .leading)
   }
 
   private var ratingRow: some View {
-    HStack(spacing: Spacing.space1) {
+    rowLayout {
       Text("Rating", tableName: "Library").shadowFont(.body)
-      Spacer(minLength: 0)
+      rowSpacer
+      stars
+    }
+    .padding(.leading, Spacing.space4)
+    .padding(.vertical, dynamicTypeSize.isAccessibilitySize ? Spacing.space3 : 0)
+    .frame(maxWidth: .infinity, alignment: .leading)
+  }
+
+  /// Clear keeps its place while there is nothing to clear, so rating never moves the stars.
+  private var stars: some View {
+    HStack(spacing: 0) {
       ForEach(1...5, id: \.self) { stars in
         Button {
           Task { await model.setRating(stars) }
@@ -407,25 +491,26 @@ private struct NovelDetails: View {
         .accessibilityAddTraits(stars == item.rating ? .isSelected : [])
         .accessibilityIdentifier(LibraryAccessibilityID.rating(stars))
       }
-      if item.rating != nil {
-        Button {
-          Task { await model.setRating(nil) }
-        } label: {
-          Label {
-            Text("Clear Rating", tableName: "Library")
-          } icon: {
-            Image(systemName: "xmark.circle")
-          }
-          .labelStyle(.iconOnly)
-          .foregroundStyle(ShadowColor.textTertiary)
-          .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
-          .contentShape(Rectangle())
+      Button {
+        Task { await model.setRating(nil) }
+      } label: {
+        Label {
+          Text("Clear Rating", tableName: "Library")
+        } icon: {
+          Image(systemName: "xmark.circle")
         }
-        .buttonStyle(.plain)
-        .accessibilityIdentifier(LibraryAccessibilityID.novelClearRating)
+        .labelStyle(.iconOnly)
+        .foregroundStyle(ShadowColor.textTertiary)
+        .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+        .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+      .opacity(item.rating == nil ? 0 : 1)
+      .disabled(item.rating == nil)
+      .accessibilityHidden(item.rating == nil)
+      .accessibilityIdentifier(LibraryAccessibilityID.novelClearRating)
     }
-    .padding(.leading, Spacing.space4)
+    .dynamicTypeSize(...DynamicTypeSize.accessibility1)
   }
 }
 
@@ -466,9 +551,9 @@ private struct NovelNotes: View {
           if bookmark.id != bookmarks.last?.id { Divider() }
         }
       }
-      .confirmationDialog(
+      .shadowAlert(
         Text("Remove this bookmark?", tableName: "Library"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-        titleVisibility: .visible, presenting: removing
+        presenting: removing
       ) { bookmark in
         Button(role: .destructive) {
           Task { await model.removeBookmark(bookmark) }

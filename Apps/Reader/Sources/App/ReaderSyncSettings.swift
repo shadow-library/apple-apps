@@ -7,13 +7,17 @@ import SwiftUI
 struct ReaderSyncSettings: View {
   let location: LibraryLocationModel
   let sync: SyncRuntimes
+  @State private var turnedOnHere = false
 
   var body: some View {
     Group {
       if location.syncs {
-        SyncSettingsView(sync: sync)
+        SyncSettingsView(sync: sync, opensChoices: turnedOnHere)
       } else {
-        ReaderSyncOffView(canTurnOn: !sync.isInert) { location.choose(.synced) }
+        ReaderSyncOffView(canTurnOn: !sync.isInert) {
+          turnedOnHere = true
+          location.choose(.synced)
+        }
       }
     }
     .navigationTitle(Text("Sync", tableName: "App"))
@@ -30,7 +34,8 @@ struct ReaderSyncOffView: View {
     ) {
       if canTurnOn {
         Button(action: turnOn) { Text("Turn On Sync", tableName: "App") }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.shadowProminent)
+          .controlSize(.large)
           .accessibilityIdentifier(AppAccessibilityID.syncTurnOn)
       }
     }

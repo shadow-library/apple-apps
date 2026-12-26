@@ -18,14 +18,18 @@ struct ManageShelvesSheet: View {
     List {
       Section {
         HStack(spacing: Spacing.space2) {
-          TextField(text: $newName) { Text("New shelf name", tableName: "Library") }
+          TextField(text: $newName, prompt: Text("New shelf name", tableName: "Library").shadowPrompt()) { Text("New shelf name", tableName: "Library") }
             .focused($isNameFocused)
             .onSubmit(create)
             .accessibilityIdentifier(LibraryAccessibilityID.shelvesName)
           Button(action: create) { Text("Add", tableName: "Library") }
             .buttonStyle(.shadowTinted)
-            .disabled(trimmedName.isEmpty)
+            .disabled(trimmedName.isEmpty || isTaken(trimmedName))
             .accessibilityIdentifier(LibraryAccessibilityID.shelvesAdd)
+        }
+      } footer: {
+        if isTaken(trimmedName) {
+          ShadowSectionFooter(Text("You already have a shelf with this name.", tableName: "Library")).accessibilityIdentifier(LibraryAccessibilityID.shelvesTaken)
         }
       }
       Section {
@@ -44,23 +48,24 @@ struct ManageShelvesSheet: View {
           .onMove { from, to in move(list, from: from, to: to) }
         }
       } header: {
-        Text("Shelves", tableName: "Library")
+        ShadowSectionHeader(Text("Shelves", tableName: "Library"))
       } footer: {
-        Text("Deleting a shelf keeps its novels in your library.", tableName: "Library")
+        ShadowSectionFooter(Text("Deleting a shelf keeps its novels in your library.", tableName: "Library"))
       }
     }
     .task { await shelves.run { library.reads.observeShelves() } }
     .shadowSheetHeader(Text("Manage Shelves", tableName: "Library"), cancel: done)
-    .alert(
+    .shadowAlert(
       Text("Rename shelf", tableName: "Library"), isPresented: Binding(get: { renaming != nil }, set: { if !$0 { renaming = nil } }), presenting: renaming
     ) { shelf in
-      TextField(text: $renameText) { Text("Name", tableName: "Library") }
+      TextField(text: $renameText, prompt: Text("Name", tableName: "Library").shadowPrompt()) { Text("Name", tableName: "Library") }
         .accessibilityIdentifier(LibraryAccessibilityID.renameName)
       Button {
         rename(shelf)
       } label: {
         Text("Rename", tableName: "Library")
       }
+      .disabled(Self.trimmed(renameText).isEmpty)
       .accessibilityIdentifier(LibraryAccessibilityID.renameConfirm)
       Button(role: .cancel) {
       } label: {
@@ -68,9 +73,8 @@ struct ManageShelvesSheet: View {
       }
       .accessibilityIdentifier(LibraryAccessibilityID.renameCancel)
     }
-    .confirmationDialog(
-      Text("Delete this shelf?", tableName: "Library"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible,
-      presenting: deleting
+    .shadowAlert(
+      Text("Delete this shelf?", tableName: "Library"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting
     ) { shelf in
       Button(role: .destructive) {
         delete(shelf)
@@ -93,7 +97,13 @@ struct ManageShelvesSheet: View {
     ShadowSheetCancel(Text("Done", tableName: "Library"), identifier: LibraryAccessibilityID.shelvesDone) { dismiss() }
   }
 
-  private var trimmedName: String { newName.trimmingCharacters(in: .whitespacesAndNewlines) }
+  private var trimmedName: String { Self.trimmed(newName) }
+
+  private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
+
+  private func isTaken(_ name: String, except shelf: UUID? = nil) -> Bool {
+    shelves.state.value?.isTaken(name, except: shelf) ?? false
+  }
 
   private func row(_ summary: ShelfSummary) -> some View {
     HStack(spacing: Spacing.space3) {
@@ -136,14 +146,18 @@ struct ManageShelvesSheet: View {
 
   private func create() {
     let name = trimmedName
-    guard !name.isEmpty else { return }
+    guard !name.isEmpty, !isTaken(name) else { return }
     newName = ""
     perform { _ = try await library.writes.createShelf(named: name) }
   }
 
   private func rename(_ shelf: ShelfRecord) {
-    let name = renameText.trimmingCharacters(in: .whitespacesAndNewlines)
+    let name = Self.trimmed(renameText)
     guard !name.isEmpty, name != shelf.name else { return }
+    guard !isTaken(name, except: shelf.id) else {
+      Task { failure = PresentedError(headline: String(localized: "You already have a shelf with this name.", table: "Library"), detail: nil) }
+      return
+    }
     perform { try await library.writes.renameShelf(shelf.id, to: name) }
   }
 
@@ -165,5 +179,11 @@ struct ManageShelvesSheet: View {
         failure = LibraryErrors.presented(error)
       }
     }
+  }
+}
+
+extension ShelfList {
+  nonisolated func isTaken(_ name: String, except shelf: UUID? = nil) -> Bool {
+    shelves.contains { $0.shelf.id != shelf && $0.shelf.name.localizedCaseInsensitiveCompare(name) == .orderedSame }
   }
 }

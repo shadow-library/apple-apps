@@ -23,9 +23,9 @@ struct StorageView: View {
     .shadowScreen(.pushed)
     .disabled(model.isWorking)
     .task { await model.observe() }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Remove this download?", tableName: "Storage"), isPresented: Binding(get: { model.removing != nil }, set: { if !$0 { model.removing = nil } }),
-      titleVisibility: .visible, presenting: model.removing
+      presenting: model.removing
     ) { entry in
       Button(role: .destructive) {
         Task { await model.removeDownload(entry) }
@@ -47,9 +47,9 @@ struct StorageView: View {
           tableName: "Storage")
       }
     }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Offload finished novels?", tableName: "Storage"), isPresented: Binding(get: { model.offloading != nil }, set: { if !$0 { model.offloading = nil } }),
-      titleVisibility: .visible, presenting: model.offloading
+      presenting: model.offloading
     ) { plan in
       Button(role: .destructive) {
         Task { await model.offload(plan) }
@@ -67,7 +67,7 @@ struct StorageView: View {
         "This removes the downloaded text and images of these novels. Your reading place and bookmarks are kept. You can download them again from their catalogs, or import their files again.",
         tableName: "Storage")
     }
-    .alert(
+    .shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: model.failure
     ) { _ in
       Button {
