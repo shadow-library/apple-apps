@@ -22,6 +22,8 @@ nonisolated enum ImagesAccessibilityID {
   static let placeFiles = "novelforge.images.place.files"
   static let placeCancel = "novelforge.images.place.cancel"
   static let alertOK = "novelforge.images.alert.ok"
+  static let removeConfirm = "novelforge.images.remove.confirm"
+  static let removeCancel = "novelforge.images.remove.cancel"
 
   static func sceneRow(_ image: String) -> String { "novelforge.images.overview.scene.row.\(image)" }
   static func sceneRemove(_ image: String) -> String { "novelforge.images.overview.scene.row.\(image).remove" }
@@ -33,6 +35,6 @@ nonisolated enum ImagesAccessibilityID {
 
   static let fixed: [String] = [
     coverAdd, coverPhotos, coverFiles, coverRemove, cover, sceneAdd, scenePhotos, sceneFiles, sceneChapter, portraitAdd, portraitPhotos, portraitFiles, detailCaption,
-    detailCancel, detailConfirm, detailRemove, placeAdd, placePhotos, placeFiles, placeCancel, alertOK,
+    detailCancel, detailConfirm, detailRemove, placeAdd, placePhotos, placeFiles, placeCancel, alertOK, removeConfirm, removeCancel,
   ]
 }

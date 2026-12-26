@@ -39,7 +39,7 @@ struct PlaceImageSheet: View {
       dismiss()
     } label: {
       HStack(spacing: Spacing.space3) {
-        ImageThumbnail(url: model.urls[scene.image], side: 72)
+        ImageThumbnail(url: model.urls[scene.image], side: 72, kind: .stored)
         VStack(alignment: .leading, spacing: Spacing.space1) {
           ImageCaption(record: scene)
           if placed.contains(scene.image) { ShadowBadge(Text("In the text", tableName: "Images")) }

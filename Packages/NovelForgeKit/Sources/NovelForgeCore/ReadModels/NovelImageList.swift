@@ -3,12 +3,15 @@ import ShadowStore
 
 public struct NovelImageList: ReadModel {
   public let images: [ImageRecord]
+  /// The keys of images the author removed, which a chapter's text may still name.
+  public let removed: Set<String>
   public let unreadable: Int
 
   public static let empty = NovelImageList(images: [], unreadable: 0)
 
-  public init(images: [ImageRecord], unreadable: Int) {
+  public init(images: [ImageRecord], removed: Set<String> = [], unreadable: Int) {
     self.images = images
+    self.removed = removed
     self.unreadable = unreadable
   }
 
@@ -25,6 +28,7 @@ public struct NovelImageList: ReadModel {
   public static func load(_ novel: UUID, in transaction: ReadTransaction) throws(StoreError) -> NovelImageList {
     let listing = try ImageRecord.listing(novel: novel, in: transaction)
     let live = listing.entries.filter { !$0.isRemoved }.map(\.record).sorted { ($0.position, $0.image) < ($1.position, $1.image) }
-    return NovelImageList(images: live, unreadable: listing.unreadable)
+    let removed = Set(listing.entries.filter(\.isRemoved).map(\.record.image))
+    return NovelImageList(images: live, removed: removed, unreadable: listing.unreadable)
   }
 }

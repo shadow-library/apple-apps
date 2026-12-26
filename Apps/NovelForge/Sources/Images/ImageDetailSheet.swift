@@ -22,6 +22,7 @@ struct ImageDetailSheet: View {
   let record: ImageRecord
   let model: ImagesModel
   @State private var caption: String
+  @State private var removal: ImageRemoval?
   @Environment(\.dismiss) private var dismiss
 
   init(record: ImageRecord, model: ImagesModel) {
@@ -34,16 +35,13 @@ struct ImageDetailSheet: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         ProseImage(caption: "", url: model.urls[record.image])
-        TextField(text: $caption, prompt: Text("Optional", tableName: "Images")) { Text("Caption", tableName: "Images") }
+        TextField(text: $caption, prompt: Text("Optional", tableName: "Images").shadowPrompt()) { Text("Caption", tableName: "Images") }
           .shadowField(identifier: ImagesAccessibilityID.detailCaption)
         Text("Readers see the caption under the image.", tableName: "Images").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         Button(role: .destructive) {
-          Task {
-            await model.remove(record)
-            dismiss()
-          }
+          Task { removal = await model.removal(of: record) }
         } label: {
-          Text("Remove Image", tableName: "Images")
+          Text("Remove Image…", tableName: "Images")
         }
         .accessibilityIdentifier(ImagesAccessibilityID.detailRemove)
       }
@@ -60,6 +58,7 @@ struct ImageDetailSheet: View {
       }
     )
     .shadowSheetStyle(.form)
+    .imageRemoval($removal, model: model) { dismiss() }
   }
 }
 

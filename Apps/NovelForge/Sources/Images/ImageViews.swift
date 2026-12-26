@@ -6,8 +6,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 
 struct ImageThumbnail: View {
+  enum Kind {
+    case stored
+    case empty
+  }
+
   let url: URL?
   let side: CGFloat
+  let kind: Kind
   @State private var image: CGImage?
 
   var body: some View {
@@ -16,11 +22,14 @@ struct ImageThumbnail: View {
       if let image {
         Image(decorative: image, scale: 1).resizable().scaledToFill()
       } else {
-        Image(systemName: url == nil ? "icloud.and.arrow.down" : "photo").foregroundStyle(ShadowColor.textTertiary)
+        Image(systemName: isElsewhere ? "icloud.and.arrow.down" : "photo").foregroundStyle(ShadowColor.textTertiary)
       }
     }
     .frame(width: side, height: side)
     .clipShape(RoundedRectangle(cornerRadius: Radius.lg))
+    .accessibilityElement(children: .ignore)
+    .accessibilityAddTraits(.isImage)
+    .accessibilityLabel(label)
     .task(id: url) {
       guard let url else {
         image = nil
@@ -31,6 +40,16 @@ struct ImageThumbnail: View {
   }
 }
 
+extension ImageThumbnail {
+  private var isElsewhere: Bool { kind == .stored && url == nil }
+
+  private var label: Text {
+    if kind == .empty { return Text("No image yet", tableName: "Images") }
+    return isElsewhere ? Text("This image isn’t on this device", tableName: "Images") : Text("Image", tableName: "Images")
+  }
+}
+
+/// The photo picker hangs on the menu, not inside it: one inside goes away with the menu's items before it can open.
 struct ImageAddMenu<Label: View>: View {
   let slot: ImageSlot
   let model: ImagesModel
@@ -39,11 +58,14 @@ struct ImageAddMenu<Label: View>: View {
   let filesIdentifier: String
   @ViewBuilder let label: () -> Label
   @State private var picked: PhotosPickerItem?
+  @State private var choosingPhoto = false
   @State private var choosingFile = false
 
   var body: some View {
     Menu {
-      PhotosPicker(selection: $picked, matching: .images) {
+      Button {
+        choosingPhoto = true
+      } label: {
         Text("Choose from Photos…", tableName: "Images")
       }
       .accessibilityIdentifier(photosIdentifier)
@@ -58,11 +80,12 @@ struct ImageAddMenu<Label: View>: View {
     }
     .disabled(model.isWorking)
     .accessibilityIdentifier(identifier)
+    .photosPicker(isPresented: $choosingPhoto, selection: $picked, matching: .images)
     .onChange(of: picked) { _, item in
       guard let item else { return }
       picked = nil
       Task {
-        guard let data = try? await item.loadTransferable(type: Data.self) else { return }
+        guard let data = try? await item.loadTransferable(type: Data.self) else { return model.refuse(.unreadable) }
         await model.attach(data, in: slot)
       }
     }
@@ -75,7 +98,7 @@ struct ImageAddMenu<Label: View>: View {
 
 extension View {
   func imageFailureAlert(_ model: ImagesModel) -> some View {
-    alert(
+    shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: model.failure
     ) { _ in
       Button {
@@ -95,6 +118,7 @@ struct NovelImagesCard: View {
   let chapters: Int
   @State private var chapter = 1
   @State private var detail: ImageRecord?
+  @State private var removal: ImageRemoval?
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -107,16 +131,18 @@ struct NovelImagesCard: View {
     .background(ShadowColor.surfaceCard, in: RoundedRectangle(cornerRadius: Radius.xl))
     .imageFailureAlert(model)
     .imageDetail($detail, model: model)
+    .imageRemoval($removal, model: model)
   }
 
   private var cover: some View {
     HStack(alignment: .top, spacing: Spacing.space4) {
-      ImageThumbnail(url: model.list.cover.flatMap { model.urls[$0.image] }, side: 96).accessibilityIdentifier(ImagesAccessibilityID.cover)
+      ImageThumbnail(url: model.list.cover.flatMap { model.urls[$0.image] }, side: 96, kind: model.list.cover == nil ? .empty : .stored)
+        .accessibilityIdentifier(ImagesAccessibilityID.cover)
       VStack(alignment: .leading, spacing: Spacing.space2) {
         Text("Cover", tableName: "Images").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
         Text("The first thing a reader sees. It goes into the reading copy and the project archive.", tableName: "Images")
           .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
-        HStack {
+        ShadowButtonRow {
           ImageAddMenu(
             slot: .cover, model: model, identifier: ImagesAccessibilityID.coverAdd, photosIdentifier: ImagesAccessibilityID.coverPhotos,
             filesIdentifier: ImagesAccessibilityID.coverFiles
@@ -125,9 +151,9 @@ struct NovelImagesCard: View {
           }
           if let cover = model.list.cover {
             Button(role: .destructive) {
-              Task { await model.remove(cover) }
+              Task { removal = await model.removal(of: cover) }
             } label: {
-              Text("Remove Cover", tableName: "Images")
+              Text("Remove Cover…", tableName: "Images")
             }
             .accessibilityIdentifier(ImagesAccessibilityID.coverRemove)
           }
@@ -146,7 +172,7 @@ struct NovelImagesCard: View {
             detail = scene
           } label: {
             HStack(spacing: Spacing.space3) {
-              ImageThumbnail(url: model.urls[scene.image], side: 56)
+              ImageThumbnail(url: model.urls[scene.image], side: 56, kind: .stored)
               VStack(alignment: .leading, spacing: Spacing.space1) {
                 Text("Chapter \(scene.chapter ?? 0)", tableName: "Images").shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
                 ImageCaption(record: scene)
@@ -158,17 +184,20 @@ struct NovelImagesCard: View {
           .buttonStyle(.plain)
           .accessibilityIdentifier(ImagesAccessibilityID.sceneOpen(scene.image))
           Button(role: .destructive) {
-            Task { await model.remove(scene) }
+            Task { removal = await model.removal(of: scene) }
           } label: {
             Label(title: { Text("Remove", tableName: "Images") }, icon: { Image(systemName: "trash") })
+              .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget)
+              .contentShape(Rectangle())
           }
           .labelStyle(.iconOnly)
+          .buttonStyle(.borderless)
           .accessibilityIdentifier(ImagesAccessibilityID.sceneRemove(scene.image))
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier(ImagesAccessibilityID.sceneRow(scene.image))
       }
-      HStack {
+      VStack(alignment: .leading, spacing: Spacing.space2) {
         Stepper(value: $chapter, in: 1...max(chapters, 1)) {
           Text("Chapter \(chapter)", tableName: "Images")
         }

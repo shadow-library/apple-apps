@@ -6,6 +6,7 @@ struct EntityPicturesSection: View {
   let model: ImagesModel
   let entity: EntityRecord
   @State private var detail: ImageRecord?
+  @State private var removal: ImageRemoval?
 
   private var isCharacter: Bool { entity.type == .known(.character) }
 
@@ -30,6 +31,7 @@ struct EntityPicturesSection: View {
     }
     .imageFailureAlert(model)
     .imageDetail($detail, model: model)
+    .imageRemoval($removal, model: model)
   }
 
   private var explanation: Text {
@@ -43,18 +45,19 @@ struct EntityPicturesSection: View {
       detail = picture
     } label: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
-        ImageThumbnail(url: model.urls[picture.image], side: 96)
+        ImageThumbnail(url: model.urls[picture.image], side: 96, kind: .stored)
         ImageCaption(record: picture).frame(width: 96, alignment: .leading)
       }
     }
     .buttonStyle(.plain)
     .contextMenu {
       Button(role: .destructive) {
-        Task { await model.remove(picture) }
+        Task { removal = await model.removal(of: picture) }
       } label: {
-        Text("Remove Image", tableName: "Images")
+        Text("Remove Image…", tableName: "Images")
       }
       .accessibilityIdentifier(ImagesAccessibilityID.portraitRemove(picture.image))
+      .shadowMenuContent()
     }
     .accessibilityIdentifier(ImagesAccessibilityID.portraitRow(picture.image))
   }

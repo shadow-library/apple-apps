@@ -2,6 +2,7 @@ import Foundation
 import NovelForgeCore
 import Observation
 import ShadowAppShell
+import ShadowStore
 
 @MainActor
 @Observable
@@ -66,6 +67,20 @@ final class ImagesModel {
     }
   }
 
+  func removal(of record: ImageRecord) async -> ImageRemoval {
+    guard let chapter = record.chapter else { return ImageRemoval(record: record, chapter: nil) }
+    let locator = ChapterLocator(novel: context.novel, chapter: chapter)
+    let content = try? await context.store.read { transaction in try ChapterContent.load(locator, in: transaction) }
+    let text: String? =
+      switch content?.body {
+      case .final(let final): final.body
+      case .draft(let draft): draft.editable.body
+      case .missing, .unreadable, nil: nil
+      }
+    let isPlaced = text.map { ImageMarkup.images(in: $0).contains(record.image) } ?? false
+    return ImageRemoval(record: record, chapter: isPlaced ? chapter : nil)
+  }
+
   func remove(_ record: ImageRecord) async {
     do {
       try await NovelImages(store: context.store).remove(record)
@@ -73,6 +88,10 @@ final class ImagesModel {
       failure = ImageErrors.presented(error)
     }
   }
+
+  func refuse(_ error: ImageEncoderError) { failure = ImageErrors.presented(error) }
+
+  var prose: ProseImages { ProseImages(urls: urls, removed: list.removed) }
 
   func dismissFailure() { failure = nil }
 

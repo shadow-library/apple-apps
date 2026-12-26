@@ -139,12 +139,34 @@
         }
       }
     },
+    "It is placed in the text of chapter %lld, which will say that it was removed. This can’t be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It is placed in the text of chapter %lld, which will say that it was removed. This can’t be undone."
+          }
+        }
+      }
+    },
     "No caption": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No caption"
+          }
+        }
+      }
+    },
+    "No image yet": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No image yet"
           }
         }
       }
@@ -264,23 +286,35 @@
         }
       }
     },
-    "Remove Cover": {
+    "Remove Cover…": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove Cover"
+            "value": "Remove Cover…"
           }
         }
       }
     },
-    "Remove Image": {
+    "Remove Image…": {
+      "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove Image"
+            "value": "Remove Image…"
+          }
+        }
+      }
+    },
+    "Remove this image?": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove this image?"
           }
         }
       }
@@ -371,6 +405,17 @@
         }
       }
     },
+    "This can’t be undone.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be undone."
+          }
+        }
+      }
+    },
     "This entry is hidden from readers, so its images stay out of the reading copy.": {
       "localizations": {
         "en": {
@@ -391,6 +436,17 @@
         }
       }
     },
+    "This image was removed": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This image was removed"
+          }
+        }
+      }
+    },
     "This novel isn’t there any more.": {
       "extractionState": "manual",
       "localizations": {
@@ -402,12 +458,12 @@
         }
       }
     },
-    "This story bible entry isn’t there any more.": {
+    "This Story Bible entry isn’t there any more.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This story bible entry isn’t there any more."
+            "value": "This Story Bible entry isn’t there any more."
           }
         }
       }
