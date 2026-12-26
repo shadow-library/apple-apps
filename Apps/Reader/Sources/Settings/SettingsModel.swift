@@ -29,7 +29,7 @@ final class SettingsModel {
   let works = ReadObserver<LibraryList>()
   let sources: SourcesModel
   var failure: PresentedError?
-  private(set) var notificationsDenied = false
+  private(set) var notificationPermission: NotificationPermission?
   @ObservationIgnored let context: SettingsContext
 
   init(context: SettingsContext) {
@@ -40,6 +40,10 @@ final class SettingsModel {
   var record: ReaderSettingsRecord? { settings.state.value ?? nil }
 
   var policy: UpdatePolicy { UpdatePolicy(settings: record) }
+
+  var notifies: Bool { policy.notifiesNewChapters && notificationPermission == .granted }
+
+  var notificationsDenied: Bool { policy.notifiesNewChapters && notificationPermission == .denied }
 
   var appTheme: AppTheme {
     guard case .known(let theme) = record?.appTheme else { return .system }
@@ -74,10 +78,13 @@ final class SettingsModel {
     await write { $0.checksOnWiFiOnly = on }
   }
 
+  func readNotificationPermission() async {
+    notificationPermission = await context.notifier.permission()
+  }
+
   /// The preference is kept even when notifications are refused, so turning them on in the system's settings is enough later.
   func setNotifies(_ on: Bool) async {
-    if on { notificationsDenied = !(await context.notifier.requestAuthorization()) }
-    if !on { notificationsDenied = false }
+    if on { notificationPermission = await context.notifier.requestPermission() }
     await write { $0.notifiesNewChapters = on }
   }
 

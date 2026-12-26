@@ -37,7 +37,7 @@ final class UpdatesModel {
   @ObservationIgnored let library: ReaderLibrary?
   @ObservationIgnored private let sideEffects: any UpdateSideEffects
   @ObservationIgnored private let conditions: any DeviceConditionsProvider
-  @ObservationIgnored private var worker: Task<Void, Never>?
+  private var worker: Task<Void, Never>?
   @ObservationIgnored private var isObserving = false
   @ObservationIgnored private var listRetry: AsyncStream<Void>.Continuation?
 

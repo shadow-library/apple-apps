@@ -60,13 +60,22 @@ nonisolated struct SearchIndexingUpdateSideEffects: UpdateSideEffects {
   }
 }
 
+nonisolated enum NotificationPermission: Sendable {
+  case notAsked
+  case granted
+  case denied
+}
+
 nonisolated protocol UpdateNotifier: Sendable {
-  func requestAuthorization() async -> Bool
+  func permission() async -> NotificationPermission
+  func requestPermission() async -> NotificationPermission
   func notify(_ fresh: [AvailableUpdate]) async
 }
 
 nonisolated struct NoUpdateNotifier: UpdateNotifier {
-  func requestAuthorization() async -> Bool { false }
+  func permission() async -> NotificationPermission { .notAsked }
+
+  func requestPermission() async -> NotificationPermission { .denied }
 
   func notify(_ fresh: [AvailableUpdate]) async {}
 }

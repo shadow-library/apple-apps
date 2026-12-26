@@ -14,6 +14,7 @@ nonisolated enum SettingsAccessibilityID {
   static let wifiOnly = "reader.settings.updates.wifi-only"
   static let notifies = "reader.settings.updates.notify"
   static let notificationsDenied = "reader.settings.updates.notifications-denied"
+  static let openNotificationSettings = "reader.settings.updates.open-notification-settings"
   static let downloadsAutomatically = "reader.settings.updates.auto-download"
   static let downloadLimit = "reader.settings.updates.download-limit"
   static let followedEmpty = "reader.settings.updates.followed-empty"
@@ -61,6 +62,8 @@ nonisolated enum SettingsAccessibilityID {
   static let sourceStillNeeded = "reader.settings.source.still-needed"
   static let sourceSaveKeys = "reader.settings.source.save-keys"
   static let sourceRemove = "reader.settings.source.remove"
+  static let sourceRemoveAccessConfirm = "reader.settings.source.remove-access-confirm"
+  static let sourceRemoveAccessCancel = "reader.settings.source.remove-access-cancel"
   static let sourceRemoveConfirm = "reader.settings.source.remove-confirm"
   static let sourceRemoveCancel = "reader.settings.source.remove-cancel"
   static let sourceMissing = "reader.settings.source.missing"
@@ -145,6 +148,7 @@ nonisolated enum SettingsAccessibilityID {
     wifiOnly,
     notifies,
     notificationsDenied,
+    openNotificationSettings,
     downloadsAutomatically,
     downloadLimit,
     followedEmpty,
@@ -189,6 +193,8 @@ nonisolated enum SettingsAccessibilityID {
     sourceStillNeeded,
     sourceSaveKeys,
     sourceRemove,
+    sourceRemoveAccessConfirm,
+    sourceRemoveAccessCancel,
     sourceRemoveConfirm,
     sourceRemoveCancel,
     sourceMissing,

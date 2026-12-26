@@ -133,7 +133,7 @@ Run on the iPhone, then repeat 4.1 to 4.6 on the iPad (portrait and landscape) a
 | 7.6 | Publish a novel with a chapter over 2 MiB. | Updates shows it as too large and downloads nothing. | |
 | 7.7 | Fill the iPhone's storage to within a few MiB, then try a large download. | It is refused before downloading, saying there is not enough space. | |
 | 7.8 | Daily check: leave a followed novel with a new revision published, put the app in the background, come back the next day on Wi-Fi; repeat on cellular with Wi-Fi only on, in Low Data Mode, and in Low Power Mode. | The check runs on Wi-Fi when the window becomes active; cellular with Wi-Fi only, Low Data Mode and Low Power Mode hold it off. | |
-| 7.9 | With "Notify About New Chapters" as it is on a new library (on), let a check find new chapters. Then turn it off and on in Update settings. | Note what happens the first time (permission was never asked; see Known limitations). After turning it on, the system asks; a later check posts a local notification naming the novel and its new chapters. Denying shows the hint to allow notifications in Settings. | |
+| 7.9 | On a new library, open Update settings, then turn "Notify About New Chapters" on and allow it. Let a check find new chapters. On a second install choose Don’t Allow, quit and reopen the app. | The switch reads off until permission is granted, and the system asks only when it is turned on. A later check posts a local notification naming the novel and its new chapters. After Don’t Allow the switch reads off and the warning, with Open Settings, is still there after the relaunch. | |
 | 7.10 | Turn on automatic downloads, read a followed novel, publish a small update. | The next daily check downloads it on its own; a first download or an update over the limit is never automatic. | |
 
 ## 8. Sync between two devices (needs two devices)
@@ -166,8 +166,8 @@ Run on the iPhone, then repeat 4.1 to 4.6 on the iPad (portrait and landscape) a
   "Updated" tag. Telling them apart needs a field in a new content registry version.
 - Update settings (daily check, Wi-Fi only, notify, automatic downloads and their limit) sync with the library, so a phone and a Mac share one
   answer. Whether they should be per device is an open question for the owner.
-- "Notify About New Chapters" reads as on from the start, but notification permission is asked only when the owner turns it on in Update
-  settings, so a new library posts nothing until the toggle is turned off and on (row 7.9).
+- "Notify About New Chapters" reads as off until notification permission is granted on this device, though the choice itself syncs: a second device
+  posts nothing until it is turned on there too (row 7.9).
 - The welcome's This Device Only option says "Nothing leaves this device", while catalogs the owner adds are still asked for their files; the
   About screen says so, the welcome does not.
 - Downloads do not sync between devices (`reader-sync.md`): each device downloads the novels it reads, and a novel imported from a file is imported

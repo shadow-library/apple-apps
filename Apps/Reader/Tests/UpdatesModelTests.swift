@@ -1,6 +1,8 @@
 import Foundation
+import Observation
 import ReaderCore
 import ShadowAppShell
+import Synchronization
 import Testing
 
 @testable import Reader
@@ -87,6 +89,20 @@ struct UpdatesModelTests {
     #expect(!model.isRunning)
     #expect(model.activity.isEmpty)
     #expect(model.failure == nil)
+  }
+
+  @Test("should tell a screen that reads the running state when the updates end")
+  func shouldPublishTheEnd() async throws {
+    let fixture = try await fixture([Self.stair])
+    defer { finish(fixture) }
+    let model = fixture.model
+    fixture.updates.script(try Self.novel(Self.stair), .fail(.downloadMissing))
+
+    model.updateAll()
+    let changed = ObservedChange { _ = model.isRunning }
+    await model.settle()
+
+    #expect(changed.happened)
   }
 
   @Test("should apply every update in Update All and hand each import to search indexing")
@@ -306,4 +322,16 @@ struct UpdatesSectionsTests {
     #expect(UpdatesText.fraction(.downloading(received: 5, total: 0)) == nil)
     #expect(UpdatesText.fraction(.preparing) == nil)
   }
+}
+
+/// Whether anything `read` looked at has changed since, as a view redrawing on it would learn.
+final class ObservedChange: Sendable {
+  private let flag = Mutex(false)
+
+  @MainActor
+  init(_ read: () -> Void) {
+    withObservationTracking(read) { [self] in flag.withLock { $0 = true } }
+  }
+
+  var happened: Bool { flag.withLock { $0 } }
 }

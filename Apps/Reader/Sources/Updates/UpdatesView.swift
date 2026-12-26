@@ -35,9 +35,9 @@ struct UpdatesView: View {
         UpdateSheet(review: review, confirm: { model.confirm(review) }, cancel: { model.review = nil })
       }
     }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Replace your copy of this novel?", tableName: "Updates"),
-      isPresented: Binding(get: { model.replacing != nil }, set: { if !$0 { model.replacing = nil } }), titleVisibility: .visible, presenting: model.replacing
+      isPresented: Binding(get: { model.replacing != nil }, set: { if !$0 { model.replacing = nil } }), presenting: model.replacing
     ) { item in
       Button {
         Task { await model.prepareReview(of: item) }
@@ -55,9 +55,9 @@ struct UpdatesView: View {
         "Your copy of “\(item.title)” isn’t one this catalog published, perhaps because you imported it from a file. Replacing it brings in the catalog’s chapters; your place and bookmarks are kept.",
         tableName: "Updates")
     }
-    .confirmationDialog(
+    .shadowAlert(
       Text("Stop following this novel?", tableName: "Updates"),
-      isPresented: Binding(get: { model.unfollowing != nil }, set: { if !$0 { model.unfollowing = nil } }), titleVisibility: .visible, presenting: model.unfollowing
+      isPresented: Binding(get: { model.unfollowing != nil }, set: { if !$0 { model.unfollowing = nil } }), presenting: model.unfollowing
     ) { item in
       Button {
         Task { await model.unfollow(item) }
@@ -73,7 +73,7 @@ struct UpdatesView: View {
     } message: { item in
       Text("“\(item.title)” stays in your library with its chapters; it just isn’t checked for updates anymore.", tableName: "Updates")
     }
-    .alert(
+    .shadowAlert(
       Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
       presenting: model.failure
     ) { _ in
@@ -232,6 +232,7 @@ private struct UpdatesRow: View {
   let item: UpdatesListItem
   let model: UpdatesModel
   let openNovel: ((NovelID) -> Void)?
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
@@ -246,8 +247,9 @@ private struct UpdatesRow: View {
             .accessibilityIdentifier(UpdatesAccessibilityID.state(novel: item.novel.text))
         }
         Spacer(minLength: 0)
-        action
+        if !dynamicTypeSize.isAccessibilitySize { action }
       }
+      if dynamicTypeSize.isAccessibilitySize { action }
       if let activity = model.activity(of: item) { UpdateProgressBar(activity: activity, identifier: UpdatesAccessibilityID.progress(novel: item.novel.text)) }
       if let failure = model.failures[item.novel] {
         failureLine(failure.text)

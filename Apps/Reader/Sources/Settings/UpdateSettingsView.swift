@@ -3,8 +3,14 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
+#if canImport(UIKit)
+  import UIKit
+#endif
+
 struct UpdateSettingsView: View {
   @Bindable var model: SettingsModel
+  @Environment(\.scenePhase) private var scenePhase
+  @Environment(\.openURL) private var openURL
 
   var body: some View {
     ScrollView {
@@ -24,6 +30,15 @@ struct UpdateSettingsView: View {
     }
     .navigationTitle(Text("Updates", tableName: "Settings"))
     .shadowScreen(.pushed)
+    .task(id: scenePhase) { await model.readNotificationPermission() }
+  }
+
+  private static var notificationSettings: URL? {
+    #if os(macOS)
+      URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension?id=\(Bundle.main.bundleIdentifier ?? "")")
+    #else
+      URL(string: UIApplication.openNotificationSettingsURLString)
+    #endif
   }
 
   private var policy: UpdatePolicy { model.policy }
@@ -39,7 +54,7 @@ struct UpdateSettingsView: View {
       }
       .disabled(policy.schedule != .daily)
       Divider()
-      toggle(Text("Notify About New Chapters", tableName: "Settings"), isOn: policy.notifiesNewChapters, identifier: SettingsAccessibilityID.notifies) { on in
+      toggle(Text("Notify About New Chapters", tableName: "Settings"), isOn: model.notifies, identifier: SettingsAccessibilityID.notifies) { on in
         await model.setNotifies(on)
       }
       .disabled(policy.schedule != .daily)
@@ -48,7 +63,16 @@ struct UpdateSettingsView: View {
           Text("Notifications are off", tableName: "Settings"),
           message: Text("Turn on notifications for Shadow Reader in the system’s Settings to hear about new chapters.", tableName: "Settings"), intent: .warning,
           identifier: SettingsAccessibilityID.notificationsDenied
-        )
+        ) {
+          if let settings = Self.notificationSettings {
+            Button {
+              openURL(settings)
+            } label: {
+              Text("Open Settings", tableName: "Settings")
+            }
+            .accessibilityIdentifier(SettingsAccessibilityID.openNotificationSettings)
+          }
+        }
         .padding(Spacing.space3)
       }
     } header: {
@@ -125,6 +149,7 @@ struct UpdateSettingsView: View {
       }
     }
     .padding(.horizontal, Spacing.space4)
+    .padding(.vertical, Spacing.space2)
     .frame(minHeight: ShadowMetrics.tapTarget)
     .accessibilityIdentifier(identifier)
   }

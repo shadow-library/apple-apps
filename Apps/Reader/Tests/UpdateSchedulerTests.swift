@@ -33,15 +33,30 @@ nonisolated final class MemorySettings: ReaderSettingsStore {
 
 nonisolated final class RecordingNotifier: UpdateNotifier {
   private let notified = Mutex<[[NovelID]]>([])
-  let grants: Bool
+  private let current: Mutex<NotificationPermission>
+  private let requests = Mutex(0)
+  private let answer: NotificationPermission
 
-  init(grants: Bool = true) {
-    self.grants = grants
+  init(_ permission: NotificationPermission = .granted, answer: NotificationPermission = .granted) {
+    current = Mutex(permission)
+    self.answer = answer
+  }
+
+  var timesAsked: Int { requests.withLock { $0 } }
+
+  func set(_ permission: NotificationPermission) {
+    current.withLock { $0 = permission }
   }
 
   var batches: [[NovelID]] { notified.withLock { $0 } }
 
-  func requestAuthorization() async -> Bool { grants }
+  func permission() async -> NotificationPermission { current.withLock { $0 } }
+
+  func requestPermission() async -> NotificationPermission {
+    requests.withLock { $0 += 1 }
+    set(answer)
+    return answer
+  }
 
   func notify(_ fresh: [AvailableUpdate]) async {
     notified.withLock { $0.append(fresh.map(\.novel)) }
@@ -186,5 +201,45 @@ struct SettingsModelTests {
     #expect(updates.forgotten == [novel])
     #expect(try await harness.library.reads.detail(of: novel)?.followed == false)
     #expect(model.failure == nil)
+  }
+
+  private func model(_ harness: CatalogHarness, notifier: RecordingNotifier) -> SettingsModel {
+    SettingsModel(
+      context: SettingsContext(settings: MemorySettings(), catalog: harness.service(), library: harness.library, notifier: notifier, storage: nil))
+  }
+
+  @Test("should read notifications as off until they are allowed, and ask only when they are turned on")
+  func shouldAskOnlyWhenTurnedOn() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let notifier = RecordingNotifier(.notAsked)
+    let model = model(harness, notifier: notifier)
+
+    await model.readNotificationPermission()
+    #expect(model.policy.notifiesNewChapters)
+    #expect(!model.notifies)
+    #expect(!model.notificationsDenied)
+    #expect(notifier.timesAsked == 0)
+
+    await model.setNotifies(true)
+    #expect(notifier.timesAsked == 1)
+    #expect(model.notifies)
+  }
+
+  @Test("should say that notifications are blocked for as long as the system blocks them")
+  func shouldKeepSayingDenied() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let notifier = RecordingNotifier(.denied, answer: .denied)
+    let model = model(harness, notifier: notifier)
+
+    await model.readNotificationPermission()
+    #expect(model.notificationsDenied)
+    #expect(!model.notifies)
+
+    notifier.set(.granted)
+    await model.readNotificationPermission()
+    #expect(!model.notificationsDenied)
+    #expect(model.notifies)
   }
 }

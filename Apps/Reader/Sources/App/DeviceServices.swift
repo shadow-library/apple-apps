@@ -63,19 +63,26 @@ nonisolated struct LocalUpdateNotifier: UpdateNotifier {
   static let identifierPrefix = "com.shadow.apps.reader.update."
   private static let log = Logger(subsystem: "com.shadow.apps.reader", category: "notifications")
 
-  func requestAuthorization() async -> Bool {
-    do {
-      return try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
-    } catch {
-      Self.log.error("notification authorization failed")
-      return false
+  func permission() async -> NotificationPermission {
+    switch await UNUserNotificationCenter.current().notificationSettings().authorizationStatus {
+    case .notDetermined: .notAsked
+    case .denied: .denied
+    default: .granted
     }
   }
 
+  func requestPermission() async -> NotificationPermission {
+    do {
+      _ = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert])
+    } catch {
+      Self.log.error("notification authorization failed")
+    }
+    return await permission()
+  }
+
   func notify(_ fresh: [AvailableUpdate]) async {
+    guard await permission() == .granted else { return }
     let center = UNUserNotificationCenter.current()
-    let settings = await center.notificationSettings()
-    guard settings.authorizationStatus == .authorized || settings.authorizationStatus == .provisional else { return }
     for update in fresh {
       let content = UNMutableNotificationContent()
       content.title = update.title
