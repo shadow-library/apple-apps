@@ -6,6 +6,7 @@ public enum NovelFileReader {
   static let projectArchiveFormat = "com.shadow.apps.novelforge.project"
   private static let manifestName = "manifest.json"
   private static let projectName = "project.json"
+  private static let zipStart: [UInt8] = [0x50, 0x4B, 0x03, 0x04]
   private static let resourceForks = "__MACOSX/"
 
   @concurrent
@@ -18,7 +19,7 @@ public enum NovelFileReader {
     do {
       zip = try ZipArchive(contentsOf: url, maximumBytes: limits.archiveBytes, maximumEntries: limits.entries)
     } catch {
-      throw refusal(of: error)
+      throw refusal(of: error, start: (try? FileHandle(forReadingFrom: url)).flatMap { try? $0.read(upToCount: zipStart.count) })
     }
     return try read(zip, limits: limits)
   }
@@ -29,7 +30,7 @@ public enum NovelFileReader {
     do {
       zip = try ZipArchive(data, maximumEntries: limits.entries)
     } catch {
-      throw refusal(of: error)
+      throw refusal(of: error, start: data.prefix(zipStart.count))
     }
     return try read(zip, limits: limits)
   }
@@ -77,9 +78,11 @@ public enum NovelFileReader {
     }
   }
 
-  private static func refusal(of error: ZipArchiveError) -> ReaderImportError {
+  /// A zip archive keeps its list of files at its end, so one cut short can only be told from any other file by its first bytes.
+  private static func refusal(of error: ZipArchiveError, start: Data?) -> ReaderImportError {
     switch error {
     case .tooLarge: .tooLarge(.archive)
+    case .unreadable where start.map(Array.init) == zipStart: .unreadable("the archive is cut short")
     case .unreadable: .notAReadingCopy
     case .unsupported(let reason), .damaged(let reason): .unreadable(Untrusted.excerpt(reason))
     }

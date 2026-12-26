@@ -73,6 +73,17 @@ struct NovelFileReaderTests {
     try expectRefusal(.unreadable("the manifest does not decode")) { try TestZip.write([TestZipEntry(name: "manifest.json", data: Data("{".utf8))]) }
   }
 
+  @Test func shouldSayThatAFileCutShortIsDamaged() throws {
+    let whole = try NovelFixture().data()
+    let directory = try ReaderStoreFixture.temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let url = directory.appending(path: "salt.shadownovel")
+    try whole.prefix(whole.count / 2).write(to: url)
+
+    try expectRefusal(.unreadable("the archive is cut short")) { Data(whole.prefix(whole.count / 2)) }
+    #expect(throws: ReaderImportError.unreadable("the archive is cut short")) { try NovelFileReader.read(contentsOf: url) }
+  }
+
   @Test func shouldRefuseAManifestNewerThanThisApp() throws {
     try expectRefusal(.newerThanThisApp(version: ReadingManifest.currentVersion + 1)) { try NovelFixture().with { $0.version += 1 }.data() }
   }
