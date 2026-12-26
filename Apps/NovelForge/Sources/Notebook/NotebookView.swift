@@ -19,13 +19,23 @@ struct NotebookView: View {
   var body: some View {
     NotebookHome(model: model)
       .navigationDestination(for: NotebookRoute.self) { route in
-        switch route {
-        case .topic(let topic): NotebookTopicScreen(model: model, topic: topic).notebookSheets(model)
-        case .entry(let id): NotebookEntryScreen(model: model, entry: id).notebookSheets(model)
-        }
+        NotebookDestination(model: model, route: route).task(id: model.generation) { await model.observe() }
       }
       .notebookSheets(model)
       .task(id: model.generation) { await model.observe() }
+  }
+}
+
+/// Observes the Notebook itself, since a stack cancels its root's observation while a page covers it.
+private struct NotebookDestination: View {
+  let model: NotebookModel
+  let route: NotebookRoute
+
+  var body: some View {
+    switch route {
+    case .topic(let topic): NotebookTopicScreen(model: model, topic: topic).notebookSheets(model)
+    case .entry(let id): NotebookEntryScreen(model: model, entry: id).notebookSheets(model)
+    }
   }
 }
 

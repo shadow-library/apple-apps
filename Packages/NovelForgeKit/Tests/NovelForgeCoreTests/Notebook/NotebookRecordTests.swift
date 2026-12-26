@@ -150,6 +150,28 @@ struct NotebookAuthorRecordTests {
     #expect(record.supersedes == nil)
   }
 
+  @Test func shouldReplaceTheActiveEntryOnTheTopic() async throws {
+    let store = try await Fixture.store()
+    let past = try await record(AuthorNotebookEntry(kind: .direction, topic: "voice-tense", statement: "Always past tense."), in: store).get()
+    let present = try await record(AuthorNotebookEntry(kind: .direction, topic: "voice-tense", statement: "Now present tense."), in: store).get()
+    let other = try await record(AuthorNotebookEntry(kind: .direction, topic: "voice-tense.dialogue", statement: "Contractions."), in: store).get()
+    #expect(present.supersedes == past.id && other.supersedes == nil)
+    let active = try await store.read { transaction in try NotebookLedger.load(novel: Fixture.novel, in: transaction).active().map(\.id) }
+    #expect(Set(active) == [present.id, other.id])
+  }
+
+  @Test func shouldLeaveOneActiveEntryOnATopicThatHeldSeveral() async throws {
+    let store = try await Fixture.store()
+    let several = [
+      NewNotebookEntry(kind: .direction, topic: "pace", statement: "Slow", decidedBy: .author),
+      NewNotebookEntry(kind: .direction, topic: "pace", statement: "Fast", decidedBy: .author),
+    ]
+    _ = try await Fixture.attempt(store) { transaction throws(NotebookError) in try Notebook.record(several, novel: Fixture.novel, in: &transaction) }.get()
+    let latest = try await record(AuthorNotebookEntry(kind: .direction, topic: "pace", statement: "Steady"), in: store).get()
+    let active = try await store.read { transaction in try NotebookLedger.load(novel: Fixture.novel, in: transaction).active().map(\.id) }
+    #expect(active == [latest.id])
+  }
+
   @Test(arguments: [LedgerEntryKind.decision, .system])
   func shouldNotLetTheAuthorWriteADecisionFromNothing(kind: LedgerEntryKind) async throws {
     let store = try await Fixture.store()

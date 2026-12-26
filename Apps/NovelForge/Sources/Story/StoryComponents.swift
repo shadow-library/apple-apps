@@ -75,6 +75,8 @@ struct RemovedItemsSection: View {
               } label: {
                 Text("Restore", tableName: "Story")
               }
+              .buttonStyle(.borderless)
+              .accessibilityIdentifier(StoryAccessibilityID.restoreRow(item.id))
             })
         }
       } header: {
@@ -155,6 +157,36 @@ struct StoryField<Field: View>: View {
       label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       field
       if let hint { hint.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
+    }
+  }
+}
+
+struct StoryKeyField<Issue: View>: View {
+  @Binding var key: String
+  let isLocked: Bool
+  let needsAttention: Bool
+  @ViewBuilder let issue: Issue
+  @State private var isExpanded = false
+
+  init(key: Binding<String>, isLocked: Bool, needsAttention: Bool, @ViewBuilder issue: () -> Issue = { EmptyView() }) {
+    _key = key
+    self.isLocked = isLocked
+    self.needsAttention = needsAttention
+    self.issue = issue()
+  }
+
+  var body: some View {
+    DisclosureGroup(isExpanded: Binding(get: { isExpanded || needsAttention }, set: { isExpanded = $0 })) {
+      StoryField(Text("Key", tableName: "Story"), hint: Text("Made from what you write above. Plans refer to it by this name, so it cannot change later.", tableName: "Story")) {
+        TextField(text: $key, prompt: Text("short-name", tableName: "Story").shadowPrompt()) { Text("Key", tableName: "Story") }
+          .shadowField(identifier: StoryAccessibilityID.formKey)
+          .autocorrectionDisabled()
+          .disabled(isLocked)
+        issue
+      }
+      .padding(.top, Spacing.space2)
+    } label: {
+      Text("Advanced", tableName: "Story").shadowFont(.subheadline).accessibilityIdentifier(StoryAccessibilityID.formAdvanced)
     }
   }
 }

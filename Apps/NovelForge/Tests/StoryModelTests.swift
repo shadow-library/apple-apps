@@ -332,7 +332,7 @@ struct StoryModelTests {
       try await fixture.model.reveal(secret: "heir", to: "nobody", chapter: 1, note: "")
       Issue.record("expected the unknown character to be refused")
     } catch {
-      #expect(PresentedError(error, known: StoryErrors.headline).headline == String(localized: "That character is not in your story bible any more.", table: "Story"))
+      #expect(PresentedError(error, known: StoryErrors.headline).headline == String(localized: "That character is not in your Story Bible any more.", table: "Story"))
     }
   }
 
@@ -538,14 +538,13 @@ struct StoryModelTests {
     #expect(fixture.model.structure.value?.promise(.thread("oath"))?.chapterMark == .opened(1))
   }
 
-  @Test("should show the key once for an untitled volume")
+  @Test("should name an untitled volume by its key")
   func untitledVolume() async throws {
     let fixture = try await makeFixture()
     defer { fixture.task.cancel() }
     try await fixture.model.createVolume(key: "ash", title: "", objective: "", body: "")
     try await waitUntil { fixture.model.structure.value?.volume("ash") != nil }
 
-    #expect(fixture.model.structure.value?.volume("ash")?.hasTitle == false)
     #expect(fixture.model.structure.value?.volume("ash")?.displayName == "ash")
   }
 

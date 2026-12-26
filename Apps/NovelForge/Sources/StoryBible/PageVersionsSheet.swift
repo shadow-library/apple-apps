@@ -24,15 +24,21 @@ struct PageVersionsSheet: View {
           ShadowContentUnavailable(Text("No versions", tableName: "StoryBible"), systemImage: "clock.arrow.circlepath")
         }
       }
-      .confirmationDialog(
-        Text("Restore this version?", tableName: "StoryBible"), isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), titleVisibility: .visible,
-        presenting: confirming
+      .shadowAlert(
+        Text("Restore this version?", tableName: "StoryBible"), isPresented: Binding(get: { confirming != nil }, set: { if !$0 { confirming = nil } }), presenting: confirming
       ) { version in
         Button {
           Task { await restore(version) }
         } label: {
           Text("Restore", tableName: "StoryBible")
         }
+        .shadowDialogDefaultAction()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.pageRestoreConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "StoryBible")
+        }
+        .accessibilityIdentifier(StoryBibleAccessibilityID.pageRestoreCancel)
       } message: { _ in
         Text("It becomes the newest version. Nothing is lost from the history.", tableName: "StoryBible")
       }
@@ -50,6 +56,7 @@ struct PageVersionsSheet: View {
           } label: {
             Text("Restore…", tableName: "StoryBible")
           }
+          .buttonStyle(.borderless)
           .disabled(version.content == nil || isRestoring)
         }
       }

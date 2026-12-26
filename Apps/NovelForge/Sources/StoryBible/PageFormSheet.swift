@@ -8,6 +8,7 @@ struct PageFormSheet: View {
   let derivedTitle: String?
   let onDone: (PageAddress) -> Void
   @State private var form: PageForm
+  @State private var showsAdvanced = false
   @State private var dismissGuard = ShadowDismissGuard()
   @Environment(\.dismiss) private var dismiss
 
@@ -25,8 +26,8 @@ struct PageFormSheet: View {
         if let failure = form.failure { ShadowValidationMessage(failure.text, identifier: StoryBibleAccessibilityID.pageFormFailure) }
         if form.isCreating { sectionPicker($form.section) }
         titleField($form.title)
-        if form.isCreating { slugField() }
         bodyField($form.body)
+        if form.isCreating { slugField() }
       }
       .disabled(form.isSubmitting)
     }
@@ -63,7 +64,7 @@ struct PageFormSheet: View {
   private func titleField(_ text: Binding<String>) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       Text("Title", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      TextField(text: text, prompt: titlePrompt) { Text("Title", tableName: "StoryBible") }.shadowField()
+      TextField(text: text, prompt: titlePrompt.shadowPrompt()) { Text("Title", tableName: "StoryBible") }.shadowField()
       if !form.isCreating {
         Text("Leave it blank to use the page’s first heading.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
       }
@@ -76,14 +77,19 @@ struct PageFormSheet: View {
   }
 
   private func slugField() -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      Text("Address", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      TextField(
-        text: Binding(get: { form.slugEdited ? form.slug : form.suggestedSlug }, set: { form.editSlug($0) }), prompt: Text("page-address", tableName: "StoryBible")
-      ) { Text("Address", tableName: "StoryBible") }
-      .shadowField()
-      .shadowValidation(form.slugIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.pageFormSlugIssue)
-      .autocorrectionDisabled()
+    DisclosureGroup(isExpanded: Binding(get: { showsAdvanced || form.slugIssue != nil }, set: { showsAdvanced = $0 })) {
+      VStack(alignment: .leading, spacing: Spacing.space2) {
+        Text("Address", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+        TextField(
+          text: Binding(get: { form.slugEdited ? form.slug : form.suggestedSlug }, set: { form.editSlug($0) }), prompt: Text("page-address", tableName: "StoryBible").shadowPrompt()
+        ) { Text("Address", tableName: "StoryBible") }
+        .shadowField()
+        .shadowValidation(form.slugIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.pageFormSlugIssue)
+        .autocorrectionDisabled()
+      }
+      .padding(.top, Spacing.space2)
+    } label: {
+      Text("Advanced", tableName: "StoryBible").shadowFont(.subheadline).accessibilityIdentifier(StoryBibleAccessibilityID.pageFormAdvanced)
     }
   }
 

@@ -138,8 +138,8 @@ final class StoryModel {
     try await service.editVolume(key: key, changes)
   }
 
-  func removeVolume(_ item: VolumeItem) async {
-    _ = await attempt { () async throws(DomainError) in try await self.service.removeVolume(key: item.record.volume) }
+  func removeVolume(_ item: VolumeItem) async -> Bool {
+    await attempt { () async throws(DomainError) in try await self.service.removeVolume(key: item.record.volume) } != nil
   }
 
   func markGoalMet(_ key: String) async {
@@ -182,8 +182,8 @@ final class StoryModel {
     try await service.editMilestone(key: key, changes)
   }
 
-  func removeMilestone(_ item: MilestoneItem) async {
-    _ = await attempt { () async throws(DomainError) in try await self.service.removeMilestone(key: item.record.milestone) }
+  func removeMilestone(_ item: MilestoneItem) async -> Bool {
+    await attempt { () async throws(DomainError) in try await self.service.removeMilestone(key: item.record.milestone) } != nil
   }
 
   func createPromise(_ promise: PromiseRef, label: String) async throws(DomainError) {
@@ -202,8 +202,8 @@ final class StoryModel {
     _ = await attempt { () async throws(DomainError) in try await self.service.dropPromise(promise) }
   }
 
-  func removePromise(_ item: StoryPromise) async {
-    _ = await attempt { () async throws(DomainError) in try await self.service.removePromise(item.ref) }
+  func removePromise(_ item: StoryPromise) async -> Bool {
+    await attempt { () async throws(DomainError) in try await self.service.removePromise(item.ref) } != nil
   }
 
   func saveSecret(key: String, text: String, writerNote: String, constraintNote: String, revealChapter: Int?, unlock: UnlockChange) async throws(DomainError) {
@@ -212,8 +212,8 @@ final class StoryModel {
     try await service.saveSecret(key: key, text: text, changes)
   }
 
-  func removeSecret(_ secret: SecretRecord) async {
-    _ = await attempt { () async throws(DomainError) in try await self.service.removeSecret(key: secret.secret) }
+  func removeSecret(_ secret: SecretRecord) async -> Bool {
+    await attempt { () async throws(DomainError) in try await self.service.removeSecret(key: secret.secret) } != nil
   }
 
   func reveal(secret: String, to entity: String, chapter: Int, note: String) async throws(DomainError) {

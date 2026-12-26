@@ -7,6 +7,7 @@ public enum Notebook {
   private static let stepKeyLimit = 60
   private static let ideaIdLimit = 64
   private static let authorKinds: [LedgerEntryKind] = [.direction, .rejected, .backlog]
+  private static let replacedReason = "Replaced by a later entry on the same topic."
   private static let supersedeKinds: [LedgerEntryKind] = [.decision, .direction, .rejected, .backlog]
 
   @discardableResult
@@ -30,9 +31,19 @@ public enum Notebook {
     guard authorKinds.contains(entry.kind) else { throw .kindNotAllowed(entry.kind.rawValue) }
     try require(statement: entry.statement, why: entry.why)
     if NotebookTopics.isReserved(entry.topic) { throw .reservedTopic(entry.topic) }
-    let payload = entry.payload.map(JSONValue.object)
-    return try record(
-      NewNotebookEntry(kind: entry.kind, topic: entry.topic, statement: entry.statement, why: entry.why, decidedBy: .author, payload: payload), novel: novel, in: &transaction)
+    if !NotebookTopics.isKey(entry.topic) { throw .malformedTopic(entry.topic) }
+    try requireNovel(novel, in: transaction)
+    let ledger = try load(novel, in: transaction)
+    let standing = ledger.active(matching: NotebookFilter(topics: [entry.topic])).filter { $0.record.entryKind.known != nil }.sorted {
+      ($0.clock, $0.id.uuidString) < ($1.clock, $1.id.uuidString)
+    }
+    for duplicate in standing.dropLast() { try withdraw(duplicate.id, reason: replacedReason, novel: novel, in: &transaction) }
+    let written = NewNotebookEntry(
+      kind: entry.kind, topic: entry.topic, statement: entry.statement, why: entry.why, decidedBy: .author, payload: entry.payload.map(JSONValue.object))
+    let record = row(for: written, novel: novel, supersedes: standing.last?.id)
+    try check([record], against: ledger, retiring: standing.last)
+    try append(record, in: &transaction)
+    return record
   }
 
   @discardableResult

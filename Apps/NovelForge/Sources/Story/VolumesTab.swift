@@ -49,7 +49,7 @@ struct VolumesTab: View {
             VolumeRow(item: item, position: index + 1)
           }
           .shadowListRowChrome()
-          .contextMenu { VolumeActions(model: model, item: item, canMoveUp: index > 0, canMoveDown: index < section.items.count - 1) }
+          .contextMenu { VolumeActions(model: model, item: item, canMoveUp: index > 0, canMoveDown: index < section.items.count - 1).shadowMenuContent() }
         }
         .onMove { source, destination in Task { await model.moveVolumes(from: source, to: destination) } }
       }
@@ -71,7 +71,6 @@ struct VolumeRow: View {
   var body: some View {
     ShadowListRow(
       title: Text(verbatim: item.displayName), subtitle: item.record.objective?.storyNonBlank.map { Text(verbatim: $0) },
-      caption: item.hasTitle ? Text(verbatim: item.record.volume) : nil,
       leading: { Text(verbatim: "\(position)").shadowFont(.headline).foregroundStyle(ShadowColor.textSecondary).monospacedDigit() },
       trailing: { item.state.pill }
     )
@@ -79,6 +78,7 @@ struct VolumeRow: View {
 }
 
 struct VolumeActions: View {
+  @Environment(NovelNavigator.self) private var navigator
   let model: StoryModel
   let item: VolumeItem
   let canMoveUp: Bool
@@ -111,10 +111,11 @@ struct VolumeActions: View {
     .disabled(!canMoveDown)
     Divider()
     Button(role: .destructive) {
-      Task { await model.removeVolume(item) }
+      Task { if await model.removeVolume(item) { navigator.pop(.story) } }
     } label: {
       Label(title: { Text("Remove", tableName: "Story") }, icon: { Image(systemName: "trash") })
     }
+    .accessibilityIdentifier(StoryAccessibilityID.actionRemove)
   }
 }
 
@@ -146,7 +147,6 @@ struct VolumeDetailView: View {
           item.state.pill
         }
         Text(verbatim: item.displayName).shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
-        if item.hasTitle { Text(verbatim: item.record.volume).shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).textSelection(.enabled) }
         block(Text("Goal", tableName: "Story"), item.record.objective)
         block(Text("Summary", tableName: "Story"), item.record.body)
         if item.state == .active {
@@ -165,7 +165,7 @@ struct VolumeDetailView: View {
     .toolbar {
       ToolbarItemGroup {
         Menu {
-          VolumeActions(model: model, item: item, canMoveUp: position > 1, canMoveDown: position < count)
+          VolumeActions(model: model, item: item, canMoveUp: position > 1, canMoveDown: position < count).shadowMenuContent()
         } label: {
           Label(title: { Text("Actions", tableName: "Story") }, icon: { Image(systemName: "ellipsis.circle") })
         }
@@ -210,11 +210,8 @@ struct VolumeFormSheet: View {
       hasChanges: hasChanges,
       submit: submit
     ) {
-      StoryField(Text("Key", tableName: "Story"), hint: Text("A short unique name, without spaces. It cannot change later.", tableName: "Story")) {
-        TextField(text: $key) { Text("Key", tableName: "Story") }.shadowField().disabled(editing != nil)
-      }
       StoryField(Text("Title", tableName: "Story")) {
-        TextField(text: $title, prompt: Text("Optional", tableName: "Story")) { Text("Title", tableName: "Story") }.shadowField()
+        TextField(text: $title, prompt: Text("Optional", tableName: "Story").shadowPrompt()) { Text("Title", tableName: "Story") }.shadowField()
       }
       StoryField(Text("Goal", tableName: "Story"), hint: Text("What this volume must achieve before the next one begins.", tableName: "Story")) {
         ShadowTextEditor(text: $objective, placeholder: Text("Optional", tableName: "Story"), minHeight: 72, maxHeight: 160) { _ in Text(verbatim: "") }
@@ -222,6 +219,7 @@ struct VolumeFormSheet: View {
       StoryField(Text("Summary", tableName: "Story")) {
         ShadowTextEditor(text: $summary, placeholder: Text("Optional", tableName: "Story"), minHeight: 96, maxHeight: 240) { _ in Text(verbatim: "") }
       }
+      StoryKeyField(key: $key, isLocked: editing != nil, needsAttention: !StoryKey.isValid(key))
     }
   }
 

@@ -68,7 +68,7 @@ struct SecretsTab: View {
         ForEach(section.items, id: \.secret) { secret in
           NavigationLink(value: StoryRoute.secret(secret.secret)) { SecretRow(model: model, secret: secret) }
             .shadowListRowChrome()
-            .contextMenu { SecretActions(model: model, secret: secret) }
+            .contextMenu { SecretActions(model: model, secret: secret).shadowMenuContent() }
         }
       }
       RemovedItemsSection(model: model, items: model.restorable.filter { if case .secret = $0 { true } else { false } })
@@ -85,7 +85,7 @@ struct SecretRow: View {
 
   var body: some View {
     ShadowListRow(
-      title: Text(verbatim: secret.text), subtitle: model.timing(of: secret) ?? Text("No reveal timing set", tableName: "Story"), caption: Text(verbatim: secret.secret),
+      title: Text(verbatim: secret.text), subtitle: model.timing(of: secret) ?? Text("No reveal timing set", tableName: "Story"),
       leading: { Image(systemName: "lock").foregroundStyle(ShadowColor.textSecondary) },
       trailing: {
         if !model.revealViolations(of: secret.secret).isEmpty { ShadowBadge(Text("Revealed too early", tableName: "Story"), intent: .warning) }
@@ -120,6 +120,7 @@ struct SecretViolationsCallout: View {
 }
 
 struct SecretActions: View {
+  @Environment(NovelNavigator.self) private var navigator
   let model: StoryModel
   let secret: SecretRecord
 
@@ -136,10 +137,11 @@ struct SecretActions: View {
     }
     Divider()
     Button(role: .destructive) {
-      Task { await model.removeSecret(secret) }
+      Task { if await model.removeSecret(secret) { navigator.pop(.story) } }
     } label: {
       Label(title: { Text("Remove", tableName: "Story") }, icon: { Image(systemName: "trash") })
     }
+    .accessibilityIdentifier(StoryAccessibilityID.actionRemove)
   }
 }
 
@@ -159,7 +161,7 @@ struct SecretDetailView: View {
         }
       }
     }
-    .navigationTitle(Text(verbatim: model.structure.value?.secret(key)?.secret ?? key))
+    .navigationTitle(Text("Secret", tableName: "Story"))
     .storyPresentations(model)
   }
 
@@ -167,7 +169,6 @@ struct SecretDetailView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space4) {
         Text(verbatim: secret.text).shadowFont(.title).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
-        Text(verbatim: secret.secret).shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).textSelection(.enabled)
         (model.timing(of: secret) ?? Text("No reveal timing set", tableName: "Story")).shadowFont(.body).foregroundStyle(ShadowColor.textSecondary)
         SecretViolationsCallout(model: model, secret: secret.secret)
         note(Text("Writer’s note", tableName: "Story"), secret.writerNote)
@@ -182,7 +183,7 @@ struct SecretDetailView: View {
     .toolbar {
       ToolbarItemGroup {
         Menu {
-          SecretActions(model: model, secret: secret)
+          SecretActions(model: model, secret: secret).shadowMenuContent()
         } label: {
           Label(title: { Text("Actions", tableName: "Story") }, icon: { Image(systemName: "ellipsis.circle") })
         }
@@ -282,7 +283,7 @@ struct RevealSheet: View {
         Stepper(value: $chapter, in: 1...100_000) { Text("Chapter \(chapter)", tableName: "Story").monospacedDigit() }
       }
       StoryField(Text("Note", tableName: "Story")) {
-        TextField(text: $note, prompt: Text("Optional", tableName: "Story")) { Text("Note", tableName: "Story") }.shadowField()
+        TextField(text: $note, prompt: Text("Optional", tableName: "Story").shadowPrompt()) { Text("Note", tableName: "Story") }.shadowField()
       }
     }
   }
@@ -332,18 +333,17 @@ struct SecretFormSheet: View {
         ShadowTextEditor(text: $text, placeholder: Text("What the reader must not learn yet", tableName: "Story"), minHeight: 72, maxHeight: 200) { _ in Text(verbatim: "") }
           .onChange(of: text) { if !keyEdited { key = StoryKey.slug(String(text.prefix(40))) } }
       }
-      StoryField(Text("Key", tableName: "Story"), hint: Text("A short unique name, without spaces. It cannot change later.", tableName: "Story")) {
-        TextField(text: $key) { Text("Key", tableName: "Story") }.shadowField().disabled(editing != nil)
-          .onChange(of: key) { if editing == nil && key != StoryKey.slug(String(text.prefix(40))) { keyEdited = true } }
-        if keyTaken { ShadowValidationMessage(Text("A secret with this key already exists.", tableName: "Story")) }
-      }
       timing
       StoryField(Text("Writer’s note", tableName: "Story")) {
-        TextField(text: $writerNote, prompt: Text("Optional", tableName: "Story")) { Text("Writer’s note", tableName: "Story") }.shadowField()
+        TextField(text: $writerNote, prompt: Text("Optional", tableName: "Story").shadowPrompt()) { Text("Writer’s note", tableName: "Story") }.shadowField()
       }
       StoryField(Text("Constraint", tableName: "Story"), hint: Text("A rule for how the secret may be hinted at.", tableName: "Story")) {
-        TextField(text: $constraintNote, prompt: Text("Optional", tableName: "Story")) { Text("Constraint", tableName: "Story") }.shadowField()
+        TextField(text: $constraintNote, prompt: Text("Optional", tableName: "Story").shadowPrompt()) { Text("Constraint", tableName: "Story") }.shadowField()
       }
+      StoryKeyField(key: $key, isLocked: editing != nil, needsAttention: keyTaken || (!text.isEmpty && !StoryKey.isValid(key))) {
+        if keyTaken { ShadowValidationMessage(Text("A secret with this key already exists.", tableName: "Story")) }
+      }
+      .onChange(of: key) { if editing == nil && key != StoryKey.slug(String(text.prefix(40))) { keyEdited = true } }
     }
   }
 

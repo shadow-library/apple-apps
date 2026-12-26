@@ -7,7 +7,7 @@ struct StoryBibleView: View {
   let context: NovelContext
   @State private var model: StoryBibleModel
   @State private var removing: BibleEntry?
-  @Environment(NovelNavigator.self) private var navigator: NovelNavigator?
+  @Environment(NovelNavigator.self) private var navigator
 
   init(context: NovelContext) {
     self.context = context
@@ -18,24 +18,31 @@ struct StoryBibleView: View {
     @Bindable var model = model
     content
       .navigationTitle(Text(NovelSection.storyBible.title))
-      .navigationDestination(for: StoryBibleRoute.self) { destination($0) }
+      .navigationDestination(for: StoryBibleRoute.self) { route in destination(route).task(id: model.generation) { await model.observe() } }
       .searchable(text: $model.query, prompt: Text("Search the Story Bible", tableName: "StoryBible"))
       .toolbar { toolbar }
       .task(id: model.generation) { await model.observe() }
       .sheet(item: $model.presenting) { sheet in sheetContent(sheet) }
-      .confirmationDialog(
-        Text("Remove this entry?", tableName: "StoryBible"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible,
-        presenting: removing
+      .shadowAlert(
+        Text("Remove this entry?", tableName: "StoryBible"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing
       ) { entry in
         Button(role: .destructive) {
           Task { await remove(entry) }
         } label: {
           Text("Remove", tableName: "StoryBible")
         }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.listRemoveConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "StoryBible")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.listRemoveCancel)
       } message: { entry in
         Text("“\(entry.name)” can be restored right after.", tableName: "StoryBible")
       }
-      .alert(
+      .shadowAlert(
         Text("Something went wrong", tableName: "StoryBible"), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }),
         presenting: model.failure
       ) { _ in
@@ -53,18 +60,21 @@ struct StoryBibleView: View {
   private var toolbar: some ToolbarContent {
     ToolbarItem {
       Menu {
-        Button {
-          model.present(.newPage)
-        } label: {
-          Label(title: { Text("New Page…", tableName: "StoryBible") }, icon: { Image(systemName: "doc.badge.plus") })
+        Group {
+          Button {
+            model.present(.newPage)
+          } label: {
+            Label(title: { Text("New Page…", tableName: "StoryBible") }, icon: { Image(systemName: "doc.badge.plus") })
+          }
+          .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewPage)
+          Button {
+            model.present(.newEntity)
+          } label: {
+            Label(title: { Text("New Entity…", tableName: "StoryBible") }, icon: { Image(systemName: "person.badge.plus") })
+          }
+          .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewEntity)
         }
-        .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewPage)
-        Button {
-          model.present(.newEntity)
-        } label: {
-          Label(title: { Text("New Entity…", tableName: "StoryBible") }, icon: { Image(systemName: "person.badge.plus") })
-        }
-        .accessibilityIdentifier(StoryBibleAccessibilityID.toolbarNewEntity)
+        .shadowMenuContent()
       } label: {
         Label(title: { Text("New", tableName: "StoryBible") }, icon: { Image(systemName: "plus") })
       }
@@ -86,7 +96,7 @@ struct StoryBibleView: View {
   @ViewBuilder
   private var content: some View {
     switch model.state {
-    case .loading: ShadowLoading(Text("Loading the story bible", tableName: "StoryBible"))
+    case .loading: ShadowLoading(Text("Loading the Story Bible", tableName: "StoryBible"))
     case .failed(let error): BibleReadFailed(error: error, retry: model.retry)
     case .loaded(let contents): loaded(contents)
     }
@@ -171,6 +181,7 @@ struct StoryBibleView: View {
         } label: {
           Label(title: { Text("Remove…", tableName: "StoryBible") }, icon: { Image(systemName: "trash") })
         }
+        .shadowMenuContent()
       }
   }
 
@@ -188,6 +199,7 @@ struct StoryBibleView: View {
       } label: {
         Label(title: { Text("Remove", tableName: "StoryBible") }, icon: { Image(systemName: "trash") })
       }
+      .shadowMenuContent()
     }
   }
 
@@ -205,6 +217,7 @@ struct StoryBibleView: View {
               } label: {
                 Text("Restore", tableName: "StoryBible")
               }
+              .buttonStyle(.borderless)
             })
         }
       } header: {
@@ -238,8 +251,8 @@ struct StoryBibleView: View {
   @ViewBuilder
   private func sheetContent(_ sheet: BibleSheet) -> some View {
     switch sheet {
-    case .newPage: PageFormSheet(mode: .create, model: model) { navigator?.push(StoryBibleRoute.page($0)) }
-    case .newEntity: EntityFormSheet(mode: .create(type: .character), model: model) { navigator?.push(StoryBibleRoute.entity($0)) }
+    case .newPage: PageFormSheet(mode: .create, model: model) { navigator.push(StoryBibleRoute.page($0)) }
+    case .newEntity: EntityFormSheet(mode: .create(type: .character), model: model) { navigator.push(StoryBibleRoute.entity($0)) }
     }
   }
 

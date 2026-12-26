@@ -20,7 +20,21 @@ nonisolated enum StoryBibleAccessibilityID {
 
   static func entryRow(_ key: String) -> String { "novelforge.story-bible.list.entry.row.\(ChapterAccessibilityID.normalized(key))" }
 
+  static let listRemoveConfirm = "novelforge.story-bible.list.remove-confirm"
+  static let listRemoveCancel = "novelforge.story-bible.list.remove-cancel"
+  static let entityRemoveCancel = "novelforge.story-bible.entity.remove-cancel"
+  static let pageRemove = "novelforge.story-bible.page.remove"
+  static let pageRemoveConfirm = "novelforge.story-bible.page.remove-confirm"
+  static let pageRemoveCancel = "novelforge.story-bible.page.remove-cancel"
+  static let pageRestoreConfirm = "novelforge.story-bible.page-versions.restore-confirm"
+  static let pageRestoreCancel = "novelforge.story-bible.page-versions.restore-cancel"
+
+  static let pageFormAdvanced = "novelforge.story-bible.page-form.advanced"
+  static let entityFormAdvanced = "novelforge.story-bible.entity-form.advanced"
+
   static let fixed: [String] = [
+    pageFormAdvanced,
+    entityFormAdvanced,
     entityFormCancel,
     entityFormConfirm,
     entityFormFailure,
@@ -37,5 +51,13 @@ nonisolated enum StoryBibleAccessibilityID {
     toolbarNewPage,
     toolbarNewEntity,
     toolbarKind,
+    listRemoveConfirm,
+    listRemoveCancel,
+    entityRemoveCancel,
+    pageRemove,
+    pageRemoveConfirm,
+    pageRemoveCancel,
+    pageRestoreConfirm,
+    pageRestoreCancel,
   ]
 }

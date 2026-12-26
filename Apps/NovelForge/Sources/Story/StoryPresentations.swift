@@ -15,34 +15,41 @@ private struct StoryPresentations: ViewModifier {
   func body(content: Content) -> some View {
     content
       .sheet(item: binding(\.presenting)) { sheet in sheetContent(sheet) }
-      .confirmationDialog(goalTitle, isPresented: flag(\.confirmingGoalMet), titleVisibility: .visible, presenting: model.confirmingGoalMet) { key in
+      .shadowAlert(goalTitle, isPresented: flag(\.confirmingGoalMet), presenting: model.confirmingGoalMet) { key in
         Button {
           Task { await model.markGoalMet(key) }
         } label: {
           Text("Mark Goal Met", tableName: "Story")
         }
+        .accessibilityIdentifier(StoryAccessibilityID.goalMetConfirm)
         Button(role: .cancel) {
         } label: {
           Text("Cancel", tableName: "Story")
         }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(StoryAccessibilityID.goalMetCancel)
       } message: { _ in
         goalMessage
       }
-      .confirmationDialog(Text("Drop this promise?", tableName: "Story"), isPresented: flag(\.confirmingDrop), titleVisibility: .visible, presenting: model.confirmingDrop) {
+      .shadowAlert(Text("Drop this promise?", tableName: "Story"), isPresented: flag(\.confirmingDrop), presenting: model.confirmingDrop) {
         promise in
         Button(role: .destructive) {
           Task { await model.drop(promise) }
         } label: {
           Text("Drop Promise", tableName: "Story")
         }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(StoryAccessibilityID.dropConfirm)
         Button(role: .cancel) {
         } label: {
           Text("Cancel", tableName: "Story")
         }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(StoryAccessibilityID.dropCancel)
       } message: { _ in
         Text("A dropped promise is given up on and no longer expected to pay off. You can reopen it later.", tableName: "Story")
       }
-      .alert(Text("That did not work", tableName: "Story"), isPresented: flag(\.failure), presenting: model.failure) { _ in
+      .shadowAlert(Text("That did not work", tableName: "Story"), isPresented: flag(\.failure), presenting: model.failure) { _ in
         Button {
         } label: {
           Text("OK", tableName: "Story")
@@ -50,7 +57,7 @@ private struct StoryPresentations: ViewModifier {
       } message: { failure in
         failure.error.text
       }
-      .alert(Text("Goal met", tableName: "Story"), isPresented: flag(\.advance), presenting: model.advance) { _ in
+      .shadowAlert(Text("Goal met", tableName: "Story"), isPresented: flag(\.advance), presenting: model.advance) { _ in
         Button {
         } label: {
           Text("OK", tableName: "Story")

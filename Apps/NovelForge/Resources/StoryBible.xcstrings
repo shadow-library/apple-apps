@@ -564,13 +564,13 @@
         }
       }
     },
-    "Loading the story bible" : {
+    "Loading the Story Bible" : {
       "extractionState" : "manual",
       "localizations" : {
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Loading the story bible"
+            "value" : "Loading the Story Bible"
           }
         }
       }
@@ -1539,6 +1539,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "“%@” can be restored right after."
+          }
+        }
+      }
+    },
+    "Advanced" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced"
           }
         }
       }

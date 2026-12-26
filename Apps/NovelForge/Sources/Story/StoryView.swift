@@ -69,12 +69,7 @@ struct StoryView: View {
     .background(ShadowColor.surfaceApp)
     .navigationTitle(Text(NovelSection.story.title))
     .navigationDestination(for: StoryRoute.self) { route in
-      switch route {
-      case .volume(let key): VolumeDetailView(model: model, key: key)
-      case .milestone(let key): MilestoneDetailView(model: model, key: key)
-      case .promise(let promise): PromiseDetailView(model: model, promise: promise)
-      case .secret(let key): SecretDetailView(model: model, key: key)
-      }
+      StoryDestination(model: model, route: route).task(id: model.generation) { await model.observe() }
     }
     .toolbar {
       ToolbarItemGroup {
@@ -88,5 +83,20 @@ struct StoryView: View {
     }
     .task(id: model.generation) { await model.observe() }
     .storyPresentations(model)
+  }
+}
+
+/// Observes the story itself, since a stack cancels its root's observation while a page covers it.
+private struct StoryDestination: View {
+  let model: StoryModel
+  let route: StoryRoute
+
+  var body: some View {
+    switch route {
+    case .volume(let key): VolumeDetailView(model: model, key: key)
+    case .milestone(let key): MilestoneDetailView(model: model, key: key)
+    case .promise(let promise): PromiseDetailView(model: model, promise: promise)
+    case .secret(let key): SecretDetailView(model: model, key: key)
+    }
   }
 }

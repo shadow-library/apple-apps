@@ -87,14 +87,23 @@ struct PageView: View {
           Label(title: { Text("Remove", tableName: "StoryBible") }, icon: { Image(systemName: "trash") })
         }
         .shadowBarItem()
+        .accessibilityIdentifier(StoryBibleAccessibilityID.pageRemove)
       }
     }
-    .confirmationDialog(Text("Remove this page?", tableName: "StoryBible"), isPresented: $confirmingRemoval, titleVisibility: .visible) {
+    .shadowAlert(Text("Remove this page?", tableName: "StoryBible"), isPresented: $confirmingRemoval) {
       Button(role: .destructive) {
         Task { await model.removePage(address, title: title) }
       } label: {
         Text("Remove", tableName: "StoryBible")
       }
+      .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(StoryBibleAccessibilityID.pageRemoveConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "StoryBible")
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(StoryBibleAccessibilityID.pageRemoveCancel)
     } message: {
       Text("Its versions are kept, and you can restore it right after.", tableName: "StoryBible")
     }

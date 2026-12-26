@@ -87,11 +87,11 @@ struct NotebookEntrySheet: View {
   private func topicField(_ text: Binding<String>) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       label(Text("Topic", tableName: "Notebook"))
-      TextField(text: text, prompt: Text("e.g. voice.tense", tableName: "Notebook")) { Text("Topic", tableName: "Notebook") }
+      TextField(text: text, prompt: Text("e.g. tense", tableName: "Notebook").shadowPrompt()) { Text("Topic", tableName: "Notebook") }
         .shadowField()
         .shadowValidation(form.topicIssue.map { Text(verbatim: $0) })
         .autocorrectionDisabled()
-      Text("Lowercase words joined by dots, dashes or underscores. Entries on one topic replace each other.", tableName: "Notebook")
+      Text("A word or two. A new entry replaces the active one on the same topic.", tableName: "Notebook")
         .shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
     }
   }
@@ -116,7 +116,7 @@ struct NotebookEntrySheet: View {
   }
 
   private var subtitle: LocalizedStringResource? {
-    form.isRewrite ? LocalizedStringResource("The earlier wording is kept in the entry’s history.", table: "Notebook") : nil
+    form.isRewrite ? LocalizedStringResource("The earlier wording is kept", table: "Notebook") : nil
   }
 
   private func requestDismiss() {
@@ -156,7 +156,7 @@ struct NotebookWithdrawSheet: View {
     }
     .scrollBounceBehavior(.basedOnSize)
     .shadowSheetHeader(
-      Text("Withdraw Entry", tableName: "Notebook"), subtitle: Text("It leaves the active Notebook and stays in its history.", tableName: "Notebook"),
+      Text("Withdraw Entry", tableName: "Notebook"), subtitle: Text("It stays in the history", tableName: "Notebook"),
       cancel: ShadowSheetCancel(Text("Cancel", tableName: "Notebook"), isDisabled: form.isSubmitting, identifier: NotebookAccessibilityID.withdrawCancel, action: requestDismiss),
       confirm: ShadowSheetConfirm(
         Text("Withdraw", tableName: "Notebook"), isDisabled: !form.canSubmit, submitShortcut: true, identifier: NotebookAccessibilityID.withdrawConfirm

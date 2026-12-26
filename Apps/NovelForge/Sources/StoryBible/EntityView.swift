@@ -83,13 +83,20 @@ struct EntityView: View {
         .accessibilityIdentifier(StoryBibleAccessibilityID.entityRemove)
       }
     }
-    .confirmationDialog(Text("Remove this entry?", tableName: "StoryBible"), isPresented: $confirmingRemoval, titleVisibility: .visible) {
+    .shadowAlert(Text("Remove this entry?", tableName: "StoryBible"), isPresented: $confirmingRemoval) {
       Button(role: .destructive) {
         Task { await model.removeEntity(key, name: entity.name) }
       } label: {
         Text("Remove", tableName: "StoryBible")
       }
+      .shadowDestructiveDialogAction()
       .accessibilityIdentifier(StoryBibleAccessibilityID.entityRemoveConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "StoryBible")
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(StoryBibleAccessibilityID.entityRemoveCancel)
     } message: {
       Text("You can restore it right after.", tableName: "StoryBible")
     }

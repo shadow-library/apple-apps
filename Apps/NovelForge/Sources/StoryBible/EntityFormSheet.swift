@@ -7,6 +7,7 @@ struct EntityFormSheet: View {
   let model: StoryBibleModel
   let onDone: (String) -> Void
   @State private var form: EntityForm
+  @State private var showsAdvanced = false
   @State private var dismissGuard = ShadowDismissGuard()
   @Environment(\.dismiss) private var dismiss
 
@@ -77,20 +78,26 @@ struct EntityFormSheet: View {
   private func textField(_ label: Text, _ text: Binding<String>, prompt: Text) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       label.shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      TextField(text: text, prompt: prompt) { label }.shadowField()
+      TextField(text: text, prompt: prompt.shadowPrompt()) { label }.shadowField()
     }
   }
 
   private func keyField() -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      Text("Key", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
-      TextField(
-        text: Binding(get: { form.keyEdited ? form.key : BibleKey.slug(from: form.name) }, set: { form.editKey($0) }), prompt: Text("entry-key", tableName: "StoryBible")
-      ) { Text("Key", tableName: "StoryBible") }
-      .shadowField()
-      .shadowValidation(form.keyIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.entityFormKeyIssue)
-      .autocorrectionDisabled()
-      Text("Identifies the entry in plans and facts. It cannot be changed later.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+    DisclosureGroup(isExpanded: Binding(get: { showsAdvanced || form.keyIssue != nil }, set: { showsAdvanced = $0 })) {
+      VStack(alignment: .leading, spacing: Spacing.space2) {
+        Text("Key", tableName: "StoryBible").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
+        TextField(
+          text: Binding(get: { form.keyEdited ? form.key : BibleKey.slug(from: form.name) }, set: { form.editKey($0) }),
+          prompt: Text("entry-key", tableName: "StoryBible").shadowPrompt()
+        ) { Text("Key", tableName: "StoryBible") }
+        .shadowField()
+        .shadowValidation(form.keyIssue.map { Text(verbatim: $0) }, identifier: StoryBibleAccessibilityID.entityFormKeyIssue)
+        .autocorrectionDisabled()
+        Text("Identifies the entry in plans and facts. It cannot be changed later.", tableName: "StoryBible").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
+      }
+      .padding(.top, Spacing.space2)
+    } label: {
+      Text("Advanced", tableName: "StoryBible").shadowFont(.subheadline).accessibilityIdentifier(StoryBibleAccessibilityID.entityFormAdvanced)
     }
   }
 

@@ -272,17 +272,6 @@
         }
       }
     },
-    "A short unique name, without spaces. It cannot change later.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A short unique name, without spaces. It cannot change later."
-          }
-        }
-      }
-    },
     "A volume with this key already exists.": {
       "extractionState": "manual",
       "localizations": {
@@ -356,6 +345,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add Condition"
+          }
+        }
+      }
+    },
+    "Advanced": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Advanced"
           }
         }
       }
@@ -808,6 +808,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading the story"
+          }
+        }
+      }
+    },
+    "Made from what you write above. Plans refer to it by this name, so it cannot change later.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Made from what you write above. Plans refer to it by this name, so it cannot change later."
           }
         }
       }
@@ -1538,13 +1549,13 @@
         }
       }
     },
-    "That character is not in your story bible any more.": {
+    "That character is not in your Story Bible any more.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "That character is not in your story bible any more."
+            "value": "That character is not in your Story Bible any more."
           }
         }
       }
@@ -1604,13 +1615,13 @@
         }
       }
     },
-    "The subject must be a character, place or other entity from your story bible.": {
+    "The subject must be a character, place or other entity from your Story Bible.": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The subject must be a character, place or other entity from your story bible."
+            "value": "The subject must be a character, place or other entity from your Story Bible."
           }
         }
       }
@@ -1868,6 +1879,17 @@
         }
       }
     },
+    "What the reader is waiting for": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the reader is waiting for"
+          }
+        }
+      }
+    },
     "What the reader must not learn yet": {
       "extractionState": "manual",
       "localizations": {
@@ -1941,6 +1963,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "milestone “%@”"
+          }
+        }
+      }
+    },
+    "short-name": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "short-name"
           }
         }
       }

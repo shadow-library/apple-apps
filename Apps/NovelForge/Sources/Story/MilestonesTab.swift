@@ -73,7 +73,7 @@ struct MilestonesTab: View {
         ForEach(section.items, id: \.record.milestone) { item in
           NavigationLink(value: StoryRoute.milestone(item.record.milestone)) { MilestoneRow(item: item) }
             .shadowListRowChrome()
-            .contextMenu { MilestoneActions(model: model, item: item) }
+            .contextMenu { MilestoneActions(model: model, item: item).shadowMenuContent() }
         }
       }
       RemovedItemsSection(model: model, items: model.restorable.filter { if case .milestone = $0 { true } else { false } })
@@ -100,6 +100,7 @@ struct MilestoneRow: View {
 }
 
 struct MilestoneActions: View {
+  @Environment(NovelNavigator.self) private var navigator
   let model: StoryModel
   let item: MilestoneItem
 
@@ -111,10 +112,11 @@ struct MilestoneActions: View {
     }
     Divider()
     Button(role: .destructive) {
-      Task { await model.removeMilestone(item) }
+      Task { if await model.removeMilestone(item) { navigator.pop(.story) } }
     } label: {
       Label(title: { Text("Remove", tableName: "Story") }, icon: { Image(systemName: "trash") })
     }
+    .accessibilityIdentifier(StoryAccessibilityID.actionRemove)
   }
 }
 
@@ -146,7 +148,6 @@ struct MilestoneDetailView: View {
           item.state.pill
         }
         Text(verbatim: item.record.label).shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
-        Text(verbatim: item.record.milestone).shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).textSelection(.enabled)
         if let note = item.chapterNote { note.shadowFont(.body).foregroundStyle(ShadowColor.textSecondary) }
         if let subject = item.record.subject {
           Text("About \(model.entityName(subject))", tableName: "Story").shadowFont(.body).foregroundStyle(ShadowColor.textSecondary)
@@ -164,7 +165,7 @@ struct MilestoneDetailView: View {
     .toolbar {
       ToolbarItemGroup {
         Menu {
-          MilestoneActions(model: model, item: item)
+          MilestoneActions(model: model, item: item).shadowMenuContent()
         } label: {
           Label(title: { Text("Actions", tableName: "Story") }, icon: { Image(systemName: "ellipsis.circle") })
         }
@@ -200,12 +201,8 @@ struct MilestoneFormSheet: View {
       canSubmit: StoryKey.isValid(key) && label.storyNonBlank != nil && (editing == nil || hasChanges), hasChanges: hasChanges, submit: submit
     ) {
       StoryField(Text("Label", tableName: "Story")) {
-        TextField(text: $label, prompt: Text("Reaches the capital", tableName: "Story")) { Text("Label", tableName: "Story") }.shadowField()
+        TextField(text: $label, prompt: Text("Reaches the capital", tableName: "Story").shadowPrompt()) { Text("Label", tableName: "Story") }.shadowField()
           .onChange(of: label) { if !keyEdited { key = StoryKey.slug(label) } }
-      }
-      StoryField(Text("Key", tableName: "Story"), hint: Text("A short unique name, without spaces. It cannot change later.", tableName: "Story")) {
-        TextField(text: $key) { Text("Key", tableName: "Story") }.shadowField().disabled(editing != nil)
-          .onChange(of: key) { if editing == nil && key != StoryKey.slug(label) { keyEdited = true } }
       }
       StoryField(Text("Kind", tableName: "Story")) {
         Picker(selection: $kind) {
@@ -225,6 +222,8 @@ struct MilestoneFormSheet: View {
         }
         .labelsHidden()
       }
+      StoryKeyField(key: $key, isLocked: editing != nil, needsAttention: !label.isEmpty && !StoryKey.isValid(key))
+        .onChange(of: key) { if editing == nil && key != StoryKey.slug(label) { keyEdited = true } }
     }
   }
 

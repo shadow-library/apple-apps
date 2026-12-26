@@ -16,7 +16,6 @@ nonisolated enum PromiseChapterMark: Equatable {
 
 nonisolated extension VolumeItem {
   var displayName: String { record.title?.storyNonBlank ?? record.volume }
-  var hasTitle: Bool { record.title?.storyNonBlank != nil }
 }
 
 nonisolated extension StoryPromise {

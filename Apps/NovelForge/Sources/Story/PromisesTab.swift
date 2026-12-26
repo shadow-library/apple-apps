@@ -70,7 +70,7 @@ struct PromisesTab: View {
         ForEach(section.items, id: \.ref) { item in
           NavigationLink(value: StoryRoute.promise(item.ref)) { PromiseRow(item: item) }
             .shadowListRowChrome()
-            .contextMenu { PromiseActions(model: model, item: item) }
+            .contextMenu { PromiseActions(model: model, item: item).shadowMenuContent() }
         }
       }
       RemovedItemsSection(model: model, items: model.restorable.filter { if case .promise = $0 { true } else { false } })
@@ -94,6 +94,7 @@ struct PromiseRow: View {
 }
 
 struct PromiseActions: View {
+  @Environment(NovelNavigator.self) private var navigator
   let model: StoryModel
   let item: StoryPromise
 
@@ -126,10 +127,11 @@ struct PromiseActions: View {
     }
     Divider()
     Button(role: .destructive) {
-      Task { await model.removePromise(item) }
+      Task { if await model.removePromise(item) { navigator.pop(.story) } }
     } label: {
       Label(title: { Text("Remove", tableName: "Story") }, icon: { Image(systemName: "trash") })
     }
+    .accessibilityIdentifier(StoryAccessibilityID.actionRemove)
   }
 }
 
@@ -161,9 +163,8 @@ struct PromiseDetailView: View {
           item.pill
         }
         Text(verbatim: item.label).shadowFont(.largeTitle).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
-        Text(verbatim: item.ref.key).shadowFont(.footnote).foregroundStyle(ShadowColor.textTertiary).textSelection(.enabled)
         if let note = item.chapterNote { note.shadowFont(.body).foregroundStyle(ShadowColor.textSecondary) }
-        HStack(spacing: Spacing.space3) {
+        ShadowButtonRow {
           switch item.standing {
           case .open:
             Button {
@@ -195,7 +196,7 @@ struct PromiseDetailView: View {
     .toolbar {
       ToolbarItemGroup {
         Menu {
-          PromiseActions(model: model, item: item)
+          PromiseActions(model: model, item: item).shadowMenuContent()
         } label: {
           Label(title: { Text("Actions", tableName: "Story") }, icon: { Image(systemName: "ellipsis.circle") })
         }
@@ -245,13 +246,11 @@ struct PromiseFormSheet: View {
         .disabled(editing != nil)
       }
       StoryField(kind == .thread ? Text("Summary", tableName: "Story") : Text("Question", tableName: "Story")) {
-        TextField(text: $label) { Text("Label", tableName: "Story") }.shadowField()
+        TextField(text: $label, prompt: Text("What the reader is waiting for", tableName: "Story").shadowPrompt()) { Text("Label", tableName: "Story") }.shadowField()
           .onChange(of: label) { if !keyEdited { key = StoryKey.slug(label) } }
       }
-      StoryField(Text("Key", tableName: "Story"), hint: Text("A short unique name, without spaces. It cannot change later.", tableName: "Story")) {
-        TextField(text: $key) { Text("Key", tableName: "Story") }.shadowField().disabled(editing != nil)
-          .onChange(of: key) { if editing == nil && key != StoryKey.slug(label) { keyEdited = true } }
-      }
+      StoryKeyField(key: $key, isLocked: editing != nil, needsAttention: !label.isEmpty && !StoryKey.isValid(key))
+        .onChange(of: key) { if editing == nil && key != StoryKey.slug(label) { keyEdited = true } }
     }
   }
 

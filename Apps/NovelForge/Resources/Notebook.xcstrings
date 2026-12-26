@@ -146,6 +146,17 @@
         }
       }
     },
+    "A word or two. A new entry replaces the active one on the same topic.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A word or two. A new entry replaces the active one on the same topic."
+          }
+        }
+      }
+    },
     "Active": {
       "extractionState": "manual",
       "localizations": {
@@ -399,13 +410,13 @@
         }
       }
     },
-    "It leaves the active Notebook and stays in its history.": {
+    "It stays in the history": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It leaves the active Notebook and stays in its history."
+            "value": "It stays in the history"
           }
         }
       }
@@ -461,17 +472,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Loading your notes"
-          }
-        }
-      }
-    },
-    "Lowercase words joined by dots, dashes or underscores. Entries on one topic replace each other.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lowercase words joined by dots, dashes or underscores. Entries on one topic replace each other."
           }
         }
       }
@@ -763,13 +763,13 @@
         }
       }
     },
-    "The earlier wording is kept in the entry’s history.": {
+    "The earlier wording is kept": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The earlier wording is kept in the entry’s history."
+            "value": "The earlier wording is kept"
           }
         }
       }
@@ -1128,13 +1128,13 @@
         }
       }
     },
-    "e.g. voice.tense": {
+    "e.g. tense": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "e.g. voice.tense"
+            "value": "e.g. tense"
           }
         }
       }
