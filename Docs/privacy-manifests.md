@@ -2,9 +2,9 @@
 
 Every app that uses an API on Apple's required-reason list ships `Apps/<App>/Resources/PrivacyInfo.xcprivacy`. The app target's `Resources` buildable
 folder copies it to the bundle root (`<App>.app/PrivacyInfo.xcprivacy` on iOS, `<App>.app/Contents/Resources/PrivacyInfo.xcprivacy` on the Mac).
-Catalog uses no listed API and ships none.
+Catalog declares only UserDefaults, for the appearance it remembers.
 
-The three manifests (Novel Forge, Accrue, Reader) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
+The four manifests (Novel Forge, Accrue, Reader, Catalog) set `NSPrivacyTracking` to false with no tracking domains and leave `NSPrivacyCollectedDataTypes` empty: the developer collects
 nothing. Writing and model requests go only to the provider the owner configured, under the owner's key, and the vault syncs only to a location the
 owner chose. Reader asks only the catalogs the owner added for their static files (`api.github.com` for one kept in a GitHub repository), with a generic user agent
 and language, no device details and, for a private catalog, that catalog's own token or a signature made with its S3 keys; a catalog is the owner's choice of source, not a tracking
@@ -21,7 +21,7 @@ call no listed API. SQLite is the system `libsqlite3`, outside the app binary.
 
 | Category | Reason | Apps | Why |
 | --- | --- | --- | --- |
-| UserDefaults | CA92.1 | Accrue, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
+| UserDefaults | CA92.1 | Accrue, Catalog, Novel Forge, Reader | Device-local settings under `com.shadow.apps.<app>.*` and the shell's `.ai.*`/`.sync.*` keys, read and written by the app alone; no App Group suite |
 | FileTimestamp | 3B52.1 | Accrue, Novel Forge, Reader | `LocalFolderProvider` reads entry kind and size (`lstat`) and the age of its own stale temporary files (`.modificationDate`) inside the folder the owner picked through `LocalFolderAccess` |
 | DiskSpace | E174.1 | Reader | `VolumeStorageSpace` reads `volumeAvailableCapacityForImportantUsage` of the volume holding catalog downloads, so an update that would not fit is not started and the owner is told why; the value never leaves the device |
 
@@ -43,6 +43,7 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 | FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Novel Forge, Reader |
 | UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Novel Forge, Reader |
 | UserDefaults | `Apps/Accrue/Sources/`: `AI/AccrueConsent.swift`, `Ask/AskView.swift`, `Data/AccrueDeviceDefaults.swift`, `Data/AccrueVaultDeletion.swift`, `Money/AccrueRates.swift`, `Money/ExpensesView.swift`, `Onboarding/AccrueWelcome.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Settings/SettingsView.swift`, `Shared/AccrueScreenContext.swift`, `UITest/AccrueUITestMode.swift` | Accrue |
+| UserDefaults | `Apps/Catalog/Sources/CatalogModel.swift` | Catalog |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |
 | UserDefaults | `Apps/Reader/Sources/`: `App/LibraryLocationModel.swift`, `App/ReaderDevice.swift`, `App/ReaderServices.swift`, `Library/LibraryContext.swift`, `Reader/ReaderPreferences.swift`, `Search/RecentSearches.swift` | Reader |
 

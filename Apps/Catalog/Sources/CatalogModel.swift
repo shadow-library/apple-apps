@@ -7,14 +7,27 @@ final class CatalogModel {
   let launch: CatalogLaunchConfiguration
   var selection: CatalogPage?
   var demo: CatalogComponent?
-  var appearance: CatalogAppearance
+  var appearance: CatalogAppearance {
+    didSet {
+      if !launch.isAutomated { defaults.set(appearance.rawValue, forKey: CatalogAppearance.defaultsKey) }
+    }
+  }
   var columnVisibility: NavigationSplitViewVisibility
+  private let defaults: UserDefaults
   private var hasOpenedLaunchPage = false
 
-  init(launch: CatalogLaunchConfiguration) {
+  init(launch: CatalogLaunchConfiguration, defaults: UserDefaults = .standard) {
     self.launch = launch
-    appearance = launch.appearance ?? .system
-    columnVisibility = launch.page == nil || launch.page?.layout == .fullBleed ? .automatic : .detailOnly
+    self.defaults = defaults
+    let saved = launch.isAutomated ? nil : defaults.string(forKey: CatalogAppearance.defaultsKey).flatMap(CatalogAppearance.init(rawValue:))
+    appearance = launch.appearance ?? saved ?? .system
+    columnVisibility = Self.columnVisibility(for: launch.page)
+  }
+
+  // An iPad held upright hides the list under `.automatic`, which leaves an empty page with nothing to choose.
+  private static func columnVisibility(for page: CatalogPage?) -> NavigationSplitViewVisibility {
+    guard let page else { return .doubleColumn }
+    return page.layout == .fullBleed ? .automatic : .detailOnly
   }
 
   var sidebarSelection: CatalogPage? {

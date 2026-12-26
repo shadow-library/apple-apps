@@ -45,4 +45,25 @@ struct CatalogModelTests {
   func automaticColumnsForDemo() {
     #expect(CatalogModel(launch: CatalogLaunchConfiguration(page: .component(.sidebar))).columnVisibility == .automatic)
   }
+
+  @Test("should show the list on launch when no page is open, also on an iPad held upright")
+  func showsListWithoutPage() {
+    #expect(CatalogModel(launch: CatalogLaunchConfiguration()).columnVisibility == .doubleColumn)
+    #expect(CatalogModel(launch: CatalogLaunchConfiguration(page: .component(.list))).columnVisibility == .detailOnly)
+  }
+
+  @Test("should reopen with the chosen appearance, except in an automated launch")
+  func remembersAppearance() throws {
+    let suite = "catalog-model-tests-\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suite))
+    defer { defaults.removePersistentDomain(forName: suite) }
+
+    CatalogModel(launch: CatalogLaunchConfiguration(), defaults: defaults).appearance = .dark
+    #expect(CatalogModel(launch: CatalogLaunchConfiguration(), defaults: defaults).appearance == .dark)
+
+    let automated = CatalogModel(launch: CatalogLaunchConfiguration(page: .component(.list)), defaults: defaults)
+    #expect(automated.appearance == .system)
+    automated.appearance = .light
+    #expect(CatalogModel(launch: CatalogLaunchConfiguration(), defaults: defaults).appearance == .dark)
+  }
 }

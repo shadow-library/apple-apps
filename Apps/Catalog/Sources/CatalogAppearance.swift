@@ -1,6 +1,8 @@
 import SwiftUI
 
 enum CatalogAppearance: String, CaseIterable, Identifiable, Sendable {
+  static let defaultsKey = "com.shadow.apps.catalog.appearance"
+
   case system
   case light
   case dark

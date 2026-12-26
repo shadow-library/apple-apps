@@ -22,8 +22,13 @@ struct CatalogView: View {
   private var catalog: some View {
     NavigationSplitView(columnVisibility: $model.columnVisibility) {
       CatalogSidebar(selection: $model.sidebarSelection)
+        .toolbar {
+          ToolbarItem { AppearanceMenu(appearance: $model.appearance) }
+        }
     } detail: {
-      CatalogDetail(page: model.selection, appearance: $model.appearance)
+      NavigationStack {
+        CatalogDetail(page: model.selection, appearance: $model.appearance)
+      }
     }
     .task { model.openLaunchPage() }
   }
@@ -35,13 +40,16 @@ struct CatalogSidebar: View {
   var body: some View {
     List(selection: $selection) {
       ForEach(CatalogGroup.allCases) { group in
-        Section(group.title) {
+        Section {
           ForEach(group.pages) { page in
             Label(page.title, systemImage: page.systemImage).tag(page)
           }
+        } header: {
+          Text(group.title).foregroundStyle(ShadowColor.textSecondary)
         }
       }
     }
+    .tint(ShadowColor.accent)
     .navigationTitle("Catalog")
   }
 }
@@ -78,6 +86,7 @@ struct AppearanceMenu: View {
           Label(option.title, systemImage: option.systemImage).tag(option)
         }
       }
+      .shadowMenuContent()
     } label: {
       Label("Appearance", systemImage: appearance.systemImage)
     }

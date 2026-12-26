@@ -142,6 +142,6 @@ struct CatalogLaunchConfigurationTests {
     #expect(deepLinked.columnVisibility == .detailOnly)
     let plain = CatalogModel(launch: CatalogLaunchConfiguration(arguments: []))
     #expect(plain.selection == nil)
-    #expect(plain.columnVisibility == .automatic)
+    #expect(plain.columnVisibility == .doubleColumn)
   }
 }
