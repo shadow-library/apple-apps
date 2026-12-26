@@ -99,6 +99,9 @@ public struct ChapterReviewRecord: ChapterAppendedRecord {
   public let calls: [UUID]?
   public private(set) var unrecognised: [String: JSONValue]
 
+  /// A readability check of a chapter too short to measure, which checked nothing.
+  public var isUnmeasured: Bool { reviewKind == .known(.readability) && findings.contains { $0.text == ReviewFindings.tooShortToMeasure } }
+
   public init(
     id: UUID = UUID(), novel: UUID, chapter: Int, reviewKind: StoredEnum<ChapterReviewKind>, draftRevision: String?, bodyHash: String,
     disposition: StoredEnum<ChapterReviewDisposition>, verdict: String? = nil, findings: [ReviewFinding] = [], isolated: Bool = false, note: String? = nil,

@@ -13,13 +13,11 @@ struct FinalizeReviewItemCard: View {
   var body: some View {
     let mode = model.modes[item.key]
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-        Text(verbatim: item.claim).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
-        Spacer(minLength: Spacing.space2)
-        let tag = FinalizeReviewDisplay.tag(item)
-        ShadowBadge(Text(verbatim: tag.label), intent: tag.intent)
-        if readOnly || item.decision != nil { ShadowBadge(Text(verbatim: FinalizeReviewDisplay.decision(item)), intent: .neutral) }
+      ViewThatFits(in: .horizontal) {
+        HStack(spacing: Spacing.space2) { badges }
+        VStack(alignment: .leading, spacing: Spacing.space1) { badges }
       }
+      Text(verbatim: item.claim).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
       FinalizeItemProvenance(item: item)
       FinalizeItemEvidence(evidence: item.evidence)
       FinalizeItemDetails(change: item.decision == .edited ? item.edited ?? item.proposed : item.proposed)
@@ -30,15 +28,20 @@ struct FinalizeReviewItemCard: View {
       if let problem = model.problem(for: item.key) { problem.text.shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText) }
       if !readOnly { actions(mode) }
     }
-    .padding(Spacing.space4)
-    .frame(maxWidth: .infinity, alignment: .leading)
     .shadowCard()
     .accessibilityElement(children: .contain)
     .accessibilityLabel(Text(verbatim: item.claim))
   }
 
+  @ViewBuilder
+  private var badges: some View {
+    let tag = FinalizeReviewDisplay.tag(item)
+    ShadowBadge(Text(verbatim: tag.label), intent: tag.intent)
+    if readOnly || item.decision != nil { ShadowBadge(Text(verbatim: FinalizeReviewDisplay.decision(item)), intent: .neutral) }
+  }
+
   private func actions(_ mode: FinalizeModel.Mode?) -> some View {
-    HStack(spacing: Spacing.space2) {
+    ShadowButtonRow(spacing: Spacing.space2) {
       FinalizeChoiceButton(isSelected: mode == nil && item.decision == .kept, title: Text("Keep", tableName: "Finalize")) {
         model.setMode(nil, for: item.key)
         guard item.decision != .kept else { return }
@@ -53,6 +56,7 @@ struct FinalizeReviewItemCard: View {
       }
     }
     .disabled(model.deciding)
+    .accessibilityElement(children: .contain)
     .accessibilityLabel(Text("Decision for \(item.claim)", tableName: "Finalize"))
   }
 
@@ -68,10 +72,9 @@ struct FinalizeRoutineRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-        Text(verbatim: FinalizeReviewDisplay.category(item.category)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-        Text(verbatim: item.claim).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
-        Spacer(minLength: Spacing.space2)
+      Text(verbatim: FinalizeReviewDisplay.category(item.category)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      Text(verbatim: item.claim).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary)
+      ShadowButtonRow {
         if readOnly || item.decision != nil {
           Text(verbatim: FinalizeReviewDisplay.decision(item)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
@@ -84,7 +87,7 @@ struct FinalizeRoutineRow: View {
   }
 
   private var actions: some View {
-    HStack(spacing: Spacing.space2) {
+    ShadowButtonRow(spacing: Spacing.space2) {
       if item.decision != .kept {
         Button {
           Task { await model.answer(item, .keep) }
@@ -181,7 +184,7 @@ struct FinalizeChoiceButton: View {
 
   var body: some View {
     if isSelected {
-      Button(action: action) { title }.buttonStyle(.borderedProminent).accessibilityAddTraits(.isSelected)
+      Button(action: action) { title }.buttonStyle(.shadowProminent).accessibilityAddTraits(.isSelected)
     } else {
       Button(action: action) { title }.buttonStyle(.bordered)
     }
@@ -206,13 +209,13 @@ struct FinalizeSkipForm: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      TextField(text: $reason, prompt: Text("Why skip it?", tableName: "Finalize")) {
+      TextField(text: $reason, prompt: Text("Why skip it?", tableName: "Finalize").shadowPrompt()) {
         Text("Reason for skipping \(item.claim)", tableName: "Finalize")
       }
       .textFieldStyle(.roundedBorder)
       .onSubmit(submit)
       Text("A skipped update is never asked again for this chapter.", tableName: "Finalize").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button(action: submit) {
           Text("Skip", tableName: "Finalize")
         }
@@ -249,16 +252,16 @@ struct FinalizeEditForm: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      Text("About \(item.subject). The record it names stays as it is.", tableName: "Finalize").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      Text("Only these details change. What the update is about stays the same.", tableName: "Finalize").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
       ForEach(FinalizeEditFields.fields(of: item.proposed), id: \.key) { field in
         input(field)
       }
       if let problem { Text(verbatim: problem).shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText) }
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button(action: save) {
           Text("Save Edit", tableName: "Finalize")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowProminent)
         Button {
           model.setMode(nil, for: item.key)
         } label: {
@@ -288,7 +291,7 @@ struct FinalizeEditForm: View {
         TextEditor(text: text(field.key)).frame(minHeight: 60).accessibilityLabel(Text(verbatim: field.label))
       }
     case .text, .list:
-      TextField(text: text(field.key), prompt: Text(verbatim: field.label)) { Text(verbatim: field.label) }.textFieldStyle(.roundedBorder)
+      TextField(text: text(field.key), prompt: Text(verbatim: field.label).shadowPrompt()) { Text(verbatim: field.label) }.textFieldStyle(.roundedBorder)
     }
   }
 

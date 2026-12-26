@@ -29,7 +29,7 @@ enum ChecksErrors {
     case "REV_004": String(localized: "Say why you are dismissing this finding.", table: "Checks")
     case "REV_005": String(localized: "Only a blocking finding can be overridden.", table: "Checks")
     case "REV_006": String(localized: "This chapter has no prose to review yet.", table: "Checks")
-    case "REV_007": String(localized: "This chapter is still being written. Review it once the draft is ready.", table: "Checks")
+    case "REV_007": String(localized: "A new draft of this chapter was asked for and isn’t finished. Review it once the draft is ready, or cancel that job.", table: "Checks")
     default: nil
     }
   }

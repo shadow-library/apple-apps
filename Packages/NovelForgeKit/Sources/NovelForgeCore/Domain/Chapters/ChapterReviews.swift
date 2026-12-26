@@ -330,8 +330,8 @@ extension VaultStore {
   @discardableResult
   public func reviewChapter(novel: UUID, chapter: Int, kind: ChapterReviewKind, unrestricted: Bool = false, id: UUID = UUID()) async throws(ChapterReviewError) -> UUID {
     guard !ChapterReviews.modelKinds.contains(kind) else { throw .runsAsJob(kind) }
-    let now = wallClock()
-    let source = try await reviewRead { transaction throws(ChapterReviewError) in try ChapterReviews.reviewable(novel: novel, chapter: chapter, at: now, in: transaction) }
+    let source = try await reviewRead { transaction throws(ChapterReviewError) in try ChapterReviews.source(novel: novel, chapter: chapter, in: transaction) }
+    guard let source else { throw .nothingToReview(chapter) }
     return try await reviewWrite { transaction throws(ChapterReviewError) in
       guard try ChapterReviews.source(novel: novel, chapter: chapter, in: transaction) == source else { throw .reviewStale }
       return try ChapterReviews.runDirect(kind, novel: novel, chapter: chapter, source: source, unrestricted: unrestricted, id: id, in: &transaction)

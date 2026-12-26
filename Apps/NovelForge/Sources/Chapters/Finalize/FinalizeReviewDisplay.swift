@@ -99,7 +99,7 @@ enum FinalizeReviewDisplay {
     return autoKeepCategories.filter(next.contains)
   }
 
-  static func subtitle(open: Int) -> String {
+  static func summary(open: Int) -> String {
     let ask = open == 0 ? String(localized: "Nothing needs your call.", table: "Finalize") : String(localized: "\(open) updates need your call.", table: "Finalize")
     let read = String(localized: "Read from the version you approved.", table: "Finalize")
     let skip = String(

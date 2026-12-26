@@ -22,7 +22,7 @@ struct FindingCard: View {
         ShadowBadge(Text(verbatim: ChecksDisplay.severityLabel(finding.severity)), intent: ChecksDisplay.severityIntent(finding.severity))
         Text(verbatim: ChecksDisplay.categoryLabel(finding.category)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
       }
-      Text(verbatim: finding.text).shadowFont(.body).foregroundStyle(state == .settled ? ShadowColor.textSecondary : ShadowColor.textPrimary)
+      Text(verbatim: ChecksDisplay.sentence(finding.text)).shadowFont(.body).foregroundStyle(state == .settled ? ShadowColor.textSecondary : ShadowColor.textPrimary)
       if let evidence = finding.evidence, !evidence.isEmpty {
         Text(verbatim: "“\(evidence)”").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).italic()
       }
@@ -33,7 +33,7 @@ struct FindingCard: View {
     .padding(Spacing.space3)
     .background(ShadowColor.surfaceWell, in: RoundedRectangle(cornerRadius: Radius.md))
     .disabled(busy)
-    .confirmationDialog(Text("Undo and reopen this blocking finding?", tableName: "Checks"), isPresented: $confirmingUndo) {
+    .shadowConfirmationDialog(Text("Undo and reopen this blocking finding?", tableName: "Checks"), isPresented: $confirmingUndo) {
       Button(role: .destructive) {
         Task { _ = await onClear() }
       } label: {
@@ -67,7 +67,7 @@ struct FindingCard: View {
     if let action = form {
       reasonForm(action)
     } else {
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button {
           Task { _ = await onAnswer(.fixingMyself, nil) }
         } label: {
@@ -99,7 +99,7 @@ struct FindingCard: View {
         dismissing ? Text("Why dismiss this finding?", tableName: "Checks") : Text("Why is it intended?", tableName: "Checks")
       }
       .onSubmit { submit(action, canSubmit: canSubmit) }
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button {
           submit(action, canSubmit: canSubmit)
         } label: {

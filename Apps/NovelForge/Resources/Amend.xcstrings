@@ -133,6 +133,17 @@
         }
       }
     },
+    "It stays final and keeps its number": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It stays final and keeps its number"
+          }
+        }
+      }
+    },
     "Keep Editing": {
       "extractionState": "manual",
       "localizations": {
@@ -195,6 +206,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "Only a final chapter can be amended. Approve and finalize this chapter first."
+          }
+        }
+      }
+    },
+    "Only this chapter’s text changes. What it already added to the Story Bible stays there, and later chapters are not changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only this chapter’s text changes. What it already added to the Story Bible stays there, and later chapters are not changed."
           }
         }
       }
@@ -276,17 +298,6 @@
         }
       }
     },
-    "Rewrites finalized canon in place. The chapter stays locked and keeps its number.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rewrites finalized canon in place. The chapter stays locked and keeps its number."
-          }
-        }
-      }
-    },
     "Save Summary": {
       "extractionState": "manual",
       "localizations": {
@@ -364,28 +375,6 @@
         }
       }
     },
-    "The Story Bible, continuity, and every later chapter are untouched. Anything this chapter already contributed to canon keeps propagating until you re-derive it.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The Story Bible, continuity, and every later chapter are untouched. Anything this chapter already contributed to canon keeps propagating until you re-derive it."
-          }
-        }
-      }
-    },
-    "The amendment replaced prose only. Anything this chapter already contributed to the Story Bible is still there and still propagating; later chapters were not changed.": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The amendment replaced prose only. Anything this chapter already contributed to the Story Bible is still there and still propagating; later chapters were not changed."
-          }
-        }
-      }
-    },
     "The chapter’s text": {
       "extractionState": "manual",
       "localizations": {
@@ -393,6 +382,17 @@
           "stringUnit": {
             "state": "translated",
             "value": "The chapter’s text"
+          }
+        }
+      }
+    },
+    "The chapter’s text was replaced. What it already added to the Story Bible is still there, and later chapters were not changed.": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The chapter’s text was replaced. What it already added to the Story Bible is still there, and later chapters were not changed."
           }
         }
       }
@@ -547,17 +547,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Unavailable"
-          }
-        }
-      }
-    },
-    "Untitled chapter": {
-      "extractionState": "manual",
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Untitled chapter"
           }
         }
       }

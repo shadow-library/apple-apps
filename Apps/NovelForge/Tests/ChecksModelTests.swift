@@ -224,8 +224,12 @@ struct ChecksModelTests {
     _ = try await world.engine.request(NovelJobRequest(kind: .generate, novel: world.novel, chapter: 1, fingerprint: "checks-test"))
 
     await world.model.run(.readability, pace: nil, runsJobs: true, using: world.requester())
+    #expect(world.model.refusal == nil && world.model.latest(.readability) != nil, "a check without a model measures the text that is there")
 
-    #expect(world.model.refusal == PresentedError(headline: "This chapter is still being written. Review it once the draft is ready.", detail: "REV_007"))
+    await world.model.run(.judge, pace: nil, runsJobs: true, using: world.requester())
+    #expect(
+      world.model.refusal
+        == PresentedError(headline: "A new draft of this chapter was asked for and isn’t finished. Review it once the draft is ready, or cancel that job.", detail: "REV_007"))
   }
 
   @Test func shouldGiveEveryReviewCodeAHeadline() {

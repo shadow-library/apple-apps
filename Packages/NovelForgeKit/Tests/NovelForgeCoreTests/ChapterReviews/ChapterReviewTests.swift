@@ -138,10 +138,18 @@ struct ChapterReviewTests {
     #expect(list.latest.map(\.review.id) == [mechanics, readability])
     let stored = try #require(list.latest.first?.review)
     #expect(stored.reviewKind == .known(.mechanics) && stored.checked.contains("stock phrases") && stored.calls == nil && stored.job == nil)
+    #expect(list.latest.map(\.review.isUnmeasured) == [false, true])
     #expect(list.latest.last?.review.findings.first?.text == "The chapter is under 400 words — too short to measure readability.")
     await #expect(throws: ChapterReviewError.runsAsJob(.judge)) {
       _ = try await world.store.reviewChapter(novel: world.novel, chapter: 1, kind: .judge)
     }
+  }
+
+  @Test func shouldMeasureTheCurrentTextWhileANewDraftIsQueued() async throws {
+    let world = try await ReviewWorld()
+    _ = try await world.engine().request(NovelJobRequest(kind: .generate, novel: world.novel, chapter: 1, fingerprint: "g"))
+    let review = try await world.store.reviewChapter(novel: world.novel, chapter: 1, kind: .readability)
+    #expect(try await world.reviews().latest.map(\.review.id) == [review])
   }
 
   @Test func shouldRefuseAReviewOfAChapterWithNoProseOrOneBeingGenerated() async throws {

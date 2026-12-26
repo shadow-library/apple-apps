@@ -1,6 +1,7 @@
 import ShadowText
 
 extension ReviewFindings {
+  static let tooShortToMeasure = "The chapter is under \(ReadabilityCheck.minWords) words — too short to measure readability."
   private static let proofreadingMax = 20
   private static let mechanicalPrefix = ProseRegex.literal(#"^mechanical:\s*"#)
   private static let proofreadingChecked = "grammar, spelling, punctuation, tense, point of view, names and references"
@@ -63,7 +64,7 @@ extension ReviewFindings {
   static func readabilityOutcome(body: String) -> ReviewOutcome {
     let checked = ["sentence length", "paragraph length", "reading grade", "ornate constructions"]
     guard let evidence = ReadabilityCheck.assessReadability(body) else {
-      let short = DraftFinding(severity: .note, category: .readability, text: "The chapter is under \(ReadabilityCheck.minWords) words — too short to measure readability.")
+      let short = DraftFinding(severity: .note, category: .readability, text: tooShortToMeasure)
       return outcome(kind: .readability, body: body, base: ReviewOutcome(checked: checked), drafts: [short])
     }
     let metrics = evidence.metrics

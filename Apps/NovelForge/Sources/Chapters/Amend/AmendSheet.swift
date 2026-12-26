@@ -7,6 +7,7 @@ struct AmendSheet: View {
   @State private var model: AmendModel
   @State private var dismissGuard = ShadowDismissGuard()
   @State private var confirming = false
+  @State private var selection: TextSelection?
   @Environment(\.dismiss) private var dismiss
 
   init(context: NovelContext, chapter: Int, final: ChapterContent.Final) {
@@ -20,7 +21,7 @@ struct AmendSheet: View {
     }
     .shadowSheetHeader(
       Text("Amend Chapter \(model.chapter)", tableName: "Amend"),
-      subtitle: Text("Rewrites finalized canon in place. The chapter stays locked and keeps its number.", tableName: "Amend"),
+      subtitle: model.isAmended ? nil : Text("It stays final and keeps its number", tableName: "Amend"),
       contentInsets: .none,
       cancel: ShadowSheetCancel(
         model.isAmended ? Text("Done", tableName: "Amend") : Text("Cancel", tableName: "Amend"), isDisabled: model.isSaving, identifier: ChapterAccessibilityID.amendCancel,
@@ -36,18 +37,26 @@ struct AmendSheet: View {
       $dismissGuard, title: Text("Discard your changes?", tableName: "Amend"), discardTitle: Text("Discard", tableName: "Amend"),
       keepEditingTitle: Text("Keep Editing", tableName: "Amend"), onDiscard: { dismiss() }
     )
-    .confirmationDialog(Text("Replace the final prose?", tableName: "Amend"), isPresented: $confirming) {
+    .shadowAlert(Text("Replace the final prose?", tableName: "Amend"), isPresented: $confirming) {
       Button(role: .destructive) {
         Task { await model.amend() }
       } label: {
         Text("Replace Prose", tableName: "Amend")
       }
+      .shadowDestructiveDialogAction()
+      .accessibilityIdentifier(ChapterAccessibilityID.amendReplaceConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Amend")
+      }
+      .shadowDialogCancelAction()
+      .accessibilityIdentifier(ChapterAccessibilityID.amendReplaceCancel)
     } message: {
       Text("Chapter \(model.chapter) is final. This overwrites its text; it stays locked and keeps its number.", tableName: "Amend")
     }
     .onChange(of: model.hasChanges, initial: true) { dismissGuard.hasUnsavedChanges = model.hasChanges }
     .onChange(of: model.isSaving) { dismissGuard.isBusy = model.isSaving }
-    .alert(Text(verbatim: failure?.headline ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: failure) { _ in
+    .shadowAlert(Text(verbatim: failure?.headline ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { model.dismissFailure() } }), presenting: failure) { _ in
       Button {
         model.dismissFailure()
       } label: {
@@ -69,17 +78,18 @@ struct AmendSheet: View {
         ShadowCallout(
           Text("Prose only", tableName: "Amend"),
           message: Text(
-            "The Story Bible, continuity, and every later chapter are untouched. Anything this chapter already contributed to canon keeps propagating until you re-derive it.",
+            "Only this chapter’s text changes. What it already added to the Story Bible stays there, and later chapters are not changed.",
             tableName: "Amend"), intent: .warning
         ) { EmptyView() }
         field(Text("Prose", tableName: "Amend")) {
-          ShadowTextEditor(text: model.body, placeholder: Text("The chapter’s text", tableName: "Amend"), minHeight: 240) { _ in Text(verbatim: "") }
+          ShadowTextEditor(text: model.body, selection: $selection, placeholder: Text("The chapter’s text", tableName: "Amend"), minHeight: 240) { _ in Text(verbatim: "") }
         }
         field(Text("Title", tableName: "Amend")) {
-          TextField(text: model.title, prompt: Text("Untitled chapter", tableName: "Amend")) { Text("Title", tableName: "Amend") }.shadowField()
+          TextField(text: model.title, prompt: ChapterDisplay.heading(self.model.chapter).shadowPrompt()) { Text("Title", tableName: "Amend") }.shadowField()
         }
         field(Text("Author’s note", tableName: "Amend")) {
-          TextField(text: model.note, prompt: Text("Leave empty to keep the current note", tableName: "Amend")) { Text("Author’s note", tableName: "Amend") }.shadowField()
+          TextField(text: model.note, prompt: Text("Leave empty to keep the current note", tableName: "Amend").shadowPrompt()) { Text("Author’s note", tableName: "Amend") }
+            .shadowField()
           Text("Reaches the reader.", tableName: "Amend").shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary)
         }
       }
@@ -94,7 +104,7 @@ struct AmendSheet: View {
     ShadowContentUnavailable(
       Text("Chapter \(model.chapter) amended", tableName: "Amend"), systemImage: "checkmark.circle",
       message: Text(
-        "The amendment replaced prose only. Anything this chapter already contributed to the Story Bible is still there and still propagating; later chapters were not changed.",
+        "The chapter’s text was replaced. What it already added to the Story Bible is still there, and later chapters were not changed.",
         tableName: "Amend")
     ) {
       Button {

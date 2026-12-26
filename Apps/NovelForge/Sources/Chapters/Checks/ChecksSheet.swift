@@ -66,7 +66,7 @@ struct ChecksSheet: View {
         guard (try? await Task.sleep(for: .seconds(delay) + .milliseconds(1))) != nil else { return }
         reread += 1
       }
-      .alert(Text(verbatim: failure?.headline ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure) { _ in
+      .shadowAlert(Text(verbatim: failure?.headline ?? ""), isPresented: Binding(get: { failure != nil }, set: { if !$0 { failure = nil } }), presenting: failure) { _ in
         Button {
           failure = nil
         } label: {
@@ -75,7 +75,7 @@ struct ChecksSheet: View {
       } message: { failure in
         if let detail = failure.detail { Text(verbatim: detail) }
       }
-      .confirmationDialog(Text("Stop this job?", tableName: "Checks"), isPresented: isStopping, presenting: stopping) { line in
+      .shadowAlert(Text("Stop this job?", tableName: "Checks"), isPresented: isStopping, presenting: stopping) { line in
         Button(role: .destructive) {
           Task { failure = await runtime?.cancel(line.job) }
         } label: {

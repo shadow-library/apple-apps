@@ -11,6 +11,7 @@ struct FinalizeReviewDialog: View {
   @Environment(JobRuntimes.self) private var runtimes
   @Environment(AIServices.self) private var services
   @Environment(\.dismiss) private var dismiss
+  @Environment(\.dynamicTypeSize) private var typeSize
   @State private var model: FinalizeModel
   @State private var screen = ReadObserver<FinalizeReviewScreen>()
   @State private var readiness = ReadObserver<FinalizeReadiness>()
@@ -46,7 +47,7 @@ struct FinalizeReviewDialog: View {
       .frame(maxWidth: .infinity, alignment: .leading)
     }
     .shadowSheetHeader(
-      title(presentation), subtitle: subtitle(presentation),
+      title(presentation),
       contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Back to the Chapter", tableName: "Finalize"), isDisabled: model.finalizing, identifier: ChapterAccessibilityID.finalizeCancel) {
         requestClose()
@@ -89,7 +90,7 @@ struct FinalizeReviewDialog: View {
       guard presentation?.phase == .preparing, (try? await Task.sleep(for: FinalizePresentation.stuckAfter)) != nil else { return }
       stuck = true
     }
-    .alert(Text(verbatim: failure?.headline ?? ""), isPresented: isFailing, presenting: failure) { _ in
+    .shadowAlert(Text(verbatim: failure?.headline ?? ""), isPresented: isFailing, presenting: failure) { _ in
       Button {
         failure = nil
       } label: {
@@ -117,13 +118,8 @@ struct FinalizeReviewDialog: View {
   }
 
   private func title(_ presentation: FinalizePresentation?) -> Text {
-    if presentation?.phase == .applied { return Text("Chapter \(chapter)’s Story Bible updates", tableName: "Finalize") }
-    return Text("Finalize chapter \(chapter): what it changes in your Story Bible", tableName: "Finalize")
-  }
-
-  private func subtitle(_ presentation: FinalizePresentation?) -> Text? {
-    guard let presentation, presentation.isReviewing else { return nil }
-    return Text(verbatim: FinalizeReviewDisplay.subtitle(open: presentation.openConsequential))
+    if presentation?.phase == .applied { return Text("Chapter \(chapter)’s Updates", tableName: "Finalize") }
+    return Text("Finalize Chapter \(chapter)", tableName: "Finalize")
   }
 
   private func confirm(_ presentation: FinalizePresentation?) -> ShadowSheetConfirm? {
@@ -157,6 +153,13 @@ struct FinalizeReviewDialog: View {
   @ViewBuilder
   private func loaded(_ presentation: FinalizePresentation, waiting: ChapterJobLine?, runtime: JobRuntime?) -> some View {
     phaseNotice(presentation, waiting: waiting, runtime: runtime)
+    if presentation.isReviewing {
+      VStack(alignment: .leading, spacing: Spacing.space1) {
+        Text("What this chapter changes in your Story Bible", tableName: "Finalize").shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary)
+          .accessibilityAddTraits(.isHeader)
+        note(Text(verbatim: FinalizeReviewDisplay.summary(open: presentation.openConsequential)))
+      }
+    }
     if presentation.isolated && (presentation.isReviewing || presentation.phase == .applied) {
       note(Text("This chapter is isolated, so the lines each update was read from are withheld here.", tableName: "Finalize"))
     }
@@ -309,31 +312,34 @@ struct FinalizeReviewDialog: View {
   }
 
   private func routine(_ presentation: FinalizePresentation, readOnly: Bool) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-        DisclosureGroup(isExpanded: $routineOpen) {
-          VStack(alignment: .leading, spacing: Spacing.space3) {
-            ForEach(presentation.routine, id: \.key) { item in
-              FinalizeRoutineRow(item: item, model: model, readOnly: readOnly)
-            }
+    let layout =
+      typeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(alignment: .firstTextBaseline, spacing: Spacing.space2))
+    return layout {
+      DisclosureGroup(isExpanded: $routineOpen) {
+        VStack(alignment: .leading, spacing: Spacing.space3) {
+          ForEach(presentation.routine, id: \.key) { item in
+            FinalizeRoutineRow(item: item, model: model, readOnly: readOnly)
           }
-          .padding(.top, Spacing.space2)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, Spacing.space2)
+      } label: {
+        VStack(alignment: .leading, spacing: Spacing.space1) {
+          Text("Routine · \(presentation.routine.count)", tableName: "Finalize").shadowFont(.subheadline)
+          Text("Where people are, who appeared, small world details, promises that moved", tableName: "Finalize")
+            .shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+        }
+        .multilineTextAlignment(.leading)
+      }
+      if !readOnly {
+        Button {
+          Task { failure = await model.keepRoutine() }
         } label: {
-          VStack(alignment: .leading, spacing: Spacing.space1) {
-            Text("Routine · \(presentation.routine.count)", tableName: "Finalize").shadowFont(.subheadline)
-            Text("Where people are, who appeared, small world details, promises that moved", tableName: "Finalize")
-              .shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-          }
+          Text(verbatim: FinalizeReviewDisplay.keepAllTitle(presentation.routine))
         }
-        if !readOnly {
-          Button {
-            Task { failure = await model.keepRoutine() }
-          } label: {
-            Text(verbatim: FinalizeReviewDisplay.keepAllTitle(presentation.routine))
-          }
-          .buttonStyle(.bordered)
-          .disabled(model.deciding || presentation.openRoutine == 0)
-        }
+        .buttonStyle(.bordered)
+        .disabled(model.deciding || presentation.openRoutine == 0)
       }
     }
   }
@@ -341,7 +347,7 @@ struct FinalizeReviewDialog: View {
   private func disclosure(_ presentation: FinalizePresentation) -> some View {
     let findings = FinalizeReviewDisplay.disclosures(presentation.review?.items ?? [])
     return VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Group {
           if findings.isEmpty {
             Text("No unplanned disclosure detected", tableName: "Finalize").foregroundStyle(ShadowColor.successText)

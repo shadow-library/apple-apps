@@ -178,7 +178,7 @@ struct ChapterFinalizeBar: View {
       confirming = .overriding(open)
     }
     .sheet(isPresented: $reviewing) { FinalizeReviewDialog(context: context, chapter: chapter) }
-    .confirmationDialog(confirmTitle, isPresented: isConfirming, titleVisibility: .visible, presenting: confirming) { confirmation in
+    .shadowAlert(confirmTitle, isPresented: isConfirming, presenting: confirming) { confirmation in
       Button(role: .destructive) {
         Task { await approve(offer, overriding: confirmation) }
       } label: {
@@ -209,7 +209,7 @@ struct ChapterFinalizeBar: View {
 
   @ViewBuilder
   private func actions(_ offer: FinalizeOffer, twoSets: Bool) -> some View {
-    HStack(spacing: Spacing.space2) {
+    ShadowButtonRow(spacing: Spacing.space2) {
       switch offer.approve {
       case .none:
         EmptyView()
@@ -220,7 +220,7 @@ struct ChapterFinalizeBar: View {
         } label: {
           if case .asWritten = offer.approve { Text("Approve as Written", tableName: "Finalize") } else { Text("Approve", tableName: "Finalize") }
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowProminent)
         .disabled(revision == nil || model.approving || !offer.canApprove)
         .accessibilityIdentifier(ChapterAccessibilityID.approve)
       case .refused:
@@ -232,7 +232,8 @@ struct ChapterFinalizeBar: View {
         } label: {
           Text("Finalize · Review Story Bible Updates", tableName: "Finalize")
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.shadowProminent)
+        .accessibilityIdentifier(ChapterAccessibilityID.finalizeOpen)
       }
       if offer.final && twoSets {
         Button {
@@ -241,6 +242,7 @@ struct ChapterFinalizeBar: View {
           Text("Story Bible Updates", tableName: "Finalize")
         }
         .buttonStyle(.bordered)
+        .accessibilityIdentifier(ChapterAccessibilityID.finalizeOpenUpdates)
       }
     }
   }

@@ -85,7 +85,10 @@ struct AmendModelTests {
   func headlinesEveryRefusal() {
     let codes = ["CHP_001", "CHP_006", "CHP_007", "DRF_001", "DRF_013", "DRF_019", "PRJ_001", "domain.empty", "routing.consent_required"]
     for code in codes { #expect(AmendErrors.headline(code: code) != nil, "no headline for \(code)") }
-    for code in ["EXP_001", "PRJ_001", "export.unreadable_chapters", "export.archive_too_many_entries", "export.archive_entry_too_large", "export.archive_too_large"] {
+    for code in [
+      "EXP_001", "PRJ_001", "export.unreadable_chapters", "export.archive_too_many_entries", "export.archive_entry_too_large", "export.archive_too_large",
+      "project_archive.novel_deleted_here",
+    ] {
       #expect(ExportErrors.headline(code: code) != nil, "no export headline for \(code)")
     }
     #expect(AmendErrors.headline(code: "CHP_999") == nil)

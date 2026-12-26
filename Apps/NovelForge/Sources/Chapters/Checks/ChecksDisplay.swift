@@ -62,7 +62,7 @@ enum ChecksDisplay {
     case .editorial:
       String(
         localized:
-          "An editor’s read against the plan, the canon and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.",
+          "An editor’s read against the plan, the Story Bible and your style, with proofreading: grammar, spelling, punctuation, tense and point-of-view slips, names and references.",
         table: "Checks")
     case .mechanics:
       String(localized: "Length against the target, repeated paragraphs, reused phrases, stock phrases and dialogue tags. Measured at once, no model call.", table: "Checks")
@@ -164,6 +164,7 @@ enum ChecksDisplay {
     guard let review else { return (String(localized: "Not run", table: "Checks"), .neutral) }
     if review.review.disposition == .known(.failed) { return (String(localized: "Not assessed", table: "Checks"), .neutral) }
     if review.stale { return (String(localized: "Out of date", table: "Checks"), .warning) }
+    if review.review.isUnmeasured { return (String(localized: "Not enough text", table: "Checks"), .neutral) }
     if review.openBlocking > 0 { return (String(localized: "\(review.openBlocking) blocking", table: "Checks"), .danger) }
     if review.openFindings > 0 { return (String(localized: "\(review.openFindings) open", table: "Checks"), .warning) }
     return (String(localized: "No issue", table: "Checks"), .success)
@@ -171,9 +172,21 @@ enum ChecksDisplay {
 
   static func disposition(_ review: ChapterReviewView) -> (label: String, intent: ShadowBadgeIntent) {
     if review.review.disposition == .known(.failed) { return (String(localized: "Not assessed", table: "Checks"), .neutral) }
+    if review.review.isUnmeasured { return (String(localized: "Not enough text", table: "Checks"), .neutral) }
     if review.openBlocking > 0 { return (String(localized: "Revision suggested", table: "Checks"), .danger) }
-    if review.openFindings > 0 { return (String(localized: "Looks good · notes", table: "Checks"), .warning) }
+    if review.openFindings > 0 { return (String(localized: "Looks good · notes", table: "Checks"), .neutral) }
     return (String(localized: "No issue detected", table: "Checks"), .success)
+  }
+
+  static func sentence(_ text: String) -> String { text.prefix(1).uppercased() + text.dropFirst() }
+
+  static func checked(_ item: String) -> String {
+    switch item {
+    case "unclosed fences": String(localized: "Panels and code blocks that never end", table: "Checks")
+    case "simile frames": String(localized: "Comparisons built the same way", table: "Checks")
+    case "ornate constructions": String(localized: "Ornate phrasing", table: "Checks")
+    default: sentence(item)
+    }
   }
 
   static func meta(_ review: ChapterReviewView) -> String {

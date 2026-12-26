@@ -12,6 +12,7 @@ struct ChecksPanel: View {
   let run: (ChapterReviewKind, Pace?) -> Void
   @State private var kind = ChapterReviewKind.judge
   @State private var pace: Pace?
+  @Environment(\.dynamicTypeSize) private var typeSize
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
@@ -26,15 +27,16 @@ struct ChecksPanel: View {
   private func kindRow(_ candidate: ChapterReviewKind) -> some View {
     let review = model.latest(candidate)
     let status = ChecksDisplay.status(review, job: phases[candidate])
+    let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space2)) : AnyLayout(HStackLayout(spacing: Spacing.space2))
     return Button {
       kind = candidate
     } label: {
-      HStack {
+      layout {
         VStack(alignment: .leading, spacing: Spacing.space1) {
           Text(verbatim: ChecksDisplay.label(candidate)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary)
           Text(verbatim: ChecksDisplay.subline(review)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
-        Spacer()
+        .frame(maxWidth: .infinity, alignment: .leading)
         ShadowBadge(Text(verbatim: status.label), intent: status.intent)
       }
       .padding(Spacing.space3)
@@ -108,7 +110,7 @@ struct ChecksPanel: View {
     }
     if let note = record.note, !note.isEmpty { Text(verbatim: note).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
     if !record.findings.isEmpty { findings(review) }
-    if !record.checked.isEmpty { checked(record.checked) }
+    if !record.checked.isEmpty, !record.isUnmeasured { checked(record.checked) }
   }
 
   private func findings(_ review: ChapterReviewView) -> some View {
@@ -134,7 +136,7 @@ struct ChecksPanel: View {
   private func checked(_ items: [String]) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space1) {
       Text("What Was Checked", tableName: "Checks").shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-      ForEach(items, id: \.self) { item in Label(title: { Text(verbatim: item) }, icon: { Image(systemName: "checkmark") }).shadowFont(.footnote) }
+      ForEach(items, id: \.self) { item in Label(title: { Text(verbatim: ChecksDisplay.checked(item)) }, icon: { Image(systemName: "checkmark") }).shadowFont(.footnote) }
       if ChecksDisplay.isModelKind(kind) {
         Text("A model does these checks. “No issue detected” means it found nothing, not that nothing is there.", tableName: "Checks").shadowFont(.caption)
           .foregroundStyle(ShadowColor.textSecondary)
@@ -155,11 +157,16 @@ struct ChecksPanel: View {
         phaseText(phase)
       }
     } else {
-      HStack(spacing: Spacing.space3) {
+      let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space3)) : AnyLayout(HStackLayout(spacing: Spacing.space3))
+      layout {
         Button {
           run(kind, pace)
         } label: {
-          if model.starting == kind { ProgressView().controlSize(.small) } else { Text(verbatim: ChecksDisplay.runLabel(kind, hasReview: review != nil)) }
+          if model.starting == kind {
+            ProgressView().controlSize(.small)
+          } else {
+            Text(verbatim: ChecksDisplay.runLabel(kind, hasReview: review != nil)).multilineTextAlignment(.leading)
+          }
         }
         .disabled(!canRun(kind))
         .accessibilityIdentifier(ChapterAccessibilityID.checksRun)
