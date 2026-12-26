@@ -15,6 +15,7 @@ struct DesignRuleSourceTests {
     (file: "ShadowAppShell/Sync/Keys/KeyCodeImage.swift", use: "CIImage(color: .white)"),
     (file: "ShadowDesignSystem/Components/Presentation/ShadowCommandPalette.swift", use: "colors: [.black, hasMoreBelow ? .clear : .black]"),
   ]
+  private static var systemAlert: Regex<Substring> { #/\b(?:alert|confirmationDialog)\([^{]*?isPresented:/# }
   private static var userFacingText: Regex<(Substring, Substring)> {
     #/\b(?:Text|Label|Button|Toggle|Picker|TextField|Section|accessibilityLabel|accessibilityHint|accessibilityValue|navigationTitle|help)\(\s*"((?:[^"\\]|\\.)*)"/#
   }
@@ -94,6 +95,13 @@ struct DesignRuleSourceTests {
     #expect(Self.offenders(of: Self.literalColour, in: sources) == [])
   }
 
+  @Test("should ask only through the shared alerts, whose buttons read on an alert's glass")
+  func shouldAskThroughSharedAlerts() throws {
+    let sources = try Self.shippedSources() + ["Catalog", "Reader"].flatMap { try Self.sources(under: "Apps/\($0)/Sources") }
+    let offenders = sources.filter { !$0.path.hasSuffix("Presentation/ShadowAlert.swift") && $0.code.contains(Self.systemAlert) }.map(\.path)
+    #expect(offenders == [])
+  }
+
   @Test("should ship no user-facing words in the design system")
   func shouldKeepTheDesignSystemFreeOfStrings() throws {
     let offenders = try Self.sources(under: "Packages/ShadowKit/Sources/ShadowDesignSystem").flatMap { source in
@@ -106,6 +114,8 @@ struct DesignRuleSourceTests {
   func shouldRecogniseBreaches() {
     #expect(".glassEffect(.regular)".contains(Self.glass))
     #expect(".background(.ultraThinMaterial)".contains(Self.material))
+    #expect(".alert(\n  Text(\"Delete?\"), isPresented: $asks".contains(Self.systemAlert) && ".confirmationDialog(title, isPresented: $asks".contains(Self.systemAlert))
+    #expect(!".shadowAlert(title, isPresented: $asks".contains(Self.systemAlert) && !"badge: .alert(3)".contains(Self.systemAlert))
     let colours = [
       "Color(red: 1, green: 0, blue: 0)", ".foregroundStyle(.white)", "Color.red", ".background(.white)", ".stroke(.black)", ".strokeBorder(.red)", ".border(.gray)",
       ".shadow(color: .black, radius: 2)", "flag ? .white : .black", "flag ? ShadowColor.accent : .black",
