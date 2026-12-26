@@ -14,7 +14,7 @@ struct ChatInspectorSheet: View {
   var body: some View {
     content
       .shadowSheetHeader(
-        Text("Request", tableName: "Chat"), subtitle: Text("What this reply’s turn last sent to the model.", tableName: "Chat"),
+        Text("Request", tableName: "Chat"), subtitle: Text("What this reply sent to the model", tableName: "Chat"),
         cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), identifier: ChatAccessibilityID.inspectorClose, action: { dismiss() })
       )
       .shadowSheetStyle(.form)

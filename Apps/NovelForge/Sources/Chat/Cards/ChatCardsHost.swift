@@ -50,14 +50,22 @@ private struct ChatCardsHost: ViewModifier {
   @State private var presenter = ChatCardsPresenter()
 
   func body(content: Content) -> some View {
-    @Bindable var presenter = presenter
     content
       .environment(\.chatCards, ChatCardsContext(session: session, writer: CoreChatProposalWriter(context: session.context), presenter: presenter))
+      .chatCardDialogs(presenter)
+  }
+}
+
+private struct ChatCardDialogs: ViewModifier {
+  @Bindable var presenter: ChatCardsPresenter
+
+  func body(content: Content) -> some View {
+    content
       .sheet(isPresented: $presenter.isRevertPresented) {
         if let flow = presenter.revert { ChatRevertSheet(flow: flow) }
       }
-      .confirmationDialog(
-        Text("Discard these changes?", tableName: "ChatCards"), isPresented: $presenter.isDiscardPresented, titleVisibility: .visible, presenting: presenter.discarding
+      .shadowAlert(
+        Text("Discard these changes?", tableName: "ChatCards"), isPresented: $presenter.isDiscardPresented, presenting: presenter.discarding
       ) { card in
         Button(role: .destructive) {
           Task { await card.discard() }
@@ -65,6 +73,13 @@ private struct ChatCardsHost: ViewModifier {
           Text("Discard", tableName: "ChatCards")
         }
         .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(ChatAccessibilityID.discardConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Keep It", tableName: "ChatCards")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(ChatAccessibilityID.discardCancel)
       } message: { _ in
         Text("Nothing on this card is applied. You can ask the chat again later.", tableName: "ChatCards")
       }
@@ -75,5 +90,9 @@ extension View {
   /// Gives the session's replies their cards, with their sheet and dialog presented here rather than from a transcript row.
   func chatCards(_ session: ChatSessionModel) -> some View {
     modifier(ChatCardsHost(session: session))
+  }
+
+  func chatCardDialogs(_ presenter: ChatCardsPresenter) -> some View {
+    modifier(ChatCardDialogs(presenter: presenter))
   }
 }

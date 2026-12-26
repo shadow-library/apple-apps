@@ -116,7 +116,7 @@ struct ChatQuestionCard: View {
         Text("Choose an Option", tableName: "ChatCards")
       }
     }
-    .buttonStyle(.borderedProminent)
+    .buttonStyle(.shadowProminent)
     .disabled(isDisabled || chosen == nil)
   }
 }

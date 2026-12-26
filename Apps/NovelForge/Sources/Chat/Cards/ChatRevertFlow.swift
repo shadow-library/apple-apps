@@ -281,6 +281,7 @@ struct ChatRevertSheet: View {
     }
     .padding(Spacing.space4)
     .frame(maxWidth: .infinity, alignment: .leading)
+    .shadowFittedDetents()
     .shadowSheetHeader(
       title, subtitle: subtitle,
       contentInsets: .none,
@@ -292,7 +293,6 @@ struct ChatRevertSheet: View {
       }
     )
     .shadowSheetStyle(.form)
-    .shadowFittedDetents()
     .interactiveDismissDisabled(flow.isRunning)
   }
 
@@ -397,7 +397,7 @@ struct ChatRevertSheet: View {
       message: Text("They may be your own edits, or another device’s changes still arriving. Undo anyway, treating them as never applied?", tableName: "ChatCards"),
       intent: .warning
     ) {
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button {
           Task { await flow.acceptChangedDeclined() }
         } label: {

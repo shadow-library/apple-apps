@@ -6,7 +6,17 @@ import SwiftUI
 struct ChatSessionScreen: View {
   @Bindable var model: ChatSessionModel
   let chats: ChatNovelModel
+  @State private var planStart: PlanStartModel
+  @State private var planPresenter = ChatCardsPresenter()
   @Environment(AIServices.self) private var services
+
+  private static let endAnchor = "transcript-end"
+
+  init(model: ChatSessionModel, chats: ChatNovelModel) {
+    self.model = model
+    self.chats = chats
+    _planStart = State(initialValue: PlanStartModel(context: model.context))
+  }
 
   var body: some View {
     ChatTranscriptFocus(model: model) { content }
@@ -46,40 +56,61 @@ struct ChatSessionScreen: View {
   }
 
   private func transcript(_ page: ChatTranscriptPage) -> some View {
-    ScrollView {
-      LazyVStack(alignment: .leading, spacing: Spacing.space5) {
-        if page.hasEarlier {
-          Button {
-            model.loadEarlier()
-          } label: {
-            Text("Show Earlier Messages", tableName: "Chat")
-          }
-          .buttonStyle(.borderless)
-          .frame(maxWidth: .infinity)
-        }
-        if model.unreadableMessages > 0 {
-          Text("\(model.unreadableMessages) messages cannot be read by this version", tableName: "Chat")
-            .shadowFont(.footnote).foregroundStyle(ShadowColor.warningText).frame(maxWidth: .infinity)
-        }
-        if page.messages.isEmpty && model.display == .idle {
-          ChatHero(novelTitle: chats.novelTitle, mode: chats.mode(of: model.session))
+    let plans = PlanStartCardPlace.grouped(planStart.cards, among: page.messages.map(\.row.clock))
+    let trailing = plans[page.messages.count] ?? []
+    return ScrollViewReader { proxy in
+      ScrollView {
+        LazyVStack(alignment: .leading, spacing: Spacing.space5) {
+          if page.hasEarlier {
+            Button {
+              model.loadEarlier()
+            } label: {
+              Text("Show Earlier Messages", tableName: "Chat")
+            }
+            .buttonStyle(.borderless)
             .frame(maxWidth: .infinity)
-        }
-        ForEach(page.messages, id: \.row.key) { message in
-          ChatMessageRow(message: message, cost: message.record.flatMap { model.cost(of: $0.id) }) { reply in
-            chats.presenting = .inspect(reply: reply)
           }
+          if model.unreadableMessages > 0 {
+            Text("\(model.unreadableMessages) messages cannot be read by this version", tableName: "Chat")
+              .shadowFont(.footnote).foregroundStyle(ShadowColor.warningText).frame(maxWidth: .infinity)
+          }
+          if page.messages.isEmpty && model.display == .idle {
+            ChatHero(novelTitle: chats.novelTitle, mode: chats.mode(of: model.session))
+              .frame(maxWidth: .infinity)
+          }
+          ForEach(Array(page.messages.enumerated()), id: \.element.row.key) { index, message in
+            VStack(alignment: .leading, spacing: Spacing.space5) {
+              ForEach(plans[index] ?? []) { card in PlanStartCard(card: card, model: planStart, presenter: planPresenter) }
+              ChatMessageRow(message: message, cost: message.record.flatMap { model.cost(of: $0.id) }) { reply in
+                chats.presenting = .inspect(reply: reply)
+              }
+            }
+          }
+          ChatTurnStatusView(model: model, mode: chats.mode(of: model.session))
+          PlanStart(
+            context: model.context, model: planStart, presenter: planPresenter, cards: trailing,
+            isBusy: model.isTurnActive || PlanStart.awaitsAnswer(model.messages)
+          )
+          .id(Self.endAnchor)
         }
-        ChatTurnStatusView(model: model, mode: chats.mode(of: model.session))
-        PlanStart(
-          context: model.context, reveal: chats.waiting.planReveal, isBusy: model.isTurnActive || PlanStart.awaitsAnswer(model.messages))
+        .padding(Spacing.space4)
+        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
       }
-      .padding(Spacing.space4)
-      .frame(maxWidth: 760)
-      .frame(maxWidth: .infinity)
+      .defaultScrollAnchor(.bottom)
+      .defaultScrollAnchor(.bottom, for: .sizeChanges)
+      .onChange(of: chats.waiting.planReveal) {
+        let waiting = Set(planStart.state.value?.cards.map(\.proposal) ?? [])
+        let holder = page.messages.indices.first { index in plans[index]?.contains { waiting.contains($0.proposal) } == true }
+        withAnimation {
+          if let holder { proxy.scrollTo(page.messages[holder].row.key, anchor: .top) } else { proxy.scrollTo(PlanStart.cardsAnchor, anchor: .top) }
+        }
+      }
+      .onChange(of: page.messages.last { $0.record?.role == .known(.user) }?.row.key) { previous, sent in
+        guard previous != sent, page.messages.suffix(2).contains(where: { $0.row.key == sent }) else { return }
+        withAnimation { proxy.scrollTo(Self.endAnchor, anchor: .bottom) }
+      }
     }
-    .defaultScrollAnchor(.bottom)
-    .defaultScrollAnchor(.bottom, for: .sizeChanges)
   }
 }
 

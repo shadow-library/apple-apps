@@ -98,7 +98,7 @@ struct ChatReceiptRow: View {
   private func promptView(_ prompt: ChatChangePrompt) -> some View {
     let count = prompt.steps.count
     return ShadowCallout(Text(verbatim: promptTitle(prompt)), intent: .info) {
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         Button {
           Task { await model.confirmPrompt() }
         } label: {

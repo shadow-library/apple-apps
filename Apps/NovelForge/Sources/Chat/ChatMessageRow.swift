@@ -58,6 +58,7 @@ struct ChatMessageRow: View {
           Image(systemName: "doc.text.magnifyingglass")
         }
       }
+      .shadowMenuContent()
     }
   }
 
@@ -86,7 +87,7 @@ struct ChatReplyFooter: View {
       ChatReplyCards(reply: reply, cards: cards)
     } else {
       if reply.appliedProposal != nil { caption(Text("Changed your story", tableName: "ChatCards"), systemImage: "checkmark.circle", color: ShadowColor.successText) }
-      if reply.cardProposal != nil { caption(Text("Suggested changes", tableName: "ChatCards"), systemImage: "sparkles", color: ShadowColor.accentText) }
+      if reply.cardProposal != nil { caption(Text("Suggested Changes", tableName: "ChatCards"), systemImage: "sparkles", color: ShadowColor.accentText) }
     }
   }
 

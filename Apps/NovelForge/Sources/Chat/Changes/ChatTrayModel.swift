@@ -185,6 +185,11 @@ nonisolated struct ChatTrayItem: Identifiable, Equatable, Sendable {
 
   var isAnswerable: Bool { kind == .elsewhere(nil) }
 
+  var card: UUID? {
+    guard case .proposal(let proposal) = target else { return nil }
+    return proposal
+  }
+
   static func items(_ snapshot: ChatTraySnapshot, activities: [UUID: ChatTrayActivity]) -> [ChatTrayItem] {
     var messages = [ChatTrayItem]()
     var questions = [ChatTrayItem]()

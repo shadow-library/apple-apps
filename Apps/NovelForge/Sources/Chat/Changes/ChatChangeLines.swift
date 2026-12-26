@@ -39,8 +39,25 @@ nonisolated enum ChatChangeLines {
     guard let record = change.record else { return String(localized: "A change this version cannot read", table: "ChatChanges") }
     let summary = record.card.summary?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     if !summary.isEmpty { return summary }
-    let refs = change.refs
+    let refs = refs(of: change)
     return refs.isEmpty ? String(localized: "pipeline actions", table: "ChatChanges") : refs.joined(separator: ", ")
+  }
+
+  static func refs(of change: ChatChange) -> [String] { change.refs.map(name(ofRef:)) }
+
+  static func name(ofRef ref: String) -> String {
+    guard let colon = ref.firstIndex(of: ":") else { return words(ref) }
+    let key = String(ref[ref.index(after: colon)...])
+    switch ref[..<colon] {
+    case "chapter": return String(localized: "Chapter \(key) plan", table: "ChatChanges")
+    case "draft": return String(localized: "Chapter \(key) draft", table: "ChatChanges")
+    default: return words(String(key.split { $0 == "/" || $0 == ":" }.last ?? ""))
+    }
+  }
+
+  private static func words(_ key: String) -> String {
+    let text = key.split { "-_.".contains($0) }.joined(separator: " ")
+    return text.prefix(1).localizedUppercase + text.dropFirst()
   }
 
   private static func subject(_ index: Int, ops: [ChatOp]) -> String {

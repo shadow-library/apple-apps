@@ -47,7 +47,9 @@ final class ChatNovelModel {
   let context: NovelContext
   var presenting: ChatSheet?
   var failure: ActionFailure?
-  var draft = ""
+  var draft = "" {
+    didSet { keeper.changed() }
+  }
   let composer = ChatComposerState()
   let waiting: ChatTrayModel
   var renaming: UUID?
@@ -57,6 +59,7 @@ final class ChatNovelModel {
   private(set) var generation = 0
   private(set) var isStarting = false
   private let engine: ChatTurnEngine
+  private let keeper: ComposerDraftKeeper
   private let access: UnrestrictedAccess
   private let observer = ReadObserver<ChatSessionsSnapshot>()
   /// Whether the hard line covers the novel's language, read on its own only where unrestricted writing could be offered.
@@ -74,6 +77,9 @@ final class ChatNovelModel {
     self.engine = engine
     self.access = access
     waiting = ChatTrayModel(context: context, engine: engine)
+    keeper = ComposerDraftKeeper(context: context, owner: .opening)
+    keeper.current = { [weak self] in self?.unsent ?? .empty }
+    composer.chipsChanged = { [weak self] in self?.keeper.changed() }
     waiting.live = { [weak self] session in self?.sessions[session]?.activity }
   }
 
@@ -128,7 +134,16 @@ final class ChatNovelModel {
     await waiting.refreshActivities()
   }
 
+  private var unsent: ComposerDraft { ComposerDraft(text: draft, passages: composer.chips.map(\.kept)) }
+
+  private func restoreUnsent() async {
+    guard let kept = await keeper.restore() else { return }
+    draft = kept.text
+    composer.restore(kept.passages)
+  }
+
   func observe() async {
+    await restoreUnsent()
     let (store, novel) = (context.store, context.novel)
     async let language: Void = observeLanguage()
     await observer.run(

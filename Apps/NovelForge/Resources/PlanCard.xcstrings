@@ -419,6 +419,17 @@
         }
       }
     },
+    "Open Chapter %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Chapter %lld"
+          }
+        }
+      }
+    },
     "Optional. She sells the lamp, and regrets it by nightfall.": {
       "extractionState": "manual",
       "localizations": {

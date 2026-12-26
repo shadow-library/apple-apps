@@ -115,7 +115,7 @@ private struct ChatSessionMenu: View {
 
   var body: some View {
     Menu {
-      ChatSessionActions(model: model, session: session)
+      ChatSessionActions(model: model, session: session).shadowMenuContent()
     } label: {
       Label {
         Text("Chat Actions", tableName: "Chat")
@@ -185,13 +185,14 @@ private struct ChatSessionDialogs: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .alert(Text("Rename Chat", tableName: "Chat"), isPresented: presented(\.renaming), presenting: model.renaming) { session in
-        TextField(text: $model.renameText, prompt: Text("Chat title", tableName: "Chat")) { Text("Chat title", tableName: "Chat") }
+      .shadowAlert(Text("Rename Chat", tableName: "Chat"), isPresented: presented(\.renaming), presenting: model.renaming) { session in
+        TextField(text: $model.renameText, prompt: Text("Chat title", tableName: "Chat").shadowPrompt()) { Text("Chat title", tableName: "Chat") }
         Button {
           Task { await model.commitRename(session) }
         } label: {
           Text("Rename", tableName: "Chat")
         }
+        .shadowDialogDefaultAction()
         Button(role: .cancel) {
           model.renaming = nil
         } label: {
@@ -200,16 +201,24 @@ private struct ChatSessionDialogs: ViewModifier {
       } message: { _ in
         Text("Leave it empty to use the name Novel Forge gave it.", tableName: "Chat")
       }
-      .confirmationDialog(deleteTitle, isPresented: presented(\.deleting), titleVisibility: .visible, presenting: model.deleting) { session in
+      .shadowAlert(deleteTitle, isPresented: presented(\.deleting), presenting: model.deleting) { session in
         Button(role: .destructive) {
           Task { await model.confirmDelete(session) }
         } label: {
           Text("Delete Chat", tableName: "Chat")
         }
+        .shadowDestructiveDialogAction()
+        .accessibilityIdentifier(ChatAccessibilityID.deleteConfirm)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "Chat")
+        }
+        .shadowDialogCancelAction()
+        .accessibilityIdentifier(ChatAccessibilityID.deleteCancel)
       } message: { _ in
         Text("The conversation and its full history are removed on every device. Changes it already made or suggested are kept.", tableName: "Chat")
       }
-      .alert(Text("Something went wrong", tableName: "Chat"), isPresented: Binding(get: { isActive && model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
+      .shadowAlert(Text("Something went wrong", tableName: "Chat"), isPresented: Binding(get: { isActive && model.failure != nil }, set: { if !$0 { model.failure = nil } })) {
         Button {
           model.failure = nil
         } label: {
@@ -232,17 +241,27 @@ private struct ChatSessionDialogs: ViewModifier {
 
 struct ChatStartScreen: View {
   @Bindable var model: ChatNovelModel
+  @State private var planStart: PlanStartModel
+  @State private var presenter = ChatCardsPresenter()
+
+  init(model: ChatNovelModel) {
+    self.model = model
+    _planStart = State(initialValue: PlanStartModel(context: model.context))
+  }
 
   var body: some View {
     GeometryReader { proxy in
-      ScrollView {
-        VStack(alignment: .leading, spacing: Spacing.space4) {
-          ChatHero(novelTitle: model.novelTitle, mode: model.composer.draftMode).frame(maxWidth: .infinity)
-          PlanStart(context: model.context, reveal: model.waiting.planReveal, isBusy: model.isStarting)
+      ScrollViewReader { scroll in
+        ScrollView {
+          VStack(alignment: .leading, spacing: Spacing.space4) {
+            ChatHero(novelTitle: model.novelTitle, mode: model.composer.draftMode).frame(maxWidth: .infinity)
+            PlanStart(context: model.context, model: planStart, presenter: presenter, cards: planStart.cards, isBusy: model.isStarting)
+          }
+          .padding(Spacing.space4)
+          .frame(maxWidth: 760)
+          .frame(maxWidth: .infinity, minHeight: proxy.size.height)
         }
-        .padding(Spacing.space4)
-        .frame(maxWidth: 760)
-        .frame(maxWidth: .infinity, minHeight: proxy.size.height)
+        .onChange(of: model.waiting.planReveal) { withAnimation { scroll.scrollTo(PlanStart.cardsAnchor, anchor: .top) } }
       }
     }
     .fillingSurface()

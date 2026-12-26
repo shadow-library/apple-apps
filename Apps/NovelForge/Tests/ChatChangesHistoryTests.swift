@@ -36,6 +36,14 @@ private struct HistoryWorld {
 @MainActor
 @Suite("Chat change history", TestTimeLimit.standard)
 struct ChatChangesHistoryTests {
+  @Test(arguments: [
+    ("chapter:2", "Chapter 2 plan"), ("draft:3", "Chapter 3 draft"), ("entity:harbor_tower", "Harbor tower"), ("promise:thread:slow-clock", "Slow clock"),
+    ("doc:world/magic-system", "Magic system"), ("premise", "Premise"),
+  ])
+  func shouldNameWhatAChangeTouchedInPlainWords(ref: String, name: String) {
+    #expect(ChatChangeLines.name(ofRef: ref) == name)
+  }
+
   @Test func shouldPageTheHistoryNewestFirst() async throws {
     let history = try await HistoryWorld.make(3)
     let model = history.model(pageSize: 2)

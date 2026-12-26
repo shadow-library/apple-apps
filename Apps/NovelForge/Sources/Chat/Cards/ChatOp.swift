@@ -48,7 +48,9 @@ nonisolated struct ChatOp: Equatable, Sendable {
     case "bible_document.upsert":
       return fields["frontmatter"]?["title"]?.stringValue.flatMap(Self.trimmed) ?? scalar("slug").replacing("-", with: " ").replacing("_", with: " ")
     case let action where action.hasPrefix("action."): return actionSubject
-    default: return text("name") ?? fields["entityKey"].map { _ in scalar("entityKey") } ?? fields["factKey"].map { _ in scalar("factKey") } ?? type
+    default:
+      return text("name") ?? fields["entityKey"].map { _ in ChatLookupLabel.name(ofKey: scalar("entityKey")) }
+        ?? fields["factKey"].map { _ in ChatLookupLabel.name(ofKey: scalar("factKey")) } ?? type
     }
   }
 
@@ -134,6 +136,12 @@ nonisolated struct ChatOpBody: Equatable, Sendable {
   struct Field: Equatable, Sendable {
     let key: String
     let value: String
+
+    /// The stored name as words: "immediateGoal" reads "Immediate goal".
+    var label: String {
+      let words = key.map { $0.isUppercase ? " " + $0.lowercased() : String($0) }.joined()
+      return words.prefix(1).uppercased() + words.dropFirst()
+    }
   }
 
   let rationale: String?
@@ -143,7 +151,7 @@ nonisolated struct ChatOpBody: Equatable, Sendable {
   init(_ op: ChatOp) {
     let rationale = op.fields["rationale"]?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
     self.rationale = rationale.isEmpty ? nil : rationale
-    let entries = op.fields.filter { $0.key != "op" && $0.key != "rationale" }.sorted { $0.key < $1.key }
+    let entries = op.fields.filter { !Self.unshown.contains($0.key) }.sorted { $0.key < $1.key }
     let isProse: (String, JSONValue) -> Bool = { key, value in
       Self.proseFields.contains(key) && !(value.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ?? true)
     }
@@ -169,6 +177,8 @@ nonisolated struct ChatOpBody: Equatable, Sendable {
     return String(decoding: data, as: UTF8.self)
   }
 
+  /// The record's keys, which the row's subject already names, and what the card shows elsewhere.
+  private static let unshown: Set<String> = ["op", "rationale", "ideaId", "entityKey", "milestoneKey", "key", "slug"]
   private static let proseFields: Set<String> = [
     "body", "premise", "brief", "objective", "escalation", "payoff", "hook", "conflict", "motivation", "notes", "summary", "chapterSummary", "instructions", "note",
     "opposition", "theme", "readerPromise", "endingQuestion", "ending",

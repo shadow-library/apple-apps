@@ -1251,13 +1251,13 @@
         }
       }
     },
-    "Suggested changes": {
+    "Suggested Changes": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Suggested changes"
+            "value": "Suggested Changes"
           }
         }
       }

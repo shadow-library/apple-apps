@@ -12,6 +12,7 @@ struct ChatPlanCard: View {
   @State private var labels = ReadObserver<PlanCardLabels>()
   @Environment(AdultConfirmationModel.self) private var adult
   @Environment(AIServices.self) private var services
+  @Environment(NovelNavigator.self) private var navigator
 
   var body: some View {
     Group {
@@ -207,14 +208,14 @@ struct ChatPlanCard: View {
   private func actions(_ plan: PlanCardContent) -> some View {
     if model.canDiscard {
       VStack(alignment: .leading, spacing: Spacing.space2) {
-        HStack(spacing: Spacing.space2) {
+        ShadowButtonRow(spacing: Spacing.space2) {
           if model.isPending {
             Button {
               Task { await model.apply() }
             } label: {
               Text("Save Plan", tableName: "PlanCard")
             }
-            .buttonStyle(.borderedProminent)
+            .buttonStyle(.shadowProminent)
             .disabled(!model.canSavePlan)
           }
           Button {
@@ -229,6 +230,14 @@ struct ChatPlanCard: View {
           hint(Text("Give it a title and at least one scene first", tableName: "PlanCard"))
         }
       }
+    } else if model.status == .applied {
+      Button {
+        navigator.openAbove(.reader, ReaderRoute.chapter(plan.chapter))
+      } label: {
+        Text("Open Chapter \(plan.chapter)", tableName: "PlanCard")
+      }
+      .buttonStyle(.bordered)
+      .accessibilityIdentifier(ChatAccessibilityID.planOpenChapter)
     }
   }
 

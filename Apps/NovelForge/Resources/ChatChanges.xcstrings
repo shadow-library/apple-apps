@@ -271,6 +271,28 @@
         }
       }
     },
+    "Chapter %@ draft": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %@ draft"
+          }
+        }
+      }
+    },
+    "Chapter %@ plan": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %@ plan"
+          }
+        }
+      }
+    },
     "Close": {
       "extractionState": "manual",
       "localizations": {
@@ -282,13 +304,13 @@
         }
       }
     },
-    "Everything the chats changed, newest first. Undo one change, or roll the novel back to a point.": {
+    "What the chats changed, newest first": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Everything the chats changed, newest first. Undo one change, or roll the novel back to a point."
+            "value": "What the chats changed, newest first"
           }
         }
       }
@@ -844,13 +866,13 @@
         }
       }
     },
-    "no chat": {
+    "not from a chat": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "no chat"
+            "value": "not from a chat"
           }
         }
       }

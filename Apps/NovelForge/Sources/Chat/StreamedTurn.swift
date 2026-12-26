@@ -180,12 +180,14 @@ enum ChatLookupLabel {
     return Int(exactly: number.doubleValue)
   }
 
-  private static func humanise(_ key: String) -> String {
+  nonisolated static func name(ofKey key: String) -> String { capitalise(humanise(key)) }
+
+  private nonisolated static func humanise(_ key: String) -> String {
     let name = key.split(whereSeparator: { $0 == ":" || $0 == "/" }).last.map(String.init) ?? key
     return name.split(whereSeparator: { $0 == "-" || $0 == "_" }).joined(separator: " ").trimmingCharacters(in: .whitespaces)
   }
 
-  private static func capitalise(_ value: String) -> String {
+  private nonisolated static func capitalise(_ value: String) -> String {
     value.prefix(1).uppercased() + value.dropFirst()
   }
 

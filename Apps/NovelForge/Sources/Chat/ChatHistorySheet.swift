@@ -28,7 +28,7 @@ struct ChatHistorySheet: View {
       content
     }
     .shadowSheetHeader(
-      Text("History", tableName: "Chat"), subtitle: Text("Every conversation with Forge about this novel.", tableName: "Chat"),
+      Text("History", tableName: "Chat"), subtitle: Text("Every chat about this novel", tableName: "Chat"),
       contentInsets: .none, cancel: ShadowSheetCancel(Text("Close", tableName: "Chat"), identifier: ChatAccessibilityID.historyClose, action: { dismiss() })
     )
     .shadowSheetStyle(.form)
@@ -92,9 +92,9 @@ struct ChatHistorySheet: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .contextMenu { ChatSessionActions(model: model, session: session) }
+    .contextMenu { ChatSessionActions(model: model, session: session).shadowMenuContent() }
     .swipeActions {
-      Button(role: .destructive) {
+      Button {
         model.deleting = session
       } label: {
         Label {
@@ -103,6 +103,7 @@ struct ChatHistorySheet: View {
           Image(systemName: "trash")
         }
       }
+      .tint(ShadowColor.dangerSolid)
     }
   }
 

@@ -30,7 +30,7 @@ private struct ChatChangesList: View {
     }
     .shadowSheetHeader(
       Text("Change history", tableName: "ChatChanges"),
-      subtitle: Text("Everything the chats changed, newest first. Undo one change, or roll the novel back to a point.", tableName: "ChatChanges"),
+      subtitle: Text("What the chats changed, newest first", tableName: "ChatChanges"),
       contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Close", tableName: "ChatChanges"), isDisabled: model.isLocked, identifier: ChatAccessibilityID.changesClose, action: { dismiss() })
     )
@@ -103,7 +103,7 @@ private struct ChatChangesList: View {
 
   private func source(_ session: ChatProposalSession) -> String {
     switch session {
-    case .none: String(localized: "no chat", table: "ChatChanges")
+    case .none: String(localized: "not from a chat", table: "ChatChanges")
     case .deleted: String(localized: "a deleted chat", table: "ChatChanges")
     case .live(let id), .unknown(let id): chats.overview(of: id) == nil ? String(localized: "another chat", table: "ChatChanges") : chats.title(of: id)
     }
@@ -118,6 +118,7 @@ struct ChatChangeRow: View {
   var body: some View {
     let lines = ChatChangeLines.lines(of: change)
     let summary = ChatChangeLines.summary(of: change)
+    let refs = ChatChangeLines.refs(of: change)
     VStack(alignment: .leading, spacing: Spacing.space2) {
       HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
         if change.isReverted {
@@ -133,8 +134,8 @@ struct ChatChangeRow: View {
         .shadowFont(.callout)
         .foregroundStyle(ShadowColor.textPrimary)
         .strikethrough(change.isReverted)
-      if !change.refs.isEmpty && summary != change.refs.joined(separator: ", ") {
-        Text(verbatim: change.refs.joined(separator: " · ")).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary).lineLimit(2)
+      if !refs.isEmpty && summary != refs.joined(separator: ", ") {
+        Text(verbatim: refs.joined(separator: " · ")).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary).lineLimit(2)
       }
       Text(verbatim: source).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
       if !lines.isEmpty {
@@ -146,7 +147,7 @@ struct ChatChangeRow: View {
           Text(verbatim: ChatChangesText.count(lines)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
       }
-      HStack(spacing: Spacing.space3) {
+      ShadowButtonRow {
         if change.isRevertible {
           Button {
             model.revert(change)

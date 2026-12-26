@@ -83,7 +83,7 @@ private struct PlanWorld {
     await model.plan(using: requester)
     #expect(model.refusal == nil && !model.isOpen)
     try await ChatWait.until("the plan card is staged") { model.state.value?.cards.count == 1 }
-    return (model, try #require(model.state.value?.cards.first))
+    return (model, try #require(model.state.value?.cards.first?.proposal))
   }
 
   func card(_ proposal: UUID) async throws -> (ChatProposalCardModel, Task<Void, Never>) {
@@ -317,7 +317,17 @@ struct PlanCardTests {
     let reading = observing { await start.observe(now: world.runtime.clock.now()) }
     defer { reading.cancel() }
     try await ChatWait.until("the saved plan leaves the waiting cards") { start.state.value?.cards == [] }
-    #expect(start.cards == [proposal])
+    #expect(start.cards.map(\.proposal) == [proposal])
+  }
+
+  @Test func shouldPlaceAPlanCardAmongTheMessagesByItsTime() throws {
+    let replica = ReplicaID(UUID())
+    let clock = { (millis: Int64) in try #require(HLCTimestamp(wallMillis: millis, counter: 0, replica: replica)) }
+    let (early, late) = (PlanStartCardPlace(proposal: UUID(), staged: try clock(20)), PlanStartCardPlace(proposal: UUID(), staged: try clock(50)))
+    let messages = [try clock(10), try clock(30), try clock(40)]
+
+    #expect(PlanStartCardPlace.grouped([early, late], among: messages) == [1: [early], 3: [late]])
+    #expect(PlanStartCardPlace.grouped([early], among: []) == [0: [early]])
   }
 
   @Test func shouldRefuseAPlanCardTheStoryMovedPastWithItsHeadline() async throws {

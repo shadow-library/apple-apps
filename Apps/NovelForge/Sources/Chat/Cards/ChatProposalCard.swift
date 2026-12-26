@@ -89,14 +89,14 @@ struct ChatProposalCard: View {
   @ViewBuilder
   private var actions: some View {
     if model.canDiscard || model.canRevert {
-      HStack(spacing: Spacing.space2) {
+      ShadowButtonRow(spacing: Spacing.space2) {
         if model.isPending {
           Button {
             Task { await model.apply() }
           } label: {
             Text(verbatim: model.applyTitle)
           }
-          .buttonStyle(.borderedProminent)
+          .buttonStyle(.shadowProminent)
           .disabled(!model.canApply)
         }
         if model.canDiscard {
@@ -128,13 +128,15 @@ struct ChatCardOpRow: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
+      HStack(spacing: model.isPending ? 0 : Spacing.space2) {
         if model.isPending {
           Button {
             model.toggle(op)
           } label: {
             Image(systemName: model.isSelected(op) ? "checkmark.square.fill" : "square")
               .foregroundStyle(model.isSelected(op) ? ShadowColor.accentText : ShadowColor.textTertiary)
+              .frame(minWidth: ShadowMetrics.tapTarget, minHeight: ShadowMetrics.tapTarget, alignment: .leading)
+              .contentShape(Rectangle())
           }
           .buttonStyle(.plain)
           .disabled(!model.isSelectable(op) || model.isBusy)
@@ -197,7 +199,7 @@ struct ChatOpBodyView: View {
         Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: Spacing.space3, verticalSpacing: Spacing.space1) {
           ForEach(fields.inline, id: \.key) { field in
             GridRow {
-              Text(verbatim: field.key).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
+              Text(verbatim: field.label).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
               Text(verbatim: field.value).shadowFont(.footnote).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
             }
           }
@@ -205,7 +207,7 @@ struct ChatOpBodyView: View {
       }
       ForEach(fields.prose, id: \.key) { field in
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          Text(verbatim: field.key).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
+          Text(verbatim: field.label).shadowFont(.caption).foregroundStyle(ShadowColor.textTertiary)
           ProseView(markdown: field.value)
         }
       }

@@ -152,6 +152,14 @@ struct ChatWaitingTray: View {
         }
         .buttonStyle(.borderless)
       }
+    } else if let card = item.card {
+      Button {
+        pendingActions.card = card
+      } label: {
+        Text("Open", tableName: "ChatChanges")
+      }
+      .buttonStyle(.borderless)
+      .accessibilityIdentifier(ChatAccessibilityID.trayOpenCard(card))
     }
   }
 
@@ -207,7 +215,7 @@ enum ChatTrayText {
   static func source(of item: ChatTrayItem, here: UUID?, chats: ChatNovelModel) -> String {
     switch item.session {
     case .none where item.isPlan: return String(localized: "chapter planning", table: "ChatChanges")
-    case .none: return String(localized: "no chat", table: "ChatChanges")
+    case .none: return String(localized: "not from a chat", table: "ChatChanges")
     case .deleted: return String(localized: "a deleted chat", table: "ChatChanges")
     case .live(let id), .unknown(let id):
       if id == here { return String(localized: "this chat", table: "ChatChanges") }

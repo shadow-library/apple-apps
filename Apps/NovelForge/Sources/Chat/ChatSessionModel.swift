@@ -43,7 +43,9 @@ enum ChatTurnDisplay: Equatable {
 final class ChatSessionModel {
   let session: UUID
   let context: NovelContext
-  var draft = ""
+  var draft = "" {
+    didSet { keeper.changed() }
+  }
   var consentRequest: AIConsentRequest?
   var needsProvider = false
   var notice: ChatNotice?
@@ -62,6 +64,7 @@ final class ChatSessionModel {
   /// The engine's answer, kept here so the transcript's notes follow a change of the age confirmation.
   private(set) var unrestrictedAvailable: Bool
   private let engine: ChatTurnEngine
+  private let keeper: ComposerDraftKeeper
   private let observer = ReadObserver<ChatTranscriptSnapshot>()
   @ObservationIgnored private var following: Task<Void, Never>?
   @ObservationIgnored private var awaitingConsent: ChatTurnRequest?
@@ -73,6 +76,17 @@ final class ChatSessionModel {
     self.context = context
     self.engine = engine
     unrestrictedAvailable = engine.unrestrictedAvailable
+    keeper = ComposerDraftKeeper(context: context, owner: .session(session))
+    keeper.current = { [weak self] in self?.unsent ?? .empty }
+    composer.chipsChanged = { [weak self] in self?.keeper.changed() }
+  }
+
+  private var unsent: ComposerDraft { ComposerDraft(text: draft, passages: composer.chips.map(\.kept)) }
+
+  private func restoreUnsent() async {
+    guard let kept = await keeper.restore() else { return }
+    draft = kept.text
+    composer.restore(kept.passages)
   }
 
   var state: Loadable<ChatTranscriptSnapshot> { observer.state }
@@ -148,6 +162,7 @@ final class ChatSessionModel {
   }
 
   func observe() async {
+    await restoreUnsent()
     let (store, query) = (context.store, ChatTranscriptQuery(session: session, limit: window))
     await observer.run(
       { store.observeReads { transaction in try ChatTranscriptSnapshot.load(query, in: transaction) } },

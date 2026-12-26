@@ -186,6 +186,17 @@ struct ChatChangesTrayTests {
     #expect(ChatTrayTitles.title(summary: nil, ops: [place, approve]) == "2 changes")
   }
 
+  @Test func shouldShowAChangeInWordsWithoutItsKeysOrIds() {
+    let state = ChatOp(
+      index: 0,
+      stored: .object([
+        "op": .string("entity.upsert"), "entityKey": .string("character:mara_vance"), "ideaId": .string("b16af0c0b3b2dd06"), "immediateGoal": .string("Hide"),
+      ]), problems: [])
+
+    #expect(state.subject == "Mara vance")
+    #expect(ChatOpBody(state).inline.map(\.label) == ["Immediate goal"])
+  }
+
   @Test func shouldLeaveOutAQuestionItsChecklistItemWasLeftUndecidedFor() async throws {
     let question = #"{"question":"Who leads the crew?","answers":[{"title":"Mara"},{"title":"Cole"}],"progressKey":"protagonist"}"#
     let world = try await ChatCardsWorld.make([Script.reply("One question.", question: question)])

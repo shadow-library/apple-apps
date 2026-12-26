@@ -557,13 +557,13 @@
         }
       }
     },
-    "Every conversation with Forge about this novel.": {
+    "Every chat about this novel": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Every conversation with Forge about this novel."
+            "value": "Every chat about this novel"
           }
         }
       }
@@ -1638,13 +1638,13 @@
         }
       }
     },
-    "What this reply’s turn last sent to the model.": {
+    "What this reply sent to the model": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "What this reply’s turn last sent to the model."
+            "value": "What this reply sent to the model"
           }
         }
       }
