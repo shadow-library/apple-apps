@@ -12,8 +12,10 @@ struct RecentCard: View {
   let open: () -> Void
   @ScaledMetric(relativeTo: .body) private var iconSide: CGFloat = Spacing.space6
   @Environment(\.dynamicTypeSize) private var typeSize
+  @Environment(\.colorSchemeContrast) private var contrast
 
   var body: some View {
+    let shape = RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous)
     Button(action: open) {
       VStack(alignment: .leading, spacing: 0) {
         CoverBand(cover: cover).frame(height: Spacing.space10)
@@ -32,9 +34,13 @@ struct RecentCard: View {
       }
       .frame(width: width.map { typeSize.isAccessibilitySize ? $0 * Self.largeTypeScale : $0 }, alignment: .leading)
       .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
-      .clipShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
-      .shadowCard()
-      .contentShape(RoundedRectangle(cornerRadius: Radius.xl, style: .continuous))
+      .background(ShadowColor.surfaceCard)
+      .clipShape(shape)
+      // `shadowCard()` pads what it holds, which would draw the cover as a card of its own.
+      .overlay {
+        if borderWidth > 0 { shape.strokeBorder(contrast == .increased ? ShadowColor.borderStrong : ShadowColor.borderDefault, lineWidth: borderWidth) }
+      }
+      .contentShape(shape)
     }
     .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
     .accessibilityElement(children: .combine)
@@ -43,6 +49,8 @@ struct RecentCard: View {
     .contextMenu { PageActionsMenu(page: page.id, known: page.page).shadowMenuContent() }
     .onDrag { PageDrag.begin(page.page) }
   }
+
+  private var borderWidth: CGFloat { contrast == .increased ? max(ShadowCardMetrics().borderWidth, 1) : ShadowCardMetrics().borderWidth }
 
   static let width: CGFloat = 168
   static let largeTypeScale = 1.6

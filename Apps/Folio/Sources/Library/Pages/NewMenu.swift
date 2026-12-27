@@ -9,30 +9,51 @@ struct NewMenu: View {
   let actions: PageActions
 
   var body: some View {
-    Menu {
-      Group {
-        Section {
-          item(Text("New Page", tableName: "Workspace"), "doc.badge.plus", LibraryAccessibilityID.newMenuPage) { actions.new(.page, in: container) }
-          if container == .workspace {
-            item(Text("Quick Note", tableName: "Workspace"), "note.text.badge.plus", LibraryAccessibilityID.newMenuQuickNote) { actions.quickNote() }
-          }
-          item(Text("New Database", tableName: "Workspace"), "tablecells", LibraryAccessibilityID.newMenuDatabase) { actions.new(.database, in: container) }
-          item(Text("New Folder", tableName: "Workspace"), "folder.badge.plus", LibraryAccessibilityID.newMenuFolder) { actions.new(.folder, in: container) }
+    #if os(macOS)
+      // The toolbar gives a button with a menu of its own neither its name nor its id, so here they are two.
+      HStack(spacing: 0) {
+        Button(action: ask) { Label(title: { Text("New", tableName: "Workspace") }, icon: { Image(systemName: "square.and.pencil") }) }
+          .accessibilityIdentifier(identifier)
+        Menu {
+          items
+        } label: {
+          Label(title: { Text("More Ways to Add", tableName: "Workspace") }, icon: { Image(systemName: "chevron.down") })
         }
-        Section {
-          item(Text("New from Template…", tableName: "Workspace"), "square.on.square.dashed", LibraryAccessibilityID.newMenuTemplate) {
-            actions.window.navigator.sheet = .templatePicker(.newPage(container))
-          }
-          item(Text("Import…", tableName: "Workspace"), "square.and.arrow.down", LibraryAccessibilityID.newMenuImport) { actions.window.navigator.sheet = .importFiles([]) }
-        }
+        .menuIndicator(.hidden)
+        .accessibilityIdentifier(LibraryAccessibilityID.sidebarNewMenu)
       }
-      .shadowMenuContent()
-    } label: {
-      Label(title: { Text("New", tableName: "Workspace") }, icon: { Image(systemName: "square.and.pencil") })
-    } primaryAction: {
-      actions.window.navigator.sheet = .newPage(container)
+    #else
+      Menu {
+        items
+      } label: {
+        Label(title: { Text("New", tableName: "Workspace") }, icon: { Image(systemName: "square.and.pencil") })
+      } primaryAction: {
+        ask()
+      }
+      .accessibilityIdentifier(identifier)
+    #endif
+  }
+
+  private func ask() { actions.window.navigator.sheet = .newPage(container) }
+
+  private var items: some View {
+    Group {
+      Section {
+        item(Text("New Page", tableName: "Workspace"), "doc.badge.plus", LibraryAccessibilityID.newMenuPage) { actions.new(.page, in: container) }
+        if container == .workspace {
+          item(Text("Quick Note", tableName: "Workspace"), "note.text.badge.plus", LibraryAccessibilityID.newMenuQuickNote) { actions.quickNote() }
+        }
+        item(Text("New Database", tableName: "Workspace"), "tablecells", LibraryAccessibilityID.newMenuDatabase) { actions.new(.database, in: container) }
+        item(Text("New Folder", tableName: "Workspace"), "folder.badge.plus", LibraryAccessibilityID.newMenuFolder) { actions.new(.folder, in: container) }
+      }
+      Section {
+        item(Text("New from Template…", tableName: "Workspace"), "square.on.square.dashed", LibraryAccessibilityID.newMenuTemplate) {
+          actions.window.navigator.sheet = .templatePicker(.newPage(container))
+        }
+        item(Text("Import…", tableName: "Workspace"), "square.and.arrow.down", LibraryAccessibilityID.newMenuImport) { actions.window.navigator.sheet = .importFiles([]) }
+      }
     }
-    .accessibilityIdentifier(identifier)
+    .shadowMenuContent()
   }
 
   private func item(_ title: Text, _ systemImage: String, _ identifier: String, action: @escaping () -> Void) -> some View {

@@ -4,6 +4,7 @@ nonisolated enum LibraryAccessibilityID {
   static let sidebarRetry = "folio.library.sidebar.retry"
   static let sidebarWorkspace = "folio.library.sidebar.workspace"
   static let sidebarNew = "folio.library.sidebar.new"
+  static let sidebarNewMenu = "folio.library.sidebar.new-menu"
   static let sidebarFirstPage = "folio.library.sidebar.first-page"
   static let sidebarManageTags = "folio.library.sidebar.manage-tags"
   static let sidebarSwipeTrash = "folio.library.sidebar.swipe-trash"
@@ -128,7 +129,8 @@ nonisolated enum LibraryAccessibilityID {
   static func tagSort(_ sort: String) -> String { "folio.library.tag.sort.row.\(RowKey.make(sort))" }
 
   static let fixed: [String] = [
-    sidebarRetry, sidebarWorkspace, sidebarNew, sidebarFirstPage, sidebarManageTags, sidebarSwipeTrash, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown, homeRetry,
+    sidebarRetry, sidebarWorkspace, sidebarNew, sidebarNewMenu, sidebarFirstPage, sidebarManageTags, sidebarSwipeTrash, sidebarFavorites, sidebarTags, favoriteUp, favoriteDown,
+    homeRetry,
     homeNewPage,
     homeNewFromTemplate,
     homeImport, newMenuPage, newMenuQuickNote, newMenuDatabase, newMenuFolder, newMenuTemplate, newMenuImport, newKind, newTitle, newPlace, newPlaceDone, newFromTemplate,

@@ -855,6 +855,16 @@
         }
       }
     },
+    "More Ways to Add": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Ways to Add"
+          }
+        }
+      }
+    },
     "Move": {
       "localizations": {
         "en": {

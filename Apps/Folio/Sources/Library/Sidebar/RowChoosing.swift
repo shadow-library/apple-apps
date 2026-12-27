@@ -6,19 +6,21 @@ import SwiftUI
 
 extension View {
   /// Chooses a row of the sidebar with a click or a tap, and leaves the press that drags it to the list.
-  func choosing(_ item: SidebarItem, in outline: SidebarOutline) -> some View { modifier(RowChoosing(item: item, outline: outline)) }
+  func choosing(_ item: SidebarItem, in outline: SidebarOutline) -> some View { onRowClick { outline.choose(item) } }
+
+  /// Does `action` for a click on a row of a list whose rows can be dragged.
+  func onRowClick(_ action: @escaping () -> Void) -> some View { modifier(RowClick(action: action)) }
 }
 
-private struct RowChoosing: ViewModifier {
-  let item: SidebarItem
-  let outline: SidebarOutline
+private struct RowClick: ViewModifier {
+  let action: () -> Void
 
   func body(content: Content) -> some View {
     #if os(macOS)
       // A gesture in a row would keep the press that a drag of it begins with from the list.
-      content.background { ClickReader { outline.choose(item) } }.accessibilityAction { outline.choose(item) }
+      content.background { ClickReader(onClick: action) }.accessibilityAction(.default, action)
     #else
-      content.simultaneousGesture(TapGesture().onEnded { outline.choose(item) })
+      content.simultaneousGesture(TapGesture().onEnded(action))
     #endif
   }
 }
