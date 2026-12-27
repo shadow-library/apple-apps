@@ -11,6 +11,7 @@ struct DividerLine: View {
       .accessibilityElement()
       .accessibilityLabel(Text("Divider", tableName: "Blocks"))
       .accessibilityAction { context.choose(block.id) }
+      .accessibilityIdentifier(BlocksAccessibilityID.part(.rule, block.id))
       .modifier(ObjectSelection(context: context, id: block.id, opens: false))
   }
 }
