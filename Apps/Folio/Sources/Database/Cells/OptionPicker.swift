@@ -23,6 +23,9 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
   let make: (String) -> Void
   @ViewBuilder let label: (ID) -> RowLabel
   @State private var highlighted: Highlight?
+  @State private var asked = Asked()
+  /// The most the list has needed, so that a popover grows with what is loaded and holds still while the list narrows.
+  @State private var height: CGFloat = 0
   @FocusState private var isFocused: Bool
   @Environment(\.isInDatabasePopover) private var isInPopover
 
@@ -31,15 +34,23 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
     case new
   }
 
+  /// A key pressed in the field, answered by `onChange`: the field's own actions keep the list of the last keystroke, and rows of a database arrive after it.
+  private struct Asked: Equatable {
+    var count = 0
+    var step: Int?
+
+    func next(_ step: Int?) -> Asked { Asked(count: count + 1, step: step) }
+  }
+
   var body: some View {
     VStack(spacing: 0) {
       TextField(text: $search, prompt: prompt.shadowPrompt()) { prompt }
         .textFieldStyle(.plain)
         .focused($isFocused)
         .autocorrectionDisabled()
-        .onSubmit(chooseHighlighted)
-        .onKeyPress(.downArrow) { move(1) }
-        .onKeyPress(.upArrow) { move(-1) }
+        .onSubmit { asked = asked.next(nil) }
+        .onKeyPress(.downArrow) { ask(step: 1) }
+        .onKeyPress(.upArrow) { ask(step: -1) }
         .shadowField(isFocused: isFocused, identifier: DatabaseAccessibilityID.choiceSearch)
         .padding(Spacing.space3)
       ScrollViewReader { scroll in
@@ -61,11 +72,20 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
         }
         .onChange(of: highlighted) { _, place in if let place { scroll.scrollTo(place) } }
       }
-      .frame(maxHeight: isInPopover ? 280 : .infinity)
+      .frame(height: isInPopover ? height : nil)
+      .frame(maxHeight: isInPopover ? nil : .infinity)
+      .onChange(of: neededHeight, initial: true) { _, needed in height = max(height, needed) }
     }
     .shadowFont(.body)
     .takesCaret($isFocused)
     .onChange(of: search) { highlighted = nil }
+    .onChange(of: asked) { _, asked in if let step = asked.step { move(step) } else { chooseHighlighted() } }
+  }
+
+  private var neededHeight: CGFloat {
+    let lines = max(places.count, 1) + (hasMore ? 1 : 0)
+    let line = ShadowDensity.current == .touch ? ShadowMetrics.rowTouch : ShadowMetrics.rowMac
+    return min(CGFloat(lines) * (line + Spacing.space05) + Spacing.space3, 280)
   }
 
   private func row(_ item: Item) -> some View {
@@ -105,12 +125,16 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
 
   private var places: [Highlight] { items.map { .item($0.id) } + (newItem == nil ? [] : [.new]) }
 
-  private func move(_ step: Int) -> KeyPress.Result {
+  private func ask(step: Int) -> KeyPress.Result {
+    asked = asked.next(step)
+    return .handled
+  }
+
+  private func move(_ step: Int) {
     let places = places
-    guard !places.isEmpty else { return .handled }
+    guard !places.isEmpty else { return }
     let index = highlighted.flatMap(places.firstIndex)
     highlighted = places[index.map { min(max($0 + step, 0), places.count - 1) } ?? (step > 0 ? 0 : places.count - 1)]
-    return .handled
   }
 
   /// Return takes the marked row, and without one the first that matches what was typed.
