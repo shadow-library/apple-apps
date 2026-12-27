@@ -47,7 +47,7 @@ nonisolated final class FolioTemplateFlows: XCTestCase {
           try context.waitForLaunch()
           try context.open(.templates)
           try context.openMenu(of: FolioRow.template(template))
-          try context.chooseItem(TemplatesAccessibilityID.cardUse)
+          try context.chooseItem(TemplatesAccessibilityID.cardUse, titled: "Use Template…")
           try context.waitFor(TemplatesAccessibilityID.answer("title"))
         },
         Step("Fill it in", expected: "A part that hangs on an answer comes with it.") { context in

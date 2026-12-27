@@ -13,7 +13,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
         Step("Make a subpage", expected: "It opens under its title, and names the page it is in.") { context in
           try context.waitForLaunch()
           try context.openPage(trip, titled: "Trip Plan")
-          try context.choosePageOption(LibraryAccessibilityID.menuNewInside)
+          try context.choosePageOption(LibraryAccessibilityID.menuNewInside, titled: "New Subpage")
           try context.waitUntil("an empty page inside Trip Plan") { context.exists(FolioRow.breadcrumb(trip)) }
           try context.type("Train tickets", into: PageAccessibilityID.title)
         } assertions: { context in
@@ -31,7 +31,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
           try context.reveal(row.identifier)
           row.tapOrClick()
           try context.requireValue(PageAccessibilityID.title, "Train tickets", because: "the subpage opens")
-          try context.choosePageOption(LibraryAccessibilityID.menuMove)
+          try context.choosePageOption(LibraryAccessibilityID.menuMove, titled: "Move to…")
           try context.type("Projects", into: LibraryAccessibilityID.pickerField)
           try context.waitFor(FolioRow.place(projects))
           try context.pressEnabled(LibraryAccessibilityID.moveConfirm)
@@ -55,8 +55,8 @@ nonisolated final class FolioPageFlows: XCTestCase {
         Step("Choose Quick Note", expected: "An empty page opens.") { context in
           try context.waitForLaunch()
           try context.open(.home)
-          try context.openMenu(of: LibraryAccessibilityID.sidebarNew)
-          try context.chooseItem(LibraryAccessibilityID.newMenuQuickNote)
+          try context.openNewMenu()
+          try context.chooseItem(LibraryAccessibilityID.newMenuQuickNote, titled: "Quick Note")
           try context.type("Call the plumber", into: PageAccessibilityID.title)
         } assertions: { context in
           try context.requireValue(PageAccessibilityID.title, "Call the plumber", because: "the title is typed on the page itself")
@@ -124,7 +124,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
         Step("Move a page to the trash and take that back", expected: "The page closes, and Undo opens it again.") { context in
           try context.waitForLaunch()
           try context.openPage(block, titled: "Every Block")
-          try context.choosePageOption(LibraryAccessibilityID.menuTrash)
+          try context.choosePageOption(LibraryAccessibilityID.menuTrash, titled: "Move to Trash")
           try context.waitFor(LibraryAccessibilityID.toastUndo)
           try context.requireAbsent(PageAccessibilityID.title, because: "a page in the trash does not stay on screen")
           try context.tap(LibraryAccessibilityID.toastUndo)
@@ -132,7 +132,7 @@ nonisolated final class FolioPageFlows: XCTestCase {
           try context.requireValue(PageAccessibilityID.title, "Every Block", because: "undo goes back to where the owner was")
         },
         Step("Trash it again and restore it", expected: "The trash lists it, and Restore puts it back.") { context in
-          try context.choosePageOption(LibraryAccessibilityID.menuTrash)
+          try context.choosePageOption(LibraryAccessibilityID.menuTrash, titled: "Move to Trash")
           try context.requireAbsent(PageAccessibilityID.title, because: "the page closes")
           try context.open(.trash)
           try context.press(FolioRow.trashRestore(block))

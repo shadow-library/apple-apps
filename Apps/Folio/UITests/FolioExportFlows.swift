@@ -10,7 +10,7 @@ nonisolated final class FolioExportFlows: XCTestCase {
       steps: FolioExports.steps(.page) + [
         Step("Leave out the pages inside it", expected: "The page alone is one Markdown file, which the system can show.") { context in
           try context.closeExport()
-          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.choosePageOption(LibraryAccessibilityID.menuExport, titled: "Export…")
           try context.chooseFormat("markdown", among: FolioExports.Subject.page.kinds)
           try context.reveal(TransferAccessibilityID.exportSubpages)
           try context.toggle(TransferAccessibilityID.exportSubpages)
@@ -62,7 +62,7 @@ nonisolated final class FolioExportFlows: XCTestCase {
         Step("Make a PDF of a page", expected: "It can be printed.") { context in
           try context.waitForLaunch()
           try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
-          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.choosePageOption(LibraryAccessibilityID.menuExport, titled: "Export…")
           try context.chooseFormat("pdf", among: FolioExports.Subject.page.kinds)
           try context.makeFile("pdf", named: "Trip Plan.pdf")
         } assertions: { context in
@@ -135,7 +135,7 @@ enum FolioExports {
 
     @MainActor
     fileprivate func openExport(_ context: FlowContext) throws {
-      if self == .workspace { try context.press(SettingsAccessibilityID.dataExport) } else { try context.choosePageOption(LibraryAccessibilityID.menuExport) }
+      if self == .workspace { try context.press(SettingsAccessibilityID.dataExport) } else { try context.choosePageOption(LibraryAccessibilityID.menuExport, titled: "Export…") }
     }
   }
 

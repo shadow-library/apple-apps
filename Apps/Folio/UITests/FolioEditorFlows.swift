@@ -161,7 +161,7 @@ nonisolated final class FolioEditorFlows: XCTestCase {
           try context.waitUntil("the toggle to turn back") { context.exists(inside) == wasOpen }
         },
         Step("Find in Page", expected: "The page scrolls to the match, and says how many there are.") { context in
-          try context.choosePageOption(PageAccessibilityID.optionsFind)
+          try context.choosePageOption(PageAccessibilityID.optionsFind, titled: "Find in Page…")
           try context.type("twice", into: PageAccessibilityID.findField)
         } assertions: { context in
           try context.requirePresent(PageAccessibilityID.findCount, because: "the bar counts the matches")

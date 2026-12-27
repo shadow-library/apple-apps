@@ -15,8 +15,8 @@ extension FlowContext {
   func openImport(file: StaticString = #filePath, line: UInt = #line) throws {
     try open(.home, file: file, line: line)
     if isPhone {
-      try openMenu(of: LibraryAccessibilityID.sidebarNew, file: file, line: line)
-      try chooseItem(LibraryAccessibilityID.newMenuImport, file: file, line: line)
+      try openNewMenu(file: file, line: line)
+      try chooseItem(LibraryAccessibilityID.newMenuImport, titled: "Import…", file: file, line: line)
     } else {
       uncover()
       try press(LibraryAccessibilityID.homeImport, file: file, line: line)

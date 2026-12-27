@@ -21,7 +21,7 @@ nonisolated final class FolioHistoryFlows: XCTestCase {
           try context.requireText("Friday: arrive before lunch and unpack", because: "typing goes on at the end of the line")
         },
         Step("Keep it as a version", expected: "It is in the list under its name.") { context in
-          try context.choosePageOption(LibraryAccessibilityID.menuHistory)
+          try context.choosePageOption(LibraryAccessibilityID.menuHistory, titled: "Version History…")
           try context.waitFor(named)
           try context.tap(HistoryAccessibilityID.save)
           try context.answerAlert(HistoryAccessibilityID.nameField, "Before the trip", confirm: HistoryAccessibilityID.nameConfirm)

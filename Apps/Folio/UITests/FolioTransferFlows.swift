@@ -150,7 +150,7 @@ nonisolated final class FolioTransferFlows: XCTestCase {
         Step("Export the page on screen", expected: "The sheet offers the formats, a PDF first, and says what goes into it.") { context in
           try context.waitForLaunch()
           try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
-          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.choosePageOption(LibraryAccessibilityID.menuExport, titled: "Export…")
           try context.waitFor(TransferAccessibilityID.exportFormat)
         } assertions: { context in
           try context.requirePresent(TransferAccessibilityID.exportSummary("pdf"), because: "a format says what it keeps")

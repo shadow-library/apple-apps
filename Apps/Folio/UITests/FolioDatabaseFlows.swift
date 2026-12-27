@@ -74,7 +74,7 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
           try context.waitFor(train)
           try context.tap(DatabaseAccessibilityID.barFilter)
           try context.tap(DatabaseAccessibilityID.filterAdd("trial"))
-          try context.chooseItem(DatabaseAccessibilityID.filterField(Seeded.property("tasks", "area")))
+          try context.chooseItem(DatabaseAccessibilityID.filterField(Seeded.property("tasks", "area")), titled: "Area")
           let operand = context.first(withPrefix: DatabaseAccessibilityID.filterChoose(""))
           try context.waitUntil("the new condition") { operand.exists }
           operand.tapOrClick()
@@ -94,20 +94,20 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
         Step("Sort by title", expected: "The heading of a column sorts by it.") { context in
           try context.waitUntil("the rows in the owner's own order") { context.stands(plants, above: train) }
           try context.openHeading(FolioRow.titleColumn)
-          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnSortUp)
+          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnSortUp, titled: "Sort Ascending")
         } assertions: { context in
           try context.requirePresent(DatabaseAccessibilityID.chipSort, because: "a chip names the order")
           try context.waitUntil("“Book the Train” above “Order the Plants”") { context.stands(train, above: plants) }
         },
         Step("Take the order away", expected: "The rows go back to the owner's own order.") { context in
           try context.openHeading(FolioRow.titleColumn)
-          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnSortRemove)
+          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnSortRemove, titled: "Remove Sort")
         } assertions: { context in
           try context.waitUntil("“Order the Plants” above “Book the Train”") { context.stands(plants, above: train) }
         },
         Step("Group by status", expected: "Every status has a heading, with its rows below it.") { context in
           try context.openHeading(status)
-          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnGroup)
+          try context.chooseItem(DatabaseLayoutsAccessibilityID.tableColumnGroup, titled: "Group by This Property")
         } assertions: { context in
           let toDo = DatabaseLayoutsAccessibilityID.tableGroup(Seeded.option("tasks", "status", "to-do"))
           try context.requirePresent(toDo, because: "rows to do have a heading")
@@ -278,8 +278,8 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
       },
       Step("Move it to Done", expected: "The card's menu moves it, as a drag does.") { context in
         try context.openMenu(of: dig)
-        try context.chooseItem(DatabaseLayoutsAccessibilityID.menuMoveTo)
-        try context.chooseItem(done)
+        try context.chooseItem(DatabaseLayoutsAccessibilityID.menuMoveTo, titled: "Move to Group")
+        try context.chooseItem(done, titled: "Done")
       },
       Step("Look at it in the table", expected: "The row's status is the column's.") { context in
         try context.showView("tasks", "table")
@@ -295,7 +295,7 @@ extension FlowContext {
   fileprivate func openRow(_ cell: String, file: StaticString = #filePath, line: UInt = #line) throws {
     #if os(macOS)
       try openMenu(of: cell, file: file, line: line)
-      try chooseItem(DatabaseAccessibilityID.rowOpen, file: file, line: line)
+      try chooseItem(DatabaseAccessibilityID.rowOpen, titled: "Open", file: file, line: line)
     #else
       try press(cell, file: file, line: line)
     #endif
