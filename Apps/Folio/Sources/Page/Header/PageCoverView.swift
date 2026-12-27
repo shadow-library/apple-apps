@@ -18,7 +18,7 @@ struct PageCoverView: View {
     let shape = RoundedRectangle(cornerRadius: Radius.xxl, style: .continuous)
     ZStack {
       switch cover {
-      case .color(let color): FolioPalette.cover(color).ground.color
+      case .color(let color): CoverGround(color: color)
       case .image(let file, let place): GeometryReader { if $0.size.width > 0 { picture(file, place, in: $0.size) } }
       }
     }

@@ -12,7 +12,7 @@ struct CardPictureView: View {
   var body: some View {
     Group {
       switch picture {
-      case .cover(.color(let color)): FolioPalette.cover(color).ground.color.overlay(alignment: .bottom) { FolioPalette.cover(color).accent.color.frame(height: 3) }
+      case .cover(.color(let color)): CoverGround(color: color).overlay(alignment: .bottom) { FolioPalette.cover(color).accent.color.frame(height: 3) }
       case .cover(.image(let file, let offset)): image(file, from: CGFloat(offset) / 1000)
       case .file(let file): image(file, from: 0.5)
       }
