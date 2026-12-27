@@ -12,7 +12,7 @@ struct RenamePageSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    TextField(text: $title) { Text("Title", tableName: "Workspace") }
+    TextField(Text("Title", tableName: "Workspace"), text: $title)
       .focused($isFocused)
       .submitLabel(.done)
       .onSubmit(rename)

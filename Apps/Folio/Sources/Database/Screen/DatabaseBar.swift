@@ -40,7 +40,7 @@ struct DatabaseBar: View {
       width = $0
     }
     .shadowAlert(Text("Rename View", tableName: "Database"), isPresented: isRenaming, presenting: renaming) { view in
-      TextField(text: $newName) { Text("Name", tableName: "Database") }
+      TextField(Text("Name", tableName: "Database"), text: $newName)
         .accessibilityIdentifier(DatabaseAccessibilityID.renameField)
       Button {
         let name = newName
@@ -274,7 +274,7 @@ private struct SearchLine: View {
 
   var body: some View {
     HStack(spacing: Spacing.space2) {
-      TextField(text: $typed, prompt: Text("Find in this view", tableName: "Database").shadowPrompt()) { Text("Find in this view", tableName: "Database") }
+      TextField(Text("Find in this view", tableName: "Database"), text: $typed)
         .focused($isFocused)
         .autocorrectionDisabled()
         .submitLabel(.search)

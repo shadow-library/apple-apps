@@ -142,7 +142,7 @@ private struct TagEditingModifier: ViewModifier {
   func body(content: Content) -> some View {
     content
       .shadowAlert(Text("Rename tag", tableName: "Workspace"), isPresented: isPresented(\.renaming), presenting: editing.renaming) { tag in
-        TextField(text: $editing.name) { Text("Name", tableName: "Workspace") }.accessibilityIdentifier(LibraryAccessibilityID.renameTagName)
+        TextField(Text("Name", tableName: "Workspace"), text: $editing.name).accessibilityIdentifier(LibraryAccessibilityID.renameTagName)
         Button {
           editing.rename(tag)
         } label: {

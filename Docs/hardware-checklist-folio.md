@@ -129,6 +129,7 @@ No run has been recorded yet.
 | 4.19 | On an iPad with a main window and a page window side by side, delete the workspace, press OK in one of them, and go through onboarding in either. | Both say what happened, OK in one closes both, both show the same page of onboarding, and both open the new workspace, the page window at home. | |
 | 4.20 | As 4.19, with one of the two windows in the background until onboarding is over; then once with the other. | It opens the new workspace at home, not on a page that is gone. | |
 | 4.21 | On an iPad, upright and on its side, hold a page in the sidebar and drag it beside another page, into one, out of it again, and onto Favorites, a tag and Trash. Then do the same in the first screen of an iPhone. | A line or a frame shows where the page lands, and it lands there. A hold without a move opens the page’s menu. | |
+| 4.22 | On an iPad, open a page from a tag, from a link and from Settings > Data, and each time choose another place or page in the sidebar. | What was chosen shows its content at once, never a lasting spinner or an empty screen. | |
 
 ## 5. Sync (two devices)
 

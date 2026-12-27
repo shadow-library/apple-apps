@@ -1,5 +1,6 @@
 import FolioCore
 import Observation
+import ShadowAppShell
 
 nonisolated enum FolioLayout {
   case tabs, columns
@@ -11,6 +12,7 @@ nonisolated enum FolioLayout {
 @Observable
 final class FolioNavigator {
   private(set) var root = FolioPlace.home
+  let roots: DetailRoots<FolioPlace>
   var path: [FolioPlace] = []
   var tab = FolioTab.workspace
   var paths: [FolioTab: [FolioPlace]] = [:]
@@ -30,15 +32,16 @@ final class FolioNavigator {
   var layout: FolioLayout? {
     didSet {
       guard let layout, let oldValue, layout != oldValue else { return }
-      pending = nil
       switch layout {
       case .tabs: enterTabs()
       case .columns: enterColumns()
       }
+      pending = nil
     }
   }
 
-  init(layout: FolioLayout? = nil) {
+  init(layout: FolioLayout? = nil, roots: DetailRoots<FolioPlace> = DetailRoots()) {
+    self.roots = roots
     self.layout = layout
   }
 
@@ -63,12 +66,7 @@ final class FolioNavigator {
     remember()
     setFocus(place, block)
     if place == .search { searchRequests += 1 }
-    guard layout == .tabs else {
-      pending = nil
-      root = place
-      path = []
-      return
-    }
+    guard layout == .tabs else { return change(root: place, path: []) }
     tab = FolioTab(of: place)
     paths[tab] = place == tab.root ? [] : [place]
   }
@@ -78,7 +76,7 @@ final class FolioNavigator {
     setFocus(place, block)
     guard place != self.place else { return }
     remember()
-    guard layout == .tabs else { return path.append(place) }
+    guard layout == .tabs else { return change(root: root, path: pages + [place]) }
     paths[tab, default: []].append(place)
   }
 
@@ -94,11 +92,9 @@ final class FolioNavigator {
 
   /// Leaves a page that has gone, in every stack that holds it.
   func forget(_ page: PageID) {
-    path.removeAll { $0.page == page }
+    let left = ([root] + pages).filter { $0.page != page }
+    change(root: left.first ?? .home, path: Array(left.dropFirst()))
     for tab in paths.keys { paths[tab]?.removeAll { $0.page == page } }
-    if root.page == page {
-      root = path.isEmpty ? .home : path.removeFirst()
-    }
     past.removeAll { $0.names(page) }
     future.removeAll { $0.names(page) }
   }
@@ -106,8 +102,7 @@ final class FolioNavigator {
   /// Goes on with a page made anew of one that has gone, wherever that was open.
   func replace(_ page: PageID, with new: PageID) {
     let renamed = { (place: FolioPlace) in place.page == page ? .page(new) : place }
-    root = renamed(root)
-    path = path.map(renamed)
+    change(root: renamed(root), path: pages.map(renamed))
     paths = paths.mapValues { $0.map(renamed) }
     past = past.map { Visit(root: renamed($0.root), path: $0.path.map(renamed)) }
     future = future.map { Visit(root: renamed($0.root), path: $0.path.map(renamed)) }
@@ -151,7 +146,7 @@ final class FolioNavigator {
   var visit: Visit { current }
 
   private var current: Visit {
-    guard layout == .tabs else { return Visit(root: root, path: path) }
+    guard layout == .tabs else { return Visit(root: root, path: pages) }
     let stack = paths[tab] ?? []
     return Visit(root: tab.root, path: stack)
   }
@@ -164,18 +159,28 @@ final class FolioNavigator {
   }
 
   private func show(_ visit: Visit) {
-    guard layout == .tabs else {
-      if root == visit.root {
-        path = visit.path
-      } else {
-        root = visit.root
-        path = []
-        pending = visit.path.isEmpty ? nil : PendingPath(root: visit.root, path: visit.path)
-      }
-      return
-    }
+    guard layout == .tabs else { return change(root: visit.root, path: visit.path) }
     tab = FolioTab(of: visit.root)
     paths[tab] = (visit.root == tab.root ? [] : [visit.root]) + visit.path
+  }
+
+  /// What is on the root, or will be once that shows.
+  private var pages: [FolioPlace] { pending?.path ?? path }
+
+  private func change(root new: FolioPlace, path pages: [FolioPlace]) {
+    guard new != root || pending != nil else {
+      path = pages
+      return
+    }
+    let hadPages = !path.isEmpty
+    root = new
+    path = []
+    pending = pages.isEmpty ? nil : PendingPath(root: new, path: pages)
+    guard hadPages else { return }
+    roots.watch(new) { [weak self] in
+      guard let self else { return false }
+      return layout != .tabs && root == new && path.isEmpty
+    }
   }
 
   private func setFocus(_ place: FolioPlace, _ block: BlockID?) {
@@ -185,7 +190,7 @@ final class FolioNavigator {
 
   private func enterTabs() {
     tab = FolioTab(of: root)
-    paths[tab] = (root == tab.root ? [] : [root]) + path
+    paths[tab] = (root == tab.root ? [] : [root]) + pages
   }
 
   private func enterColumns() {

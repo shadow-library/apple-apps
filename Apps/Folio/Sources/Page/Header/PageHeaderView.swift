@@ -181,7 +181,7 @@ struct PageHeaderView: View {
     if isEditable {
       TextField(
         text: Binding(get: { model.summary.text }, set: { model.summary.type($0) }),
-        prompt: Text("A line or two about this page", tableName: "Page").foregroundStyle(ShadowColor.textPlaceholder).shadowPrompt(), axis: .vertical
+        prompt: Text("A line or two about this page", tableName: "Page").shadowPrompt(), axis: .vertical
       ) {
         Text("Summary", tableName: "Page")
       }

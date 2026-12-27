@@ -46,7 +46,7 @@ private struct NewPageForm: View {
         .labelsHidden()
         .accessibilityIdentifier(LibraryAccessibilityID.newKind)
       }
-      TextField(text: $title) { Text("Title", tableName: "Workspace") }
+      TextField(Text("Title", tableName: "Workspace"), text: $title)
         .focused($isTitleFocused)
         .submitLabel(.done)
         .onSubmit(create)

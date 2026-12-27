@@ -232,18 +232,16 @@ struct TagFilterList: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      TextField(text: $text) {
-        Text("Find a tag", tableName: "Search")
-      }
-      .autocorrectionDisabled()
-      .shadowField(identifier: SearchAccessibilityID.tagField) {
-        Image(systemName: "magnifyingglass").accessibilityHidden(true)
-      } trailing: {
-        if !text.isEmpty {
-          IconButton(title: Text("Clear Search", tableName: "Search"), systemImage: "xmark.circle.fill", identifier: SearchAccessibilityID.tagClear) { text = "" }
+      TextField(Text("Find a tag", tableName: "Search"), text: $text)
+        .autocorrectionDisabled()
+        .shadowField(identifier: SearchAccessibilityID.tagField) {
+          Image(systemName: "magnifyingglass").accessibilityHidden(true)
+        } trailing: {
+          if !text.isEmpty {
+            IconButton(title: Text("Clear Search", tableName: "Search"), systemImage: "xmark.circle.fill", identifier: SearchAccessibilityID.tagClear) { text = "" }
+          }
         }
-      }
-      .padding(Spacing.space3)
+        .padding(Spacing.space3)
       content
     }
     .task(id: attempt) { await tags.run { services.workspace.observe(TagList.kinds) { reads in try TagList.load(locale: .current, in: reads) } } }

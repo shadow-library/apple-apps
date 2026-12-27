@@ -35,7 +35,7 @@ private struct ManageTagsList: View {
     List {
       Section {
         HStack(spacing: Spacing.space2) {
-          TextField(text: $text) { Text("Find or create a tag", tableName: "Workspace") }
+          TextField(Text("Find or create a tag", tableName: "Workspace"), text: $text)
             .focused($isFocused)
             .autocorrectionDisabled()
             .onSubmit(create)

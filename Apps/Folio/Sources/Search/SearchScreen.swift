@@ -86,39 +86,37 @@ private struct SearchContent: View {
   }
 
   private var field: some View {
-    TextField(text: $model.text) {
-      Text("Search titles, text and values", tableName: "Search")
-    }
-    .focused($isFieldFocused)
-    .autocorrectionDisabled()
-    #if os(iOS)
-      .textInputAutocapitalization(.never)
-    #endif
-    .submitLabel(.search)
-    .onSubmit(submit)
-    .onKeyPress(.downArrow) { move(1) }
-    .onKeyPress(.upArrow) { move(-1) }
-    #if os(macOS)
-      .onExitCommand(perform: leaveField)
-    #else
-      .onKeyPress(.escape) {
-        leaveField()
-        return .handled
-      }
-    #endif
-    .shadowField(isFocused: isFieldFocused, identifier: SearchAccessibilityID.field) {
-      Image(systemName: "magnifyingglass").accessibilityHidden(true)
-    } trailing: {
-      HStack(spacing: Spacing.space1) {
-        if model.isWorking { ProgressView().controlSize(.small).accessibilityLabel(Text("Searching", tableName: "Search")) }
-        if !model.text.isEmpty {
-          IconButton(title: Text("Clear Search", tableName: "Search"), systemImage: "xmark.circle.fill", identifier: SearchAccessibilityID.clearText) {
-            model.text = ""
-            isFieldFocused = true
+    TextField(Text("Search titles, text and values", tableName: "Search"), text: $model.text)
+      .focused($isFieldFocused)
+      .autocorrectionDisabled()
+      #if os(iOS)
+        .textInputAutocapitalization(.never)
+      #endif
+      .submitLabel(.search)
+      .onSubmit(submit)
+      .onKeyPress(.downArrow) { move(1) }
+      .onKeyPress(.upArrow) { move(-1) }
+      #if os(macOS)
+        .onExitCommand(perform: leaveField)
+      #else
+        .onKeyPress(.escape) {
+          leaveField()
+          return .handled
+        }
+      #endif
+      .shadowField(isFocused: isFieldFocused, identifier: SearchAccessibilityID.field) {
+        Image(systemName: "magnifyingglass").accessibilityHidden(true)
+      } trailing: {
+        HStack(spacing: Spacing.space1) {
+          if model.isWorking { ProgressView().controlSize(.small).accessibilityLabel(Text("Searching", tableName: "Search")) }
+          if !model.text.isEmpty {
+            IconButton(title: Text("Clear Search", tableName: "Search"), systemImage: "xmark.circle.fill", identifier: SearchAccessibilityID.clearText) {
+              model.text = ""
+              isFieldFocused = true
+            }
           }
         }
       }
-    }
   }
 
   @ViewBuilder

@@ -41,6 +41,21 @@ nonisolated final class FolioPadFlows: XCTestCase {
       id: "folio.pad.sidebar-\(orientation.rawValue)", title: "The iPad's sidebar reaches every place and page (\(orientation.rawValue))", app: FolioFlows.app,
       tags: ["pad", "smoke"], launch: FolioFlows.workspace, devices: [.pad], orientation: orientation, coverageExemptions: .folio + systemSidebarToggle,
       steps: FolioTour.places + [
+        Step("Open a page of the tag, then the trash", expected: "The trash takes the place of the tag and the page on it, and lists its page.") { context in
+          context.uncover()
+          try context.press(FolioRow.taggedPage(Seeded.page("plant-list")))
+          try context.requireValue(PageAccessibilityID.title, "Plant List", because: "the page opens on the tag")
+          try context.open(.trash)
+        } assertions: { context in
+          try context.requirePresent(FolioRow.trash(Seeded.page("old-ideas")), because: "a screen loads also when it replaces one with a page on it")
+        },
+        Step("Open the page in the trash, then Home", expected: "Home lists its favorites.") { context in
+          try context.press(FolioRow.trash(Seeded.page("old-ideas")))
+          try context.requireValue(PageAccessibilityID.title, "Old Ideas", because: "a page in the trash can be read")
+          try context.open(.home)
+        } assertions: { context in
+          try context.requirePresent(LibraryAccessibilityID.homeNewPage, because: "Home loads in the same way")
+        },
         Step("Open a page", expected: "Its text fits beside the sidebar.") { context in
           try context.openPage(Seeded.page("trip-plan"), titled: "Trip Plan")
         } assertions: { context in

@@ -100,7 +100,7 @@ struct TrashScreen: View {
           ShadowContentUnavailable(Text("Nothing in the trash matches", tableName: "Workspace"), kind: .noResults).frame(maxWidth: .infinity).listRowSeparator(.hidden)
         }
       } footer: {
-        if let days = services.library.settings?.trashDays { keeps(days) }
+        if let days = services.library.settings?.trashDays { ShadowSectionFooter(keeps(days)) }
       }
     }
     .shadowListStyle(.grouped)
