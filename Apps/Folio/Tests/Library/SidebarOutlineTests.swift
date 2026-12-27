@@ -82,6 +82,19 @@ struct SidebarOutlineTests {
     try await LibraryBench.until { navigator.place == .page(bench.work) }
   }
 
+  #if os(macOS)
+    @Test("should keep its selection when a page with a line of its own is pushed, since the split view would take the page off again")
+    func shouldKeepSelectionUnderAPushedPage() async throws {
+      let window = try await Window()
+      let bench = window.bench
+      window.outline.choose(.place(.page(bench.work)))
+      window.outline.setOpen(true, bench.work)
+      window.window.navigator.push(.page(bench.plan))
+      #expect(window.shown.contains(bench.plan))
+      #expect(window.outline.selection == .place(.page(bench.work)))
+    }
+  #endif
+
   @Test("should open only the page the arrow keys rest on")
   func shouldRestBeforeOpening() async throws {
     let window = try await Window()
