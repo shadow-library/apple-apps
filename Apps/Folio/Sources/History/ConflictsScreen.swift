@@ -35,6 +35,7 @@ private struct ConflictsContent: View {
     } said: { toast, _ in
       window.toasts.show(toast)
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .navigationTitle(Text("Conflicts", tableName: "History"))
     .shadowScreen(.pushed)
     .historyFailure(model.work)

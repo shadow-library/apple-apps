@@ -123,7 +123,9 @@ struct StartPage: View {
   private var empty: some View {
     ShadowContentUnavailable(
       Text("Your workspace is empty", tableName: "Workspace"), systemImage: "doc.text",
-      message: Text("Make a first page, begin with a template, or bring in what you have.", tableName: "Workspace"))
+      message: Text("Make a first page, begin with a template, or bring in what you have.", tableName: "Workspace")
+    )
+    .frame(maxWidth: .infinity)
   }
 }
 

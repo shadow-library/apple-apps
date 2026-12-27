@@ -34,6 +34,7 @@ private struct TemplateEditor: View {
       case .loaded(.shown(let shown)): editor(shown)
       }
     }
+    .frame(maxWidth: .infinity, maxHeight: .infinity)
     .navigationTitle(title)
     .shadowScreen(.pushed)
     .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
