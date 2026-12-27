@@ -12,10 +12,12 @@ struct PagePicker: View {
   var isSettled = Binding.constant(true)
   /// Called when the owner points at a place, which says more than moving the choice.
   var onPick: () -> Void = {}
+  /// For Return in the field, in a sheet that is confirmed by it; else it picks.
+  var onReturn: (() -> Void)?
   @Environment(FolioServices.self) private var services
 
   var body: some View {
-    PagePickerList(selection: $selection, isSettled: isSettled, excluding: excluding, places: places, onPick: onPick, services: services)
+    PagePickerList(selection: $selection, isSettled: isSettled, excluding: excluding, places: places, onPick: onPick, onReturn: onReturn ?? onPick, services: services)
       .padding(.horizontal, OutlineRow.isTouch ? Spacing.space4 : 0)
       .padding(.vertical, OutlineRow.isTouch ? Spacing.space2 : 0)
   }
@@ -27,18 +29,23 @@ private struct PagePickerList: View {
   let excluding: Set<PageID>
   let places: PickerPlaces
   let onPick: () -> Void
+  let onReturn: () -> Void
   @State private var model: PagePickerModel
+  /// Counted, since the field's own action may be older than what has been found.
+  @State private var returns = 0
   @FocusState private var isFocused: Bool
   @Environment(\.layoutDirection) private var direction
 
   init(
-    selection: Binding<PageContainer>, isSettled: Binding<Bool>, excluding: Set<PageID>, places: PickerPlaces, onPick: @escaping () -> Void, services: FolioServices
+    selection: Binding<PageContainer>, isSettled: Binding<Bool>, excluding: Set<PageID>, places: PickerPlaces, onPick: @escaping () -> Void, onReturn: @escaping () -> Void,
+    services: FolioServices
   ) {
     _selection = selection
     _isSettled = isSettled
     self.excluding = excluding
     self.places = places
     self.onPick = onPick
+    self.onReturn = onReturn
     _model = State(initialValue: PagePickerModel(services: services))
   }
 
@@ -77,7 +84,8 @@ private struct PagePickerList: View {
       .focused($isFocused)
       .autocorrectionDisabled()
       .submitLabel(.done)
-      .onSubmit { if model.isSettled { onPick() } }
+      .onSubmit { returns += 1 }
+      .onChange(of: returns) { if model.isSettled { onReturn() } }
       .onKeyPress(.downArrow) { move(by: 1, in: lines) }
       .onKeyPress(.upArrow) { move(by: -1, in: lines) }
       .onKeyPress(keys: [.leftArrow, .rightArrow]) { press in

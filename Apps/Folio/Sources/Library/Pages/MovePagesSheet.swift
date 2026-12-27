@@ -35,7 +35,7 @@ struct MovePagesSheet: View {
     case .loading: ShadowLoading(Text("Loading", tableName: "Workspace"))
     case .failed(let failure): LibraryFailure(failure: failure, identifier: LibraryAccessibilityID.moveRetry) { attempt += 1 }
     case .loaded:
-      PagePicker(selection: Binding(get: { destination }, set: { chosen = $0 }), excluding: Set(pages), places: places, isSettled: $isSettled)
+      PagePicker(selection: Binding(get: { destination }, set: { chosen = $0 }), excluding: Set(pages), places: places, isSettled: $isSettled, onReturn: move)
     }
   }
 
@@ -58,6 +58,7 @@ struct MovePagesSheet: View {
   }
 
   private func move() {
+    guard canMove else { return }
     work.finish {
       try await PageActions(services: services, window: window).moving(pages, to: destination)
       dismiss()

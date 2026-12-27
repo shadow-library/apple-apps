@@ -195,18 +195,20 @@ struct PlaceSheet: View {
   }
 
   var body: some View {
-    PagePicker(selection: $place, excluding: excluding)
+    PagePicker(selection: $place, excluding: excluding, onReturn: choose)
       #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
       #endif
       .shadowSheetHeader(
         title, contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Templates"), identifier: TemplatesAccessibilityID.placeCancel) { dismiss() },
-        confirm: ShadowSheetConfirm(Text("Choose", tableName: "Templates"), identifier: TemplatesAccessibilityID.placeChoose) {
-          onChoose(place)
-          dismiss()
-        }
+        confirm: ShadowSheetConfirm(Text("Choose", tableName: "Templates"), identifier: TemplatesAccessibilityID.placeChoose, action: choose)
       )
       .shadowSheetStyle(.form)
+  }
+
+  private func choose() {
+    onChoose(place)
+    dismiss()
   }
 }
