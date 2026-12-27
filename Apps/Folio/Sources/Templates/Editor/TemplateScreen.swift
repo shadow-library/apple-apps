@@ -56,6 +56,23 @@ private struct TemplateEditor: View {
   private var mode: TemplateModel.Mode { splits && model.mode == .setup ? .content : model.mode }
 
   private func editor(_ shown: TemplateModel.Shown) -> some View {
+    #if os(macOS)
+      panes(shown).background(ShadowColor.surfaceApp)
+    #else
+      VStack(spacing: 0) {
+        modes
+          .frame(maxWidth: 420)
+          .padding(.horizontal, Spacing.space4)
+          .padding(.vertical, Spacing.space2)
+          .frame(maxWidth: .infinity)
+        Divider()
+        panes(shown)
+      }
+      .background(ShadowColor.surfaceApp)
+    #endif
+  }
+
+  private func panes(_ shown: TemplateModel.Shown) -> some View {
     HStack(spacing: 0) {
       main(shown).frame(maxWidth: .infinity, maxHeight: .infinity)
       if splits, model.showsPanel {
@@ -63,9 +80,6 @@ private struct TemplateEditor: View {
         TemplateSetup(model: model, shown: shown).frame(width: ShadowMetrics.inspector)
       }
     }
-    // Above the content instead, the page would still scroll under a bar of its own and lose its icon there.
-    .safeAreaBar(edge: .top, spacing: 0) { modes }
-    .background(ShadowColor.surfaceApp)
   }
 
   private var modes: some View {
@@ -79,10 +93,6 @@ private struct TemplateEditor: View {
     .pickerStyle(.segmented)
     .labelsHidden()
     .accessibilityIdentifier(TemplatesAccessibilityID.editorMode)
-    .frame(maxWidth: 420)
-    .padding(.horizontal, Spacing.space4)
-    .padding(.vertical, Spacing.space2)
-    .frame(maxWidth: .infinity)
   }
 
   @ViewBuilder
@@ -97,6 +107,10 @@ private struct TemplateEditor: View {
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     if let shown {
+      #if os(macOS)
+        // Anywhere above the page itself, macOS 27 loses the picker's place once the pointer moves over the page.
+        ToolbarItem(placement: .principal) { modes }
+      #endif
       if let variant = shown.template.variant.known, variant != .block {
         ToolbarItem(placement: .primaryAction) {
           Button {
