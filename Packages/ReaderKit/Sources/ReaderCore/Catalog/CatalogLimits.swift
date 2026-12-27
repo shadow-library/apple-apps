@@ -22,6 +22,7 @@ public enum CatalogLimits {
   public static let textBytes = 1_024
   public static let descriptionBytes = 20_000
   public static let tags = 64
+  public static let genres = 16
   public static let revisionBytes = 128
   public static let validatorBytes = 512
   public static let tokenBytes = 4_096

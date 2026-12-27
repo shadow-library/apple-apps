@@ -6,9 +6,9 @@ nonisolated enum BrowseAccessibilityID {
   static let allSources = "reader.browse.home.all-sources"
   static let filters = "reader.browse.home.filters"
   static let clearFilters = "reader.browse.home.clear-filters"
-  static let anyTag = "reader.browse.home.any-tag"
-  static let anyLanguage = "reader.browse.home.any-language"
-  static let anyTime = "reader.browse.home.any-time"
+  static let shownCount = "reader.browse.home.shown-count"
+  static let showMore = "reader.browse.home.show-more"
+  static let moreFailure = "reader.browse.home.more-failure"
   static let loading = "reader.browse.home.loading"
   static let failed = "reader.browse.home.failed"
   static let retry = "reader.browse.home.retry"
@@ -22,9 +22,20 @@ nonisolated enum BrowseAccessibilityID {
   static let lastRefreshed = "reader.browse.home.last-refreshed"
   static let refreshing = "reader.browse.home.refreshing"
   static let recentSection = "reader.browse.home.recent"
+  static let genresSection = "reader.browse.home.genres"
   static let tagsSection = "reader.browse.home.tags"
   static let allSection = "reader.browse.home.all"
   static let resultsSection = "reader.browse.home.results"
+
+  static let filterCancel = "reader.browse.filters.cancel"
+  static let filterApply = "reader.browse.filters.apply"
+  static let filterSort = "reader.browse.filters.sort"
+  static let filterStatus = "reader.browse.filters.status"
+  static let filterKind = "reader.browse.filters.kind"
+  static let filterLength = "reader.browse.filters.length"
+  static let filterLanguage = "reader.browse.filters.language"
+  static let filterRecency = "reader.browse.filters.recency"
+  static let filterTagSearch = "reader.browse.filters.tag-search"
 
   static let novelDownload = "reader.browse.novel.download"
   static let novelFollow = "reader.browse.novel.follow"
@@ -50,12 +61,20 @@ nonisolated enum BrowseAccessibilityID {
   static let refreshFailureBase = "reader.browse.home.refresh-failure"
   static let openSourceBase = "reader.browse.home.open-source"
   static let tagBase = "reader.browse.home.tag"
-  static let tagOptionBase = "reader.browse.home.tag-option"
-  static let languageOptionBase = "reader.browse.home.language-option"
-  static let recencyOptionBase = "reader.browse.home.recency-option"
+  static let tagOptionBase = "reader.browse.filters.tag-option"
+  static let languageOptionBase = "reader.browse.filters.language-option"
+  static let recencyOptionBase = "reader.browse.filters.recency-option"
+  static let genreBase = "reader.browse.home.genre"
+  static let activeFilterBase = "reader.browse.home.active-filter"
+  static let genreOptionBase = "reader.browse.filters.genre-option"
+  static let sortOptionBase = "reader.browse.filters.sort-option"
+  static let statusOptionBase = "reader.browse.filters.status-option"
+  static let kindOptionBase = "reader.browse.filters.kind-option"
+  static let lengthOptionBase = "reader.browse.filters.length-option"
   static let recentRowBase = "reader.browse.home.recent-novel"
   static let novelRowBase = "reader.browse.home.novel"
   static let resultRowBase = "reader.browse.home.result"
+  static let novelGenreBase = "reader.browse.novel.genre"
   static let novelTagBase = "reader.browse.novel.tag"
 
   static func sourceChip(_ source: UUID) -> String { "\(sourceChipBase).row.\(RowKey.make(source))" }
@@ -64,10 +83,18 @@ nonisolated enum BrowseAccessibilityID {
   static func tag(_ tag: String) -> String { "\(tagBase).row.\(RowKey.make(tag))" }
   static func tagOption(_ tag: String) -> String { "\(tagOptionBase).row.\(RowKey.make(tag))" }
   static func languageOption(_ language: String) -> String { "\(languageOptionBase).row.\(RowKey.make(language))" }
+  static func genre(_ genre: String) -> String { "\(genreBase).row.\(RowKey.make(genre))" }
+  static func genreOption(_ genre: String) -> String { "\(genreOptionBase).row.\(RowKey.make(genre))" }
+  static func activeFilter(_ key: String) -> String { "\(activeFilterBase).row.\(RowKey.make(key))" }
+  static func sortOption(_ key: String) -> String { "\(sortOptionBase).row.\(key)" }
+  static func statusOption(_ key: String) -> String { "\(statusOptionBase).row.\(key)" }
+  static func kindOption(_ key: String) -> String { "\(kindOptionBase).row.\(key)" }
+  static func lengthOption(_ key: String) -> String { "\(lengthOptionBase).row.\(key)" }
   static func recencyOption(_ key: String) -> String { "\(recencyOptionBase).row.\(key)" }
   static func recentRow(source: UUID, novel: String) -> String { "\(recentRowBase).row.\(rowKey(source: source, novel: novel))" }
   static func novelRow(source: UUID, novel: String) -> String { "\(novelRowBase).row.\(rowKey(source: source, novel: novel))" }
   static func resultRow(source: UUID, novel: String) -> String { "\(resultRowBase).row.\(rowKey(source: source, novel: novel))" }
+  static func novelGenre(_ genre: String) -> String { "\(novelGenreBase).row.\(RowKey.make(genre))" }
   static func novelTag(_ tag: String) -> String { "\(novelTagBase).row.\(RowKey.make(tag))" }
 
   /// One novel may be listed by two catalogs, so a row's key names both.
@@ -79,9 +106,9 @@ nonisolated enum BrowseAccessibilityID {
     allSources,
     filters,
     clearFilters,
-    anyTag,
-    anyLanguage,
-    anyTime,
+    shownCount,
+    showMore,
+    moreFailure,
     loading,
     failed,
     retry,
@@ -95,9 +122,19 @@ nonisolated enum BrowseAccessibilityID {
     lastRefreshed,
     refreshing,
     recentSection,
+    genresSection,
     tagsSection,
     allSection,
     resultsSection,
+    filterCancel,
+    filterApply,
+    filterSort,
+    filterStatus,
+    filterKind,
+    filterLength,
+    filterLanguage,
+    filterRecency,
+    filterTagSearch,
     novelDownload,
     novelFollow,
     novelOpen,

@@ -103,6 +103,13 @@ struct CatalogNovelView: View {
       }
       actions(entry)
       report
+      if !entry.genres.isEmpty {
+        ShadowFlowLayout {
+          ForEach(entry.genres, id: \.self) { genre in ShadowTag(Text(verbatim: genre.rawValue), identifier: BrowseAccessibilityID.novelGenre(genre.rawValue)) }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(Text("Genres", tableName: "Browse"))
+      }
       if !entry.tags.isEmpty {
         ShadowFlowLayout {
           ForEach(entry.tags, id: \.self) { tag in ShadowTag(Text(verbatim: tag), identifier: BrowseAccessibilityID.novelTag(tag)) }

@@ -26,7 +26,8 @@ struct SearchView: View {
           .labelsHidden()
           .accessibilityIdentifier(SearchAccessibilityID.scope)
         }
-        if model.trimmed.isEmpty {
+        if model.area == .catalogs { CatalogFilterBar(filters: $model.filters, facets: model.facets) }
+        if model.isIdle {
           idle
         } else {
           switch model.area {
@@ -46,12 +47,13 @@ struct SearchView: View {
     .onSubmit(of: .search) { model.remember() }
     .task(id: model.key) { await model.run() }
     .task { await model.loadStatus() }
+    .task(id: model.area) { if model.area == .catalogs { await model.loadFacets() } }
   }
 
   private var fieldPrompt: Text {
     switch model.area {
     case .library: Text("Titles, authors and chapter text", tableName: "Search")
-    case .catalogs: Text("Titles, authors and tags", tableName: "Search")
+    case .catalogs: Text("Titles, authors, genres and tags", tableName: "Search")
     }
   }
 
@@ -177,17 +179,17 @@ struct SearchView: View {
 
   @ViewBuilder
   private var catalogResults: some View {
-    switch model.catalogResults {
+    switch model.catalogResults?.listing {
     case .none, .loading?:
       ProgressView().frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier(SearchAccessibilityID.loading)
     case .failed(let error)?:
       ShadowContentUnavailable(Text("The search didn’t finish", tableName: "Search"), kind: .error, message: error.text, identifier: SearchAccessibilityID.failed)
-    case .loaded(let hits)?:
-      if hits.isEmpty {
+    case .loaded(let listing)?:
+      if listing.hits.isEmpty {
         noResults(Text("No novel in your catalogs matches. Catalogs are searched as they were last refreshed.", tableName: "Search"))
       } else {
         ShadowGroupedSection {
-          ForEach(hits, id: \.rowKey) { hit in
+          ForEach(listing.hits, id: \.rowKey) { hit in
             Button {
               model.remember()
               hooks.openCatalogNovel?(hit.source, hit.entry.id)
@@ -199,9 +201,10 @@ struct SearchView: View {
             .buttonStyle(.shadowRow)
             .disabled(hooks.openCatalogNovel == nil)
             .accessibilityIdentifier(SearchAccessibilityID.catalogRow(source: hit.source, novel: hit.entry.id.text))
-            if hit.rowKey != hits.last?.rowKey { Divider() }
+            if hit.rowKey != listing.hits.last?.rowKey { Divider() }
           }
         }
+        if let pager = model.catalogResults { CatalogMoreFooter(pager: pager) }
       }
     }
   }

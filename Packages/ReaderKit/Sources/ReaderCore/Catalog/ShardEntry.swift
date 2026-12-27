@@ -12,6 +12,7 @@ public struct ShardEntry: Codable, Equatable, Sendable {
   public let author: String?
   public let language: String?
   public let kind: ReadingKind
+  public let genres: [NovelGenre]
   public let tags: [String]
   public let description: String?
   public let chapters: Int
@@ -23,7 +24,7 @@ public struct ShardEntry: Codable, Equatable, Sendable {
 
   public init(
     id: NovelID, revision: String, status: ReadingStatus? = nil, title: String, author: String? = nil, language: String? = nil, kind: ReadingKind = .text,
-    tags: [String] = [], description: String? = nil, chapters: Int, plannedChapters: Int? = nil, words: Int? = nil, updatedAtMillis: Int64? = nil,
+    genres: [NovelGenre] = [], tags: [String] = [], description: String? = nil, chapters: Int, plannedChapters: Int? = nil, words: Int? = nil, updatedAtMillis: Int64? = nil,
     cover: CatalogPath? = nil, novel: CatalogPath
   ) {
     self.id = id
@@ -33,6 +34,7 @@ public struct ShardEntry: Codable, Equatable, Sendable {
     self.author = author
     self.language = language
     self.kind = kind
+    self.genres = genres
     self.tags = tags
     self.description = description
     self.chapters = chapters
@@ -44,7 +46,7 @@ public struct ShardEntry: Codable, Equatable, Sendable {
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, revision, status, title, author, language, kind, tags, description, chapters, plannedChapters, words, updatedAt, cover, novel
+    case id, revision, status, title, author, language, kind, genres, tags, description, chapters, plannedChapters, words, updatedAt, cover, novel
   }
 
   public init(from decoder: any Decoder) throws {
@@ -56,12 +58,8 @@ public struct ShardEntry: Codable, Equatable, Sendable {
     author = try container.optionalText(.author)
     language = try container.language(.language)
     kind = try container.optionalRawValue(.kind, maximumBytes: CatalogLimits.tagBytes).map(ReadingKind.init(rawValue:)) ?? .text
-    let raw = try container.decodeIfPresent([String].self, forKey: .tags) ?? []
-    let tags = raw.map { CatalogText.cleaned($0) }
-    guard tags.count <= CatalogLimits.tags, zip(raw, tags).allSatisfy({ !$1.isEmpty && $0.utf8.count <= CatalogLimits.tagBytes }) else {
-      throw ContractViolation(reason: "tags has more than \(CatalogLimits.tags) entries or an empty or long tag")
-    }
-    self.tags = tags
+    genres = try Self.labels(.genres, maximum: CatalogLimits.genres, in: container).compactMap(NovelGenre.init(rawValue:))
+    tags = try Self.labels(.tags, maximum: CatalogLimits.tags, in: container)
     description = try container.optionalText(.description, maximumBytes: CatalogLimits.descriptionBytes, multiline: true)
     chapters = try container.count(.chapters, maximum: CatalogLimits.chaptersPerNovel)
     plannedChapters = try container.optionalCount(.plannedChapters, maximum: CatalogLimits.chaptersPerNovel)
@@ -69,6 +67,15 @@ public struct ShardEntry: Codable, Equatable, Sendable {
     updatedAtMillis = try container.optionalInstant(.updatedAt)
     cover = try container.decodeIfPresent(CatalogPath.self, forKey: .cover)
     novel = try container.decode(CatalogPath.self, forKey: .novel)
+  }
+
+  private static func labels(_ key: CodingKeys, maximum: Int, in container: KeyedDecodingContainer<CodingKeys>) throws -> [String] {
+    let raw = try container.decodeIfPresent([String].self, forKey: key) ?? []
+    let labels = raw.map { CatalogText.cleaned($0) }
+    guard labels.count <= maximum, zip(raw, labels).allSatisfy({ !$1.isEmpty && $0.utf8.count <= CatalogLimits.tagBytes }) else {
+      throw ContractViolation(reason: "\(key.stringValue) has more than \(maximum) entries or an empty or long one")
+    }
+    return labels
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -80,6 +87,7 @@ public struct ShardEntry: Codable, Equatable, Sendable {
     try container.encodeIfPresent(author, forKey: .author)
     try container.encodeIfPresent(language, forKey: .language)
     try container.encode(kind, forKey: .kind)
+    if !genres.isEmpty { try container.encode(genres, forKey: .genres) }
     try container.encode(tags, forKey: .tags)
     try container.encodeIfPresent(description, forKey: .description)
     try container.encode(chapters, forKey: .chapters)

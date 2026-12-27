@@ -1,0 +1,15 @@
+[
+  {
+    "id": "salt-and-static-3f1c",
+    "revision": "9c1e5b2b",
+    "status": "ongoing",
+    "title": "Salt & Static",
+    "author": "Ines Okafor",
+    "language": "en",
+    "kind": "text",
+    "genres": ["Sci-fi", "Mystery"],
+    "tags": ["sci-fi"],
+    "chapters": 38,
+    "novel": "novels/3f1c/novel.json"
+  }
+]

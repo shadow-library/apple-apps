@@ -191,16 +191,12 @@ nonisolated struct CatalogService: Sendable {
     try await mirror.state(of: source).index
   }
 
-  func search(_ query: CatalogQuery) async throws(CatalogError) -> [CatalogSearchHit] {
-    try await mirror.search(query)
+  func page(_ query: CatalogQuery) async throws(CatalogError) -> CatalogPage {
+    try await mirror.page(query)
   }
 
-  func browse(_ browse: CatalogBrowse, source: UUID?, limit: Int) async throws(CatalogError) -> [CatalogSearchHit] {
-    try await mirror.browse(browse, source: source, limit: limit)
-  }
-
-  func tags(source: UUID?, limit: Int) async throws(CatalogError) -> [CatalogTagCount] {
-    try await mirror.tags(source: source, limit: limit)
+  func facets(source: UUID?) async throws(CatalogError) -> CatalogFacets {
+    try await mirror.facets(source: source)
   }
 
   func entry(_ novel: NovelID, source: UUID) async throws(CatalogError) -> ShardEntry? {

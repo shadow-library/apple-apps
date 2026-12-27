@@ -31,12 +31,12 @@ enum CatalogFixtures {
   }
 
   static func entry(
-    _ id: String, title: String, author: String? = nil, tags: [String] = [], description: String? = nil, language: String? = "en",
-    updatedAtMillis: Int64? = nil
+    _ id: String, title: String, author: String? = nil, genres: [NovelGenre] = [], tags: [String] = [], description: String? = nil, language: String? = "en",
+    status: ReadingStatus? = .ongoing, kind: ReadingKind = .text, chapters: Int = 3, words: Int? = nil, updatedAtMillis: Int64? = nil
   ) throws -> ShardEntry {
     ShardEntry(
-      id: try ReaderStoreFixture.novel(id), revision: "r-\(id)", status: .ongoing, title: title, author: author, language: language, tags: tags,
-      description: description, chapters: 3, updatedAtMillis: updatedAtMillis, novel: try path("novels/\(id)/novel.json"))
+      id: try ReaderStoreFixture.novel(id), revision: "r-\(id)", status: status, title: title, author: author, language: language, kind: kind,
+      genres: genres, tags: tags, description: description, chapters: chapters, words: words, updatedAtMillis: updatedAtMillis, novel: try path("novels/\(id)/novel.json"))
   }
 
   static func json(_ value: some Encodable) throws -> Data {

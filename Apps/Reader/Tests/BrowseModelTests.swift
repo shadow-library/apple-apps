@@ -1,6 +1,7 @@
 import Foundation
 import ReaderCore
 import ShadowAppShell
+import ShadowReading
 import Testing
 
 @testable import Reader
@@ -38,10 +39,10 @@ struct BrowseModelTests {
     await model.loadHome()
 
     let home = try #require(model.home.value)
-    #expect(home.all.map(\.entry.title) == ["Lantern Keeper", "The Glass Stair"])
+    #expect(model.all.listing?.value?.hits.map(\.entry.title) == ["Lantern Keeper", "The Glass Stair"])
     #expect(home.recent.first?.entry.title == "The Glass Stair")
-    #expect(Set(home.tags.map(\.tag)) == ["mystery", "fantasy"])
-    #expect(home.languages == ["en", "fr"])
+    #expect(Set(home.facets.tags.map(\.label)) == ["mystery", "fantasy"])
+    #expect(home.facets.languages == ["en", "fr"])
     #expect(model.novelCount == 2)
     #expect(model.refreshFailures.isEmpty)
 
@@ -86,26 +87,68 @@ struct BrowseModelTests {
     defer { observer.cancel() }
     try await LibraryHarness.eventually { model.allSources.count == 1 }
 
-    model.filters.tag = "fantasy"
+    model.filters.tags = ["fantasy"]
     #expect(model.isQuerying)
     await model.runQuery()
-    #expect(model.results?.value?.map(\.entry.title) == ["Lantern Keeper"])
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["Lantern Keeper"])
 
     model.clearFilters()
     model.filters.recency = .week
-    #expect(model.query.updatedSinceMillis == BrowseRecency.week.sinceMillis(now: CatalogHarness.now))
+    #expect(model.query.updatedSinceMillis == CatalogRecency.week.sinceMillis(now: CatalogHarness.now))
     await model.runQuery()
-    #expect(model.results?.value?.map(\.entry.title) == ["The Glass Stair"])
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
 
     model.clearFilters()
     model.search = "  glass "
     #expect(model.query.text == "glass")
     await model.runQuery()
-    #expect(model.results?.value?.map(\.entry.title) == ["The Glass Stair"])
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
 
     model.search = "   "
     await model.runQuery()
-    #expect(model.results == nil)
+    #expect(model.results.listing == nil)
+  }
+
+  @Test("should offer the catalogs' genres and narrow by genre, status and length together")
+  func shouldFilterByGenre() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let finished = Self.stair.with { ($0.genres, $0.status) = ([.mystery, .horror], .completed) }
+    let running = Self.lantern.with { ($0.genres, $0.status) = ([.mystery], .ongoing) }
+    try harness.site.publish([finished, running])
+    let source = try await harness.addSource()
+    _ = try await harness.service().refresh(try await harness.summary(source))
+    let model = model(harness)
+    let observer = observing(model)
+    defer { observer.cancel() }
+    try await LibraryHarness.eventually { model.allSources.count == 1 }
+    await model.loadHome()
+    #expect(model.home.value?.facets.genres == [CatalogLabelCount(label: "Mystery", count: 2), CatalogLabelCount(label: "Horror", count: 1)])
+
+    model.select(genre: .mystery)
+    await model.runQuery()
+    #expect(model.results.listing?.value?.total == 2)
+    model.filters.status = .completed
+    await model.runQuery()
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
+    model.filters.length = .long
+    await model.runQuery()
+    #expect(model.results.listing?.value?.hits.isEmpty == true)
+  }
+
+  @Test("should download a catalog's list again when another device read it but nothing of it is here")
+  func shouldRefreshWithoutACopy() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    try harness.site.publish([Self.stair])
+    let source = try await harness.addSource()
+    try await harness.library.writes.markSourceIndexed(source)
+    let model = model(harness, now: Date())
+    let observer = observing(model)
+    defer { observer.cancel() }
+    try await LibraryHarness.eventually { model.allSources.first?.indexedAt != nil }
+    await model.refreshIfNeeded()
+    #expect(harness.site.requests(to: "index.json") == 1)
   }
 
   @Test("should leave the shown results alone when a newer keystroke cancels a search")
@@ -119,7 +162,7 @@ struct BrowseModelTests {
     let first = Task { await model.runQuery() }
     first.cancel()
     await first.value
-    #expect(model.results == nil)
+    #expect(model.results.listing == nil)
   }
 
   @Test("should keep browsing the mirror offline and say so")
@@ -140,7 +183,7 @@ struct BrowseModelTests {
     #expect(model.refreshFailures[source]?.detail == "catalog.transport")
     #expect(model.isStale)
     await model.loadHome()
-    #expect(model.home.value?.all.map(\.entry.title) == ["The Glass Stair"])
+    #expect(model.all.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
 
     harness.site.setOffline(false)
     await model.refreshShown()

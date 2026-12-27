@@ -75,6 +75,16 @@
         }
       }
     },
+    "50 to 200 Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "50 to 200 Chapters"
+          }
+        }
+      }
+    },
     "A catalog is a set of novels someone publishes. Add one with its address to browse and download from it.": {
       "localizations": {
         "en": {
@@ -145,6 +155,16 @@
         }
       }
     },
+    "Any Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any Format"
+          }
+        }
+      }
+    },
     "Any Language": {
       "localizations": {
         "en": {
@@ -155,12 +175,22 @@
         }
       }
     },
-    "Any Tag": {
+    "Any Length": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Any Tag"
+            "value": "Any Length"
+          }
+        }
+      }
+    },
+    "Any Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Any Status"
           }
         }
       }
@@ -171,6 +201,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Any Time"
+          }
+        }
+      }
+    },
+    "Apply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apply"
+          }
+        }
+      }
+    },
+    "Best Match": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Best Match"
           }
         }
       }
@@ -245,6 +295,16 @@
         }
       }
     },
+    "Comic": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comic"
+          }
+        }
+      }
+    },
     "Completed": {
       "localizations": {
         "en": {
@@ -295,6 +355,16 @@
         }
       }
     },
+    "Find a tag": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Find a tag"
+          }
+        }
+      }
+    },
     "Follow": {
       "localizations": {
         "en": {
@@ -321,6 +391,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Following checks this novel for new chapters. Downloading keeps it on this device to read offline."
+          }
+        }
+      }
+    },
+    "Format": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        }
+      }
+    },
+    "Genres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genres"
           }
         }
       }
@@ -421,6 +511,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "Latest Update": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Latest Update"
+          }
+        }
+      }
+    },
+    "Length": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Length"
+          }
+        }
+      }
+    },
+    "Most Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most Chapters"
+          }
+        }
+      }
+    },
+    "Most Words": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Most Words"
           }
         }
       }
@@ -545,6 +675,26 @@
         }
       }
     },
+    "Over 200 Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Over 200 Chapters"
+          }
+        }
+      }
+    },
+    "Prose": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prose"
+          }
+        }
+      }
+    },
     "Read Chapter 1": {
       "localizations": {
         "en": {
@@ -591,6 +741,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refreshing…"
+          }
+        }
+      }
+    },
+    "Remove Filter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Filter"
           }
         }
       }
@@ -657,12 +817,52 @@
         }
       }
     },
+    "Show More": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show More"
+          }
+        }
+      }
+    },
+    "Showing %lld of %lld novels": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Showing %1$lld of %2$lld novels"
+          }
+        }
+      }
+    },
+    "Sort by": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sort by"
+          }
+        }
+      }
+    },
     "Source revision": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Source revision"
+          }
+        }
+      }
+    },
+    "Status": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
           }
         }
       }
@@ -987,6 +1187,16 @@
         }
       }
     },
+    "Title": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
     "To report this novel, contact the catalog’s operator:": {
       "localizations": {
         "en": {
@@ -1003,6 +1213,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Try Again"
+          }
+        }
+      }
+    },
+    "Under 50 Chapters": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Under 50 Chapters"
           }
         }
       }

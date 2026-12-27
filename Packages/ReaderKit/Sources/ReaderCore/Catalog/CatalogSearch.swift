@@ -1,6 +1,16 @@
 import Foundation
 import GRDB
+import ShadowReading
 
+public enum CatalogSort: String, CaseIterable, Sendable {
+  case relevance
+  case updated
+  case title
+  case chapters
+  case words
+}
+
+/// A novel matches only when it has every genre and every tag asked for.
 public struct CatalogQuery: Equatable, Sendable {
   public static let defaultLimit = 50
   public static let maximumLimit = 200
@@ -9,17 +19,35 @@ public struct CatalogQuery: Equatable, Sendable {
 
   public var text: String
   public var source: UUID?
-  public var tag: String?
+  public var genres: [NovelGenre]
+  public var tags: [String]
   public var language: String?
+  public var status: ReadingStatus?
+  public var kind: ReadingKind?
+  public var minimumChapters: Int?
+  public var maximumChapters: Int?
   public var updatedSinceMillis: Int64?
+  public var sort: CatalogSort
+  public var offset: Int
   public var limit: Int
 
-  public init(text: String, source: UUID? = nil, tag: String? = nil, language: String? = nil, updatedSinceMillis: Int64? = nil, limit: Int = defaultLimit) {
+  public init(
+    text: String = "", source: UUID? = nil, genres: [NovelGenre] = [], tags: [String] = [], language: String? = nil, status: ReadingStatus? = nil,
+    kind: ReadingKind? = nil, minimumChapters: Int? = nil, maximumChapters: Int? = nil, updatedSinceMillis: Int64? = nil, sort: CatalogSort = .relevance,
+    offset: Int = 0, limit: Int = defaultLimit
+  ) {
     self.text = text
     self.source = source
-    self.tag = tag
+    self.genres = genres
+    self.tags = tags
     self.language = language
+    self.status = status
+    self.kind = kind
+    self.minimumChapters = minimumChapters
+    self.maximumChapters = maximumChapters
     self.updatedSinceMillis = updatedSinceMillis
+    self.sort = sort
+    self.offset = offset
     self.limit = limit
   }
 
@@ -28,32 +56,48 @@ public struct CatalogQuery: Equatable, Sendable {
   }
 }
 
-public enum CatalogBrowse: Equatable, Sendable {
-  case recentlyUpdated
-  case tag(String)
-}
-
 public struct CatalogSearchHit: Equatable, Sendable {
   public let source: UUID
   public let entry: ShardEntry
   /// FTS5's bm25, lower is better; zero when the query had no term long enough for the index.
   public let score: Double
+
+  public init(source: UUID, entry: ShardEntry, score: Double) {
+    self.source = source
+    self.entry = entry
+    self.score = score
+  }
+}
+
+public struct CatalogPage: Equatable, Sendable {
+  public static let empty = CatalogPage(hits: [], total: 0, nextOffset: nil)
+
+  public let hits: [CatalogSearchHit]
+  public let total: Int
+  public let nextOffset: Int?
+
+  public init(hits: [CatalogSearchHit], total: Int, nextOffset: Int?) {
+    self.hits = hits
+    self.total = total
+    self.nextOffset = nextOffset
+  }
 }
 
 /// The trigram tokenizer indexes three characters at a time, so a term of one or two characters (common in Chinese and Japanese) cannot be matched
 /// through it; such a term is matched with `LIKE` against a case- and diacritic-folded copy of the searchable text instead.
 struct CatalogSearchPlan: Sendable {
-  private static let weights = "10.0, 5.0, 3.0, 1.0"
+  /// A novel two shards list counts once, by the row ``CatalogMirror/entry(_:source:)`` reads.
+  static let firstListing =
+    "NOT EXISTS (SELECT 1 FROM \(CatalogMirrorTables.entry) o WHERE o.source = e.source AND o.novel = e.novel AND o.shard < e.shard)"
+  private static let weights = "10.0, 5.0, 3.0, 3.0, 1.0"
   private static let indexedLength = 3
 
   private let query: CatalogQuery
-  private let browsing: Bool
   private let phrases: [String]
   private let shortTerms: [String]
 
-  init(_ query: CatalogQuery, browsing: Bool = false) {
+  init(_ query: CatalogQuery) {
     self.query = query
-    self.browsing = browsing
     var text = query.text.precomposedStringWithCanonicalMapping
     while text.utf8.count > CatalogQuery.maximumTextBytes { text.removeLast() }
     let terms = text.split(whereSeparator: { $0.isWhitespace || $0.isNewline }).prefix(CatalogQuery.maximumTerms).map(String.init)
@@ -61,63 +105,77 @@ struct CatalogSearchPlan: Sendable {
     shortTerms = terms.filter { $0.unicodeScalars.count < Self.indexedLength }.map(Self.fold)
   }
 
-  var isMeaningful: Bool {
-    browsing || !phrases.isEmpty || !shortTerms.isEmpty || query.tag != nil || query.language != nil || query.updatedSinceMillis != nil
-  }
-
   static func fold(_ text: String) -> String {
     text.precomposedStringWithCanonicalMapping.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
   }
 
-  func run(in database: Database) throws -> [CatalogSearchHit] {
-    var clauses = [String]()
+  static func label(_ text: String) -> String {
+    text.precomposedStringWithCanonicalMapping.lowercased()
+  }
+
+  func page(in database: Database) throws -> CatalogPage {
+    let selection = selection
+    let total = try Int.fetchOne(database, sql: "SELECT COUNT(*) FROM \(selection.from) WHERE \(selection.filter)", arguments: selection.arguments) ?? 0
+    let (hits, read) = try hits(of: selection, in: database)
+    let next = max(query.offset, 0) + read
+    return CatalogPage(hits: hits, total: total, nextOffset: read > 0 && next < total ? next : nil)
+  }
+
+  private struct Selection {
+    let from: String
+    let filter: String
+    let arguments: StatementArguments
+  }
+
+  private var selection: Selection {
+    let (entry, search) = (CatalogMirrorTables.entry, CatalogMirrorTables.search)
+    var clauses = [Self.firstListing]
     var arguments = StatementArguments()
-    let usesIndex = !phrases.isEmpty
-    if usesIndex {
-      clauses.append("\(CatalogMirrorTables.search) MATCH ?")
-      arguments += [phrases.joined(separator: " ")]
+    func require(_ clause: String, _ value: some DatabaseValueConvertible) {
+      clauses.append(clause)
+      arguments += [value]
     }
-    for term in shortTerms {
-      clauses.append("e.folded LIKE ? ESCAPE '\\'")
-      arguments += ["%" + Self.escapeLike(term) + "%"]
-    }
-    if let source = query.source {
-      clauses.append("e.source = ?")
-      arguments += [source]
-    }
-    if let tag = query.tag {
-      clauses.append("EXISTS (SELECT 1 FROM json_each(e.tag_list) WHERE value = ?)")
-      arguments += [tag.precomposedStringWithCanonicalMapping.lowercased()]
-    }
+    if !phrases.isEmpty { require("\(search) MATCH ?", phrases.joined(separator: " ")) }
+    for term in shortTerms { require("e.folded LIKE ? ESCAPE '\\'", "%" + Self.escapeLike(term) + "%") }
+    if let source = query.source { require("e.source = ?", source) }
+    for genre in query.genres { require("EXISTS (SELECT 1 FROM json_each(e.genre_list) WHERE value = ?)", genre.rawValue) }
+    for tag in query.tags { require("EXISTS (SELECT 1 FROM json_each(e.tag_list) WHERE value = ?)", Self.label(tag)) }
     if let language = query.language?.lowercased() {
       clauses.append("(e.language = ? OR e.language LIKE ? ESCAPE '\\')")
       arguments += [language, Self.escapeLike(language) + "-%"]
     }
-    if let since = query.updatedSinceMillis {
-      clauses.append("e.updated_at >= ?")
-      arguments += [since]
-    }
-    let limit = CatalogQuery.clampedLimit(query.limit)
-    let score = usesIndex ? "bm25(\(CatalogMirrorTables.search), \(Self.weights))" : "0.0"
-    let from =
-      usesIndex
-      ? "\(CatalogMirrorTables.search) JOIN \(CatalogMirrorTables.entry) e ON e.id = \(CatalogMirrorTables.search).rowid" : "\(CatalogMirrorTables.entry) e"
-    let filter = clauses.isEmpty ? "" : "WHERE " + clauses.joined(separator: " AND ")
-    let sql = """
-      SELECT e.source AS source, e.entry AS entry, \(score) AS score FROM \(from) \(filter)
-      ORDER BY score, e.updated_at IS NULL, e.updated_at DESC, e.title LIMIT ?
-      """
-    arguments += [limit * 2]
+    if let status = query.status { require("e.status = ?", status.rawValue) }
+    if let kind = query.kind { require("e.kind = ?", kind.rawValue) }
+    if let minimum = query.minimumChapters { require("e.chapters >= ?", minimum) }
+    if let maximum = query.maximumChapters { require("e.chapters <= ?", maximum) }
+    if let since = query.updatedSinceMillis { require("e.updated_at >= ?", since) }
+    let from = phrases.isEmpty ? "\(entry) e" : "\(search) JOIN \(entry) e ON e.id = \(search).rowid"
+    return Selection(from: from, filter: clauses.joined(separator: " AND "), arguments: arguments)
+  }
 
-    var seen = Set<String>()
-    var hits = [CatalogSearchHit]()
-    for row in try Row.fetchAll(database, sql: sql, arguments: arguments) {
-      guard let source = try? row.decode(UUID.self, forColumn: "source"), let entry = CatalogMirror.decoded(ShardEntry.self, row["entry"]) else { continue }
-      guard seen.insert(source.uuidString + "/" + entry.id.text).inserted else { continue }
-      hits.append(CatalogSearchHit(source: source, entry: entry, score: row["score"]))
-      if hits.count == limit { break }
+  private var order: String {
+    let newest = "e.updated_at IS NULL, e.updated_at DESC, e.sort_title, e.id"
+    return switch query.sort {
+    case .relevance: "score, \(newest)"
+    case .updated: newest
+    case .title: "e.sort_title, e.id"
+    case .chapters: "e.chapters DESC, \(newest)"
+    case .words: "e.words IS NULL, e.words DESC, \(newest)"
     }
-    return hits
+  }
+
+  /// `read` counts the rows passed over as well, so a row that no longer decodes cannot make a page repeat.
+  private func hits(of selection: Selection, in database: Database) throws -> (hits: [CatalogSearchHit], read: Int) {
+    let score = phrases.isEmpty ? "0.0" : "bm25(\(CatalogMirrorTables.search), \(Self.weights))"
+    let rows = try Row.fetchAll(
+      database,
+      sql: "SELECT e.source AS source, e.entry AS entry, \(score) AS score FROM \(selection.from) WHERE \(selection.filter) ORDER BY \(order) LIMIT ? OFFSET ?",
+      arguments: selection.arguments + [CatalogQuery.clampedLimit(query.limit), max(query.offset, 0)])
+    let hits = rows.compactMap { row -> CatalogSearchHit? in
+      guard let source = try? row.decode(UUID.self, forColumn: "source"), let entry = CatalogMirror.decoded(ShardEntry.self, row["entry"]) else { return nil }
+      return CatalogSearchHit(source: source, entry: entry, score: row["score"])
+    }
+    return (hits, rows.count)
   }
 
   private static func escapeLike(_ text: String) -> String {

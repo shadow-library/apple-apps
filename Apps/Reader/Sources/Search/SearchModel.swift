@@ -27,17 +27,12 @@ nonisolated struct ChapterTextIndexing: SearchIndexing {
   }
 }
 
-nonisolated protocol CatalogSearching: Sendable {
-  func search(_ query: CatalogQuery) async throws(CatalogError) -> [CatalogSearchHit]
-}
-
-extension CatalogService: CatalogSearching {}
-
 struct SearchContext {
   let library: any LibrarySearching
   let index: any SearchIndexing
   var catalogs: (any CatalogSearching)?
   let recent: RecentSearches
+  var clock: @Sendable () -> Date = { Date() }
 }
 
 struct SearchHooks {
@@ -55,6 +50,7 @@ enum SearchArea: String, CaseIterable, Identifiable {
 nonisolated struct SearchKey: Hashable, Sendable {
   let text: String
   let area: String
+  let filters: CatalogFilters?
 }
 
 @Observable
@@ -64,9 +60,11 @@ final class SearchModel {
 
   var text = ""
   var area = SearchArea.library
+  var filters = CatalogFilters()
   /// Nil inside `.loaded` when the text holds no word that can be searched for, such as only punctuation.
   private(set) var results: Loadable<SearchResults?>?
-  private(set) var catalogResults: Loadable<[CatalogSearchHit]>?
+  private(set) var facets = CatalogFacets.empty
+  let catalogResults: CatalogPager?
   private(set) var recent: [String]
   private(set) var indexStatus: IndexStatus?
   private(set) var rebuilding: IndexStatus?
@@ -77,30 +75,35 @@ final class SearchModel {
 
   init(context: SearchContext) {
     self.context = context
+    catalogResults = context.catalogs.map(CatalogPager.init(catalogs:))
     recent = context.recent.load()
   }
 
   var trimmed: String { text.trimmingCharacters(in: .whitespacesAndNewlines) }
 
-  var key: SearchKey { SearchKey(text: trimmed, area: area.rawValue) }
+  var key: SearchKey { SearchKey(text: trimmed, area: area.rawValue, filters: area == .catalogs ? filters : nil) }
+
+  var isIdle: Bool { trimmed.isEmpty && (area == .library || filters.isEmpty) }
 
   var offersCatalogs: Bool { context.catalogs != nil }
 
   func run() async {
     let text = trimmed
-    guard !text.isEmpty else {
+    guard !isIdle else {
       results = nil
-      catalogResults = nil
+      catalogResults?.clear()
       return
     }
-    do {
-      try await Task.sleep(for: Self.delay)
-    } catch {
-      return
+    if !text.isEmpty {
+      do {
+        try await Task.sleep(for: Self.delay)
+      } catch {
+        return
+      }
     }
     switch area {
     case .library: await searchLibrary(text)
-    case .catalogs: await searchCatalogs(text)
+    case .catalogs: await catalogResults?.load(filters.query(text: text, now: context.clock()))
     }
   }
 
@@ -120,17 +123,9 @@ final class SearchModel {
     }
   }
 
-  private func searchCatalogs(_ text: String) async {
-    guard let catalogs = context.catalogs else { return }
-    if catalogResults == nil { catalogResults = .loading }
-    do {
-      let hits = try await catalogs.search(CatalogQuery(text: text, limit: CatalogQuery.maximumLimit))
-      guard !Task.isCancelled else { return }
-      catalogResults = .loaded(hits)
-    } catch {
-      guard !Task.isCancelled, !CatalogErrors.isCancellation(error) else { return }
-      catalogResults = .failed(CatalogErrors.presented(error))
-    }
+  func loadFacets() async {
+    guard let catalogs = context.catalogs, let found = try? await catalogs.facets(source: nil) else { return }
+    facets = found
   }
 
   func remember() {

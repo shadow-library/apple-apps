@@ -54,6 +54,32 @@ struct CatalogContractTests {
     #expect(entry.novel.text == "novels/3f1c/novel.json")
   }
 
+  @Test func shouldDecodeTheFrozenV1ShardEntryWithGenres() throws {
+    let data = try ReaderStoreFixture.fixture("catalog-contract/shard-v1-genres.json")
+    let entry = try #require(try CatalogShard.decode(data, as: try Self.shard(for: data)).entries.first)
+    #expect(entry.genres == [.sciFi, .mystery])
+    #expect(entry.tags == ["sci-fi"])
+    let written = try F.json([entry])
+    #expect(try CatalogShard.decode(written, as: try Self.shard(for: written)).entries == [entry])
+  }
+
+  @Test func shouldKnowExactlyTheFrozenGenresAndDropAnyOther() throws {
+    let frozen = try JSONDecoder().decode([String].self, from: try ReaderStoreFixture.fixture("catalog-contract/genres-v1.json"))
+    #expect(NovelGenre.allCases.map(\.rawValue) == frozen)
+    let data = Data(#"[{"id":"a","revision":"r","title":"T","chapters":1,"novel":"n.json","genres":["Gothic","Horror"]}]"#.utf8)
+    #expect(try CatalogShard.decode(data, as: try Self.shard(for: data)).entries.first?.genres == [.horror])
+  }
+
+  @Test func shouldReadAnEntryWithoutGenresAsHavingNoneAndSkipOneWithTooMany() throws {
+    let member = #""revision":"r","title":"T","chapters":1,"novel":"n.json""#
+    let many = (0...CatalogLimits.genres).map { "\"g\($0)\"" }.joined(separator: ",")
+    let data = Data(#"[{"id":"a",\#(member)},{"id":"b",\#(member),"genres":[\#(many)]},{"id":"c",\#(member),"genres":[""]}]"#.utf8)
+    let shard = try CatalogShard.decode(data, as: CatalogIndex.Shard(path: try F.path("s.json"), count: 3, bytes: data.count, sha256: try F.digest(of: data)))
+    #expect(shard.entries.map(\.id.text) == ["a"])
+    #expect(shard.entries.first?.genres.isEmpty == true)
+    #expect(shard.skipped == 2)
+  }
+
   @Test func shouldDecodeTheFrozenV1NovelManifest() throws {
     let manifest = try NovelManifest.decode(try ReaderStoreFixture.fixture("catalog-contract/novel-v1.json"), expecting: try ReaderStoreFixture.novel())
     #expect(manifest.revision == "9c1e5b2a")

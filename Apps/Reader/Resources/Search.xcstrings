@@ -341,12 +341,12 @@
         }
       }
     },
-    "Titles, authors and tags": {
+    "Titles, authors, genres and tags": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Titles, authors and tags"
+            "value": "Titles, authors, genres and tags"
           }
         }
       }

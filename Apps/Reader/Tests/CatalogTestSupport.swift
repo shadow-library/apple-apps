@@ -4,6 +4,7 @@ import ReaderCore
 import Security
 import ShadowKeychain
 import ShadowNetworking
+import ShadowReading
 import ShadowStore
 import ShadowTestSupport
 import Synchronization
@@ -20,7 +21,9 @@ nonisolated struct SiteNovel {
   var id: String
   var title: String
   var author: String? = "Ada Vale"
+  var genres = [NovelGenre]()
   var tags = ["mystery"]
+  var status: ReadingStatus?
   var language = "en"
   var revision = "rev-1"
   var updatedAtMillis: Int64? = 1_796_000_000_000
@@ -112,8 +115,9 @@ nonisolated final class CatalogSite: Sendable {
 
   func entry(_ novel: SiteNovel) throws -> ShardEntry {
     ShardEntry(
-      id: try CatalogFixture.novel(novel.id), revision: novel.revision, title: novel.title, author: novel.author, language: novel.language,
-      tags: novel.tags, chapters: novel.chapters.count, updatedAtMillis: novel.updatedAtMillis, cover: try coverPath(novel), novel: try CatalogFixture.path(novel.manifestPath))
+      id: try CatalogFixture.novel(novel.id), revision: novel.revision, status: novel.status, title: novel.title, author: novel.author, language: novel.language,
+      genres: novel.genres, tags: novel.tags, chapters: novel.chapters.count, updatedAtMillis: novel.updatedAtMillis, cover: try coverPath(novel),
+      novel: try CatalogFixture.path(novel.manifestPath))
   }
 
   func coverPath(_ novel: SiteNovel) throws -> CatalogPath? {

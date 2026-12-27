@@ -150,19 +150,20 @@ struct BrowseView: View {
 
   @ViewBuilder
   private var results: some View {
-    switch model.results {
+    switch model.results.listing {
     case .none, .loading?:
       ProgressView().frame(maxWidth: .infinity, minHeight: 120).accessibilityIdentifier(BrowseAccessibilityID.loading)
     case .failed(let error)?:
       ShadowContentUnavailable(Text("The search didn’t finish", tableName: "Browse"), kind: .error, message: error.text, identifier: BrowseAccessibilityID.failed)
-    case .loaded(let hits)?:
-      if hits.isEmpty {
+    case .loaded(let listing)?:
+      if listing.hits.isEmpty {
         ShadowContentUnavailable(
           Text("No matches", tableName: "Browse"), kind: .noResults,
           message: Text("No novel in these catalogs matches. Try fewer words or clear the filters.", tableName: "Browse"), identifier: BrowseAccessibilityID.noResults)
       } else {
-        BrowseList(hits: hits, model: model, navigate: navigate, row: BrowseAccessibilityID.resultRow)
+        BrowseList(hits: listing.hits, model: model, navigate: navigate, row: BrowseAccessibilityID.resultRow)
           .accessibilityIdentifier(BrowseAccessibilityID.resultsSection)
+        CatalogMoreFooter(pager: model.results)
       }
     }
   }
@@ -198,14 +199,34 @@ struct BrowseView: View {
         }
       } else {
         if !home.recent.isEmpty { recent(home.recent) }
-        if !home.tags.isEmpty { tags(home.tags) }
-        VStack(alignment: .leading, spacing: Spacing.space2) {
-          ShadowSectionHeader(Text("All novels", tableName: "Browse"))
-          BrowseList(hits: home.all, model: model, navigate: navigate, row: BrowseAccessibilityID.novelRow)
+        if !home.facets.genres.isEmpty {
+          labels(
+            Text("Genres", tableName: "Browse"), home.facets.genres, section: BrowseAccessibilityID.genresSection, row: BrowseAccessibilityID.genre,
+            select: { NovelGenre(rawValue: $0).map(model.select(genre:)) })
         }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier(BrowseAccessibilityID.allSection)
+        if !home.facets.tags.isEmpty {
+          labels(
+            Text("Tags", tableName: "Browse"), home.facets.tags, section: BrowseAccessibilityID.tagsSection, row: BrowseAccessibilityID.tag, select: model.select(tag:))
+        }
+        allNovels
       }
+    }
+  }
+
+  @ViewBuilder
+  private var allNovels: some View {
+    switch model.all.listing {
+    case .none, .loading?: EmptyView()
+    case .failed(let error)?:
+      ShadowContentUnavailable(Text("The catalogs couldn’t be read", tableName: "Browse"), kind: .error, message: error.text, identifier: BrowseAccessibilityID.failed)
+    case .loaded(let listing)?:
+      VStack(alignment: .leading, spacing: Spacing.space2) {
+        ShadowSectionHeader(Text("All novels", tableName: "Browse"))
+        BrowseList(hits: listing.hits, model: model, navigate: navigate, row: BrowseAccessibilityID.novelRow)
+        CatalogMoreFooter(pager: model.all)
+      }
+      .accessibilityElement(children: .contain)
+      .accessibilityIdentifier(BrowseAccessibilityID.allSection)
     }
   }
 
@@ -253,93 +274,23 @@ struct BrowseView: View {
     .accessibilityIdentifier(BrowseAccessibilityID.recentSection)
   }
 
-  private func tags(_ tags: [CatalogTagCount]) -> some View {
+  private func labels(
+    _ title: Text, _ labels: [CatalogLabelCount], section: String, row: @escaping (String) -> String, select: @escaping (String) -> Void
+  ) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
-      ShadowSectionHeader(Text("Tags", tableName: "Browse"))
+      ShadowSectionHeader(title)
       ShadowFlowLayout {
-        ForEach(tags, id: \.tag) { tag in
-          ShadowTag(
-            Text("\(Text(verbatim: tag.tag)) \(Text(tag.count, format: .number).foregroundStyle(ShadowColor.textTertiary))", tableName: "Browse"),
-            identifier: BrowseAccessibilityID.tag(tag.tag)
-          ) { model.select(tag: tag.tag) }
+        ForEach(labels.prefix(BrowseModel.labelLimit), id: \.label) { item in
+          ShadowTag(BrowseText.label(item), identifier: row(item.label)) { select(item.label) }
         }
       }
     }
     .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(BrowseAccessibilityID.tagsSection)
+    .accessibilityIdentifier(section)
   }
 
-  @ViewBuilder
   private var filterBar: some View {
-    let languages = model.home.value?.languages ?? []
-    let tags = model.home.value?.tags ?? []
-    HStack(spacing: Spacing.space2) {
-      Menu {
-        Group {
-          ShadowMenuChoice(isSelected: model.filters.tag == nil, identifier: BrowseAccessibilityID.anyTag) {
-            model.filters.tag = nil
-          } title: {
-            Text("Any Tag", tableName: "Browse")
-          }
-          ForEach(tags, id: \.tag) { tag in
-            ShadowMenuChoice(isSelected: model.filters.tag == tag.tag, identifier: BrowseAccessibilityID.tagOption(tag.tag)) {
-              model.filters.tag = tag.tag
-            } title: {
-              Text(verbatim: tag.tag)
-            }
-          }
-          Divider()
-          if !languages.isEmpty {
-            ShadowMenuChoice(isSelected: model.filters.language == nil, identifier: BrowseAccessibilityID.anyLanguage) {
-              model.filters.language = nil
-            } title: {
-              Text("Any Language", tableName: "Browse")
-            }
-            ForEach(languages, id: \.self) { language in
-              ShadowMenuChoice(isSelected: model.filters.language == language, identifier: BrowseAccessibilityID.languageOption(language)) {
-                model.filters.language = language
-              } title: {
-                Text(verbatim: BrowseText.language(language))
-              }
-            }
-            Divider()
-          }
-          ShadowMenuChoice(isSelected: model.filters.recency == nil, identifier: BrowseAccessibilityID.anyTime) {
-            model.filters.recency = nil
-          } title: {
-            Text("Any Time", tableName: "Browse")
-          }
-          ForEach(BrowseRecency.allCases) { recency in
-            ShadowMenuChoice(isSelected: model.filters.recency == recency, identifier: BrowseAccessibilityID.recencyOption(recency.rawValue)) {
-              model.filters.recency = recency
-            } title: {
-              BrowseText.recency(recency)
-            }
-          }
-        }
-        .shadowMenuContent()
-      } label: {
-        Label {
-          Text("Filters", tableName: "Browse")
-        } icon: {
-          Image(systemName: model.filters.isEmpty ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
-        }
-      }
-      .accessibilityIdentifier(BrowseAccessibilityID.filters)
-      if let tag = model.filters.tag { ShadowBadge(Text(verbatim: tag), intent: .accent) }
-      if let language = model.filters.language { ShadowBadge(Text(verbatim: BrowseText.language(language)), intent: .accent) }
-      if let recency = model.filters.recency { ShadowBadge(BrowseText.recency(recency), intent: .accent) }
-      Spacer(minLength: 0)
-      if !model.filters.isEmpty {
-        Button {
-          model.clearFilters()
-        } label: {
-          Text("Clear Filters", tableName: "Browse")
-        }
-        .buttonStyle(.shadowPlain)
-        .accessibilityIdentifier(BrowseAccessibilityID.clearFilters)
-      }
-    }
+    CatalogFilterBar(filters: $model.filters, facets: model.home.value?.facets ?? .empty)
   }
 
   @ToolbarContentBuilder
@@ -431,7 +382,37 @@ enum BrowseText {
     return Text(verbatim: parts.joined(separator: " · "))
   }
 
-  static func recency(_ recency: BrowseRecency) -> Text {
+  static func label(_ item: CatalogLabelCount) -> Text {
+    Text("\(Text(verbatim: item.label)) \(Text(item.count, format: .number).foregroundStyle(ShadowColor.textTertiary))", tableName: "Browse")
+  }
+
+  static func sort(_ sort: CatalogSort) -> Text {
+    switch sort {
+    case .relevance: Text("Best Match", tableName: "Browse")
+    case .updated: Text("Latest Update", tableName: "Browse")
+    case .title: Text("Title", tableName: "Browse")
+    case .chapters: Text("Most Chapters", tableName: "Browse")
+    case .words: Text("Most Words", tableName: "Browse")
+    }
+  }
+
+  static func kind(_ kind: ReadingKind) -> Text {
+    switch kind {
+    case .text: Text("Prose", tableName: "Browse")
+    case .comic: Text("Comic", tableName: "Browse")
+    case .unknown(let value): Text(verbatim: value)
+    }
+  }
+
+  static func length(_ length: CatalogLength) -> Text {
+    switch length {
+    case .short: Text("Under 50 Chapters", tableName: "Browse")
+    case .medium: Text("50 to 200 Chapters", tableName: "Browse")
+    case .long: Text("Over 200 Chapters", tableName: "Browse")
+    }
+  }
+
+  static func recency(_ recency: CatalogRecency) -> Text {
     switch recency {
     case .week: Text("In the Last Week", tableName: "Browse")
     case .month: Text("In the Last Month", tableName: "Browse")
@@ -454,7 +435,7 @@ enum BrowseText {
 }
 
 extension CatalogSearchHit {
-  var rowKey: String { BrowseAccessibilityID.rowKey(source: source, novel: entry.id.text) }
+  nonisolated var rowKey: String { BrowseAccessibilityID.rowKey(source: source, novel: entry.id.text) }
 
   var updatedAt: Date? { entry.updatedAtMillis.map { Date(timeIntervalSince1970: TimeInterval($0) / 1000) } }
 

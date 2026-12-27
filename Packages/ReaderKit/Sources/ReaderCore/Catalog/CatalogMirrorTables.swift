@@ -26,27 +26,31 @@ enum CatalogMirrorTables {
     """,
     """
     CREATE TABLE IF NOT EXISTS rd_local_catalog_entry (
-      id INTEGER PRIMARY KEY, source BLOB NOT NULL, shard TEXT NOT NULL, novel TEXT NOT NULL, updated_at INTEGER, language TEXT, tag_list TEXT NOT NULL,
-      title TEXT NOT NULL, author TEXT NOT NULL, tags TEXT NOT NULL, description TEXT NOT NULL, folded TEXT NOT NULL, entry TEXT NOT NULL,
+      id INTEGER PRIMARY KEY, source BLOB NOT NULL, shard TEXT NOT NULL, novel TEXT NOT NULL, updated_at INTEGER, language TEXT,
+      status TEXT, kind TEXT NOT NULL, chapters INTEGER NOT NULL, words INTEGER, sort_title TEXT NOT NULL, genre_list TEXT NOT NULL, tag_list TEXT NOT NULL,
+      title TEXT NOT NULL, author TEXT NOT NULL, genres TEXT NOT NULL, tags TEXT NOT NULL, description TEXT NOT NULL, folded TEXT NOT NULL,
+      entry TEXT NOT NULL,
       UNIQUE (source, shard, novel)
     ) STRICT
     """,
-    "CREATE INDEX IF NOT EXISTS rd_local_catalog_entry_novel ON rd_local_catalog_entry (source, novel)",
+    "CREATE INDEX IF NOT EXISTS rd_local_catalog_entry_novel ON rd_local_catalog_entry (source, novel, shard)",
     "CREATE INDEX IF NOT EXISTS rd_local_catalog_entry_updated ON rd_local_catalog_entry (updated_at)",
+    "CREATE INDEX IF NOT EXISTS rd_local_catalog_entry_title ON rd_local_catalog_entry (sort_title)",
     """
     CREATE VIRTUAL TABLE IF NOT EXISTS rd_local_catalog_entry_fts USING fts5(
-      title, author, tags, description, content='rd_local_catalog_entry', content_rowid='id', tokenize='trigram remove_diacritics 1'
+      title, author, genres, tags, description, content='rd_local_catalog_entry', content_rowid='id', tokenize='trigram remove_diacritics 1'
     )
     """,
     """
     CREATE TRIGGER IF NOT EXISTS rd_local_catalog_entry_inserted AFTER INSERT ON rd_local_catalog_entry BEGIN
-      INSERT INTO rd_local_catalog_entry_fts (rowid, title, author, tags, description) VALUES (new.id, new.title, new.author, new.tags, new.description);
+      INSERT INTO rd_local_catalog_entry_fts (rowid, title, author, genres, tags, description)
+        VALUES (new.id, new.title, new.author, new.genres, new.tags, new.description);
     END
     """,
     """
     CREATE TRIGGER IF NOT EXISTS rd_local_catalog_entry_deleted AFTER DELETE ON rd_local_catalog_entry BEGIN
-      INSERT INTO rd_local_catalog_entry_fts (rd_local_catalog_entry_fts, rowid, title, author, tags, description)
-        VALUES ('delete', old.id, old.title, old.author, old.tags, old.description);
+      INSERT INTO rd_local_catalog_entry_fts (rd_local_catalog_entry_fts, rowid, title, author, genres, tags, description)
+        VALUES ('delete', old.id, old.title, old.author, old.genres, old.tags, old.description);
     END
     """,
     """
@@ -57,11 +61,20 @@ enum CatalogMirrorTables {
   ]
 
   static func create(in database: Database) throws {
+    if try isOutdated(in: database) {
+      for table in [search] + perSource where try database.tableExists(table) { try database.execute(sql: "DROP TABLE \(table)") }
+    }
     for definition in definitions { try database.execute(sql: definition) }
   }
 
   static func exist(in database: Database) throws -> Bool {
-    try [source, shard, entry, search, manifest].allSatisfy { try database.tableExists($0) }
+    try [source, shard, entry, search, manifest].allSatisfy { try database.tableExists($0) } && !isOutdated(in: database)
+  }
+
+  /// An entry mirrored before genres were read has lost them, and its shard's hash never changes, so only mirroring everything again brings them back.
+  private static func isOutdated(in database: Database) throws -> Bool {
+    guard try database.tableExists(entry) else { return false }
+    return try !database.columns(in: entry).contains { $0.name == "genre_list" }
   }
 
   static func forget(source id: UUID, in database: Database) throws {

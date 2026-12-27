@@ -20,36 +20,10 @@ struct BrowseHooks {
   var openSource: ((UUID) -> Void)?
 }
 
-nonisolated enum BrowseRecency: String, CaseIterable, Identifiable, Sendable {
-  case week
-  case month
-  case year
-
-  var id: Self { self }
-
-  func sinceMillis(now: Date) -> Int64 {
-    let days: Double =
-      switch self {
-      case .week: 7
-      case .month: 30
-      case .year: 365
-      }
-    return Int64((now.timeIntervalSince1970 - days * 24 * 60 * 60) * 1000)
-  }
-}
-
-nonisolated struct BrowseFilters: Hashable, Sendable {
-  var tag: String?
-  var language: String?
-  var recency: BrowseRecency?
-
-  var isEmpty: Bool { tag == nil && language == nil && recency == nil }
-}
-
 nonisolated struct BrowseQueryKey: Hashable, Sendable {
   let text: String
   let source: UUID?
-  let filters: BrowseFilters
+  let filters: CatalogFilters
   let revision: Int
 }
 
@@ -61,17 +35,12 @@ nonisolated struct BrowseHomeKey: Hashable, Sendable {
 
 nonisolated struct BrowseHome: Equatable, Sendable {
   let recent: [CatalogSearchHit]
-  let tags: [CatalogTagCount]
-  let all: [CatalogSearchHit]
+  let facets: CatalogFacets
   let count: Int
 
-  static let empty = BrowseHome(recent: [], tags: [], all: [], count: 0)
+  static let empty = BrowseHome(recent: [], facets: .empty, count: 0)
 
-  var isEmpty: Bool { recent.isEmpty && all.isEmpty }
-
-  var languages: [String] {
-    Array(Set(all.compactMap { $0.entry.language?.lowercased() })).sorted()
-  }
+  var isEmpty: Bool { count == 0 }
 }
 
 @Observable
@@ -79,16 +48,16 @@ final class BrowseModel {
   static let searchDelay = Duration.milliseconds(250)
   static let staleAfter: TimeInterval = 24 * 60 * 60
   static let recentLimit = 12
-  static let tagLimit = 24
-  static let allLimit = CatalogQuery.maximumLimit
+  static let labelLimit = 24
 
   let sources = ReadObserver<[CatalogSourceSummary]>()
   let library = ReadObserver<LibraryList>()
   var selectedSource: UUID?
   var search = ""
-  var filters = BrowseFilters()
+  var filters = CatalogFilters()
   var addingCatalog = false
-  private(set) var results: Loadable<[CatalogSearchHit]>?
+  let results: CatalogPager
+  let all: CatalogPager
   private(set) var home = Loadable<BrowseHome>.loading
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
@@ -100,6 +69,8 @@ final class BrowseModel {
 
   init(context: BrowseContext) {
     self.context = context
+    results = CatalogPager(catalogs: context.catalog)
+    all = CatalogPager(catalogs: context.catalog)
   }
 
   var allSources: [CatalogSourceSummary] { sources.state.value ?? [] }
@@ -132,9 +103,7 @@ final class BrowseModel {
   var isQuerying: Bool { !Self.trimmed(search).isEmpty || !filters.isEmpty }
 
   var query: CatalogQuery {
-    CatalogQuery(
-      text: Self.trimmed(search), source: activeSource, tag: filters.tag, language: filters.language,
-      updatedSinceMillis: filters.recency?.sinceMillis(now: context.clock()), limit: CatalogQuery.maximumLimit)
+    filters.query(text: Self.trimmed(search), source: activeSource, now: context.clock())
   }
 
   var queryKey: BrowseQueryKey { BrowseQueryKey(text: Self.trimmed(search), source: activeSource, filters: filters, revision: mirrorRevision) }
@@ -164,7 +133,7 @@ final class BrowseModel {
 
   func runQuery() async {
     guard isQuerying else {
-      results = nil
+      results.clear()
       return
     }
     if !Self.trimmed(search).isEmpty {
@@ -174,16 +143,7 @@ final class BrowseModel {
         return
       }
     }
-    if results == nil { results = .loading }
-    let query = query
-    do {
-      let hits = try await context.catalog.search(query)
-      guard !Task.isCancelled else { return }
-      results = .loaded(hits)
-    } catch {
-      guard !Task.isCancelled, !CatalogErrors.isCancellation(error) else { return }
-      results = .failed(CatalogErrors.presented(error))
-    }
+    await results.load(query)
   }
 
   func loadHome() async {
@@ -193,15 +153,11 @@ final class BrowseModel {
     }
     let source = activeSource
     do {
-      let recent = try await context.catalog.browse(.recentlyUpdated, source: source, limit: Self.recentLimit)
-      let tags = try await context.catalog.tags(source: source, limit: Self.tagLimit)
-      let all = try await context.catalog.browse(.recentlyUpdated, source: source, limit: Self.allLimit).sorted {
-        ($0.entry.title.localizedLowercase, $0.entry.id) < ($1.entry.title.localizedLowercase, $1.entry.id)
-      }
-      var count = 0
-      for summary in shownSources { count += try await context.catalog.index(of: summary.id)?.count ?? 0 }
+      let recent = try await context.catalog.page(CatalogQuery(source: source, sort: .updated, limit: Self.recentLimit))
+      let facets = try await context.catalog.facets(source: source)
+      await all.load(CatalogQuery(source: source, sort: .title, limit: CatalogQuery.maximumLimit))
       guard !Task.isCancelled else { return }
-      home = .loaded(BrowseHome(recent: recent.filter { $0.entry.updatedAtMillis != nil }, tags: tags, all: all, count: max(count, all.count)))
+      home = .loaded(BrowseHome(recent: recent.hits.filter { $0.entry.updatedAtMillis != nil }, facets: facets, count: recent.total))
     } catch {
       guard !Task.isCancelled, !CatalogErrors.isCancellation(error) else { return }
       home = .failed(CatalogErrors.presented(error))
@@ -214,14 +170,19 @@ final class BrowseModel {
     let conditions = await context.conditions.current()
     guard UpdatePolicy(settings: try? await context.settings.current()).permitsAutomaticWork(conditions) else { return }
     let now = context.clock()
-    let due = allSources.filter { source in
-      guard !refreshedOnAppear.contains(source.id) else { return false }
-      guard let indexedAt = source.indexedAt else { return true }
-      return now.timeIntervalSince(indexedAt) > Self.staleAfter
+    var due = [CatalogSourceSummary]()
+    for source in allSources where !refreshedOnAppear.contains(source.id) {
+      if await needsRefresh(source, now: now) { due.append(source) }
     }
     guard !due.isEmpty else { return }
     refreshedOnAppear.formUnion(due.map(\.id))
     await refresh(due)
+  }
+
+  /// When a catalog was last read is synced, but its copy is not, so another device's refresh leaves nothing to browse here.
+  private func needsRefresh(_ source: CatalogSourceSummary, now: Date) async -> Bool {
+    guard let indexedAt = source.indexedAt, now.timeIntervalSince(indexedAt) <= Self.staleAfter else { return true }
+    return (try? await context.catalog.index(of: source.id)) == nil
   }
 
   func refreshShown() async {
@@ -254,12 +215,16 @@ final class BrowseModel {
     mirrorRevision += 1
   }
 
-  func select(tag: String?) {
-    filters.tag = tag
+  func select(genre: NovelGenre) {
+    filters.genres = [genre]
+  }
+
+  func select(tag: String) {
+    filters.tags = [tag]
   }
 
   func clearFilters() {
-    filters = BrowseFilters()
+    filters = CatalogFilters()
   }
 
   private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

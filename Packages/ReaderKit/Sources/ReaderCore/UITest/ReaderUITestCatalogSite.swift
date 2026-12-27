@@ -18,6 +18,7 @@ public struct ReaderUITestNovel: Sendable {
   public let id: String
   public let title: String
   public let author: String
+  public let genres: [NovelGenre]
   public let tags: [String]
   public let revision: String
   public let chapters: [ReaderUITestChapter]
@@ -37,7 +38,7 @@ public struct ReaderUITestNovel: Sendable {
 
   public func entry() throws(ReaderUITestSeedError) -> ShardEntry {
     ShardEntry(
-      id: try ReaderUITestCatalogSite.novelID(id), revision: revision, title: title, author: author, language: "en", tags: tags, chapters: chapters.count,
+      id: try ReaderUITestCatalogSite.novelID(id), revision: revision, title: title, author: author, language: "en", genres: genres, tags: tags, chapters: chapters.count,
       updatedAtMillis: ReaderUITestCatalogSite.firstChange, novel: try ReaderUITestCatalogSite.path(manifestPath))
   }
 
@@ -56,13 +57,13 @@ public struct ReaderUITestNovel: Sendable {
   }
 
   func revised(_ revision: String, adding chapter: ReaderUITestChapter) -> ReaderUITestNovel {
-    ReaderUITestNovel(id: id, title: title, author: author, tags: tags, revision: revision, chapters: chapters + [chapter])
+    ReaderUITestNovel(id: id, title: title, author: author, genres: genres, tags: tags, revision: revision, chapters: chapters + [chapter])
   }
 }
 
 public enum ReaderUITestNovels {
   public static let glassStair = ReaderUITestNovel(
-    id: "the-glass-stair", title: "The Glass Stair", author: "Ada Vale", tags: ["mystery"], revision: "rev-1",
+    id: "the-glass-stair", title: "The Glass Stair", author: "Ada Vale", genres: [.mystery], tags: ["mystery"], revision: "rev-1",
     chapters: [
       ReaderUITestChapter(id: "c1", number: 1, title: "Arrival", text: "It rained the night Mara reached the lighthouse, and the stair was already lit."),
       ReaderUITestChapter(id: "c2", number: 2, title: "The Stair", text: "She climbed the glass steps one at a time, counting the lamps below her."),
@@ -72,14 +73,14 @@ public enum ReaderUITestNovels {
     "rev-2", adding: ReaderUITestChapter(id: "c3", number: 3, title: "The Door", text: "At the top the door was open, and someone had left a lantern burning."))
 
   public static let harborLights = ReaderUITestNovel(
-    id: "harbor-lights", title: "Harbor Lights", author: "Theo Marsh", tags: ["adventure"], revision: "rev-1",
+    id: "harbor-lights", title: "Harbor Lights", author: "Theo Marsh", genres: [.adventure], tags: ["adventure"], revision: "rev-1",
     chapters: [
       ReaderUITestChapter(id: "c1", number: 1, title: "Low Tide", text: "The boats lay on their sides in the mud, waiting for the sea to come back."),
       ReaderUITestChapter(id: "c2", number: 2, title: "High Water", text: "By evening the harbor was full again and every mast swung toward the lights."),
     ])
 
   public static let lanternKeeper = ReaderUITestNovel(
-    id: "the-lantern-keeper", title: "The Lantern Keeper", author: "Ada Vale", tags: ["mystery"], revision: "rev-1",
+    id: "the-lantern-keeper", title: "The Lantern Keeper", author: "Ada Vale", genres: [.mystery], tags: ["mystery"], revision: "rev-1",
     chapters: [
       ReaderUITestChapter(id: "c1", number: 1, title: "Wick", text: "Every lantern on the pier had a keeper, and Ivo kept the last one."),
       ReaderUITestChapter(id: "c2", number: 2, title: "Flame", text: "When the wind took the flame he relit it with his hands cupped close."),

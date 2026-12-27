@@ -1,5 +1,6 @@
 import Foundation
 import GRDB
+import ShadowReading
 import ShadowStore
 
 public struct CatalogMirrorState: Equatable, Sendable {
@@ -57,12 +58,14 @@ public struct CatalogMirror: Sendable {
       for row in rows {
         try database.execute(
           sql: """
-            INSERT INTO \(Tables.entry) (source, shard, novel, updated_at, language, tag_list, title, author, tags, description, folded, entry)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO \(Tables.entry) (
+              source, shard, novel, updated_at, language, status, kind, chapters, words, sort_title, genre_list, tag_list, title, author, genres, tags,
+              description, folded, entry
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
           arguments: [
-            source, shard.path.text, row.novel, row.updatedAt, row.language, row.tagList, row.title, row.author, row.tags, row.description, row.folded,
-            row.json,
+            source, shard.path.text, row.novel, row.updatedAt, row.language, row.status, row.kind, row.chapters, row.words, row.sortTitle, row.genreList,
+            row.tagList, row.title, row.author, row.genres, row.tags, row.description, row.folded, row.json,
           ])
       }
     }
@@ -130,38 +133,21 @@ public struct CatalogMirror: Sendable {
     }
   }
 
-  public func search(_ query: CatalogQuery) async throws(CatalogError) -> [CatalogSearchHit] {
+  /// One page of what matches, everything in the catalogs when the query asks for nothing.
+  public func page(_ query: CatalogQuery) async throws(CatalogError) -> CatalogPage {
     let plan = CatalogSearchPlan(query)
-    guard plan.isMeaningful else { return [] }
     return try await read { database in
-      guard try Tables.exist(in: database) else { return [] }
-      return try plan.run(in: database)
+      guard try Tables.exist(in: database) else { return .empty }
+      return try plan.page(in: database)
     }
   }
 
-  public func browse(_ browse: CatalogBrowse, source: UUID? = nil, limit: Int = CatalogQuery.defaultLimit) async throws(CatalogError) -> [CatalogSearchHit] {
-    var query = CatalogQuery(text: "", source: source, limit: limit)
-    if case .tag(let tag) = browse { query.tag = tag }
-    let plan = CatalogSearchPlan(query, browsing: true)
-    return try await read { database in
-      guard try Tables.exist(in: database) else { return [] }
-      return try plan.run(in: database)
-    }
-  }
-
-  public func tags(source: UUID? = nil, limit: Int = CatalogQuery.defaultLimit) async throws(CatalogError) -> [CatalogTagCount] {
+  public func facets(source: UUID? = nil) async throws(CatalogError) -> CatalogFacets {
     try await read { database in
-      guard try database.tableExists(Tables.entry) else { return [] }
-      let filter = source == nil ? "" : "WHERE e.source = ?"
-      let arguments: StatementArguments = source.map { [$0] } ?? []
-      let rows = try Row.fetchAll(
-        database,
-        sql: """
-          SELECT t.value AS tag, COUNT(*) AS count FROM \(Tables.entry) e, json_each(e.tag_list) t \(filter)
-          GROUP BY t.value ORDER BY count DESC, tag LIMIT ?
-          """,
-        arguments: arguments + [CatalogQuery.clampedLimit(limit)])
-      return rows.map { CatalogTagCount(tag: $0["tag"], count: $0["count"]) }
+      guard try Tables.exist(in: database) else { return .empty }
+      return CatalogFacets(
+        genres: try Self.counts(of: "genre_list", source: source, in: database), tags: try Self.counts(of: "tag_list", source: source, in: database),
+        languages: try Self.languages(source: source, in: database))
     }
   }
 
@@ -183,6 +169,24 @@ public struct CatalogMirror: Sendable {
     try await write { database in
       for source in try Tables.sources(in: database).subtracting(live) { try Tables.forget(source: source, in: database) }
     }
+  }
+
+  private static func counts(of column: String, source: UUID?, in database: Database) throws -> [CatalogLabelCount] {
+    let rows = try Row.fetchAll(
+      database,
+      sql: """
+        SELECT l.value AS label, COUNT(*) AS count FROM \(Tables.entry) e, json_each(e.\(column)) l
+        \(source == nil ? "" : "WHERE e.source = ?") GROUP BY l.value ORDER BY count DESC, label LIMIT ?
+        """,
+      arguments: (source.map { [$0] } ?? []) + [CatalogFacets.maximumLabels])
+    return rows.map { CatalogLabelCount(label: $0["label"], count: $0["count"]) }
+  }
+
+  private static func languages(source: UUID?, in database: Database) throws -> [String] {
+    try String.fetchAll(
+      database,
+      sql: "SELECT DISTINCT language FROM \(Tables.entry) WHERE language IS NOT NULL \(source == nil ? "" : "AND source = ?") ORDER BY language",
+      arguments: source.map { [$0] } ?? [])
   }
 
   private static func dropShard(_ path: CatalogPath, source: UUID, in database: Database) throws {
@@ -220,18 +224,46 @@ public struct CatalogMirror: Sendable {
   }
 }
 
-public struct CatalogTagCount: Equatable, Sendable {
-  public let tag: String
+public struct CatalogLabelCount: Equatable, Sendable {
+  public let label: String
   public let count: Int
+
+  public init(label: String, count: Int) {
+    self.label = label
+    self.count = count
+  }
+}
+
+/// What the mirrored catalogs can be filtered by, most used first.
+public struct CatalogFacets: Equatable, Sendable {
+  public static let empty = CatalogFacets(genres: [], tags: [], languages: [])
+  static let maximumLabels = 2_000
+
+  public let genres: [CatalogLabelCount]
+  public let tags: [CatalogLabelCount]
+  public let languages: [String]
+
+  public init(genres: [CatalogLabelCount], tags: [CatalogLabelCount], languages: [String]) {
+    self.genres = genres
+    self.tags = tags
+    self.languages = languages
+  }
 }
 
 struct EntryRow: Sendable {
   let novel: String
   let updatedAt: Int64?
   let language: String?
+  let status: String?
+  let kind: String
+  let chapters: Int
+  let words: Int?
+  let sortTitle: String
+  let genreList: String
   let tagList: String
   let title: String
   let author: String
+  let genres: String
   let tags: String
   let description: String
   let folded: String
@@ -241,13 +273,21 @@ struct EntryRow: Sendable {
     novel = entry.id.text
     updatedAt = entry.updatedAtMillis
     language = entry.language?.lowercased()
-    let tags = entry.tags.map { $0.precomposedStringWithCanonicalMapping.lowercased() }
+    status = entry.status?.rawValue
+    kind = entry.kind.rawValue
+    chapters = entry.chapters
+    words = entry.words
+    let genres = entry.genres.map(\.rawValue)
+    let tags = entry.tags.map(CatalogSearchPlan.label)
+    genreList = try CatalogMirror.text(genres)
     tagList = try CatalogMirror.text(tags)
     title = entry.title.precomposedStringWithCanonicalMapping
     author = entry.author?.precomposedStringWithCanonicalMapping ?? ""
+    sortTitle = CatalogSearchPlan.fold(title)
+    self.genres = genres.joined(separator: " ")
     self.tags = tags.joined(separator: " ")
     description = entry.description?.precomposedStringWithCanonicalMapping ?? ""
-    folded = CatalogSearchPlan.fold([title, author, self.tags, description].joined(separator: "\n"))
+    folded = CatalogSearchPlan.fold([title, author, self.genres, self.tags, description].joined(separator: "\n"))
     json = try CatalogMirror.text(entry)
   }
 }
