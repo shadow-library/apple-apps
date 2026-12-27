@@ -53,12 +53,13 @@ final class SidebarOutline {
     index = Dictionary(uniqueKeysWithValues: new.indices.map { (new[$0].id, $0) })
   }
 
-  /// The row of the page on screen, or of the nearest one before it that has a row.
+  /// The row of the page on screen, or of the nearest one before it that has a row. On the Mac it stays with the page the stack began with: there a split view takes the pages off
+  /// its detail stack whenever the sidebar's selection changes.
   var selection: SidebarItem? {
     if let ahead { return ahead }
     let visit = navigator.visit
-    if let favorite, visit.root.page == favorite, visit.path.isEmpty { return .favorite(favorite) }
-    for place in ([visit.root] + visit.path).reversed() {
+    if let favorite, visit.root.page == favorite, Self.staysWithRoot || visit.path.isEmpty { return .favorite(favorite) }
+    for place in (Self.staysWithRoot ? [visit.root] : [visit.root] + visit.path).reversed() {
       guard let page = place.page else { return .place(place) }
       if !lines.isEmpty, index[page] != nil { return .place(place) }
       if library.isFavorite(page) { return .favorite(page) }
@@ -181,6 +182,14 @@ final class SidebarOutline {
   }
 
   private func clearDrop() { show(nil) }
+
+  private static var staysWithRoot: Bool {
+    #if os(macOS)
+      true
+    #else
+      false
+    #endif
+  }
 
   private static let runningPace: Duration = .milliseconds(250)
   private static let rest: Duration = .milliseconds(200)
