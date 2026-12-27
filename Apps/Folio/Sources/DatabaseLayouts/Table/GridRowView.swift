@@ -51,7 +51,7 @@ struct GridRowView: View {
   }
 
   private func rowColor(_ isSelected: Bool) -> Color {
-    if isSelected { return ShadowColor.selectionRow }
+    if isSelected { return ShadowColor.accentSoft }
     return isHovering ? ShadowColor.bgHover : .clear
   }
 }

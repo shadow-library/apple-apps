@@ -34,6 +34,9 @@ private struct RowList: View {
   let folds: GroupFolds
   @State private var chosen: Set<RowPlace> = []
   @State private var cursor: RowPlace?
+  #if os(macOS)
+    @FocusState private var isFocused: Bool
+  #endif
 
   private var actions: LayoutActions { LayoutActions(model) }
 
@@ -52,6 +55,8 @@ private struct RowList: View {
     private var list: some View {
       List(selection: $chosen) { sections }
         .listStyle(.inset)
+        .environment(\.isListFocused, isFocused)
+        .focused($isFocused)
         .contextMenu(forSelectionType: RowPlace.self) { places in
           if let place = places.first { LayoutRowMenu(row: place.row, group: place.group, model: model).shadowMenuContent() }
         } primaryAction: { places in
@@ -139,7 +144,7 @@ private struct RowList: View {
     #if os(macOS)
       nil
     #else
-      model.selection.contains(place.row) || cursor == place ? ShadowColor.selectionRow : ShadowColor.surfaceApp
+      model.selection.contains(place.row) || cursor == place ? ShadowColor.accentSoft : ShadowColor.surfaceApp
     #endif
   }
 
@@ -221,7 +226,7 @@ struct ListRow: View {
   @ViewBuilder
   private func interactive(_ content: some View) -> some View {
     #if os(macOS)
-      content
+      content.modifier(SelectedRowInk(isSelected: isSelected))
     #else
       content.onTapGesture { if !isEditing { LayoutActions(model).tap(row.id) } }.contextMenu { LayoutRowMenu(row: row.id, group: group, model: model).shadowMenuContent() }
     #endif
@@ -259,3 +264,20 @@ struct ListRow: View {
     .foregroundStyle(ShadowColor.textSecondary)
   }
 }
+
+#if os(macOS)
+  extension EnvironmentValues {
+    @Entry fileprivate var isListFocused = false
+  }
+
+  /// The system fills a selected row with the accent while the list has the focus, which the names, dates and chips of a light window cannot be read on. It tells only
+  /// styles so, and not views.
+  private struct SelectedRowInk: ViewModifier {
+    let isSelected: Bool
+    @Environment(\.isListFocused) private var isListFocused
+    @Environment(\.appearsActive) private var appearsActive
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View { content.environment(\.colorScheme, isSelected && isListFocused && appearsActive ? .dark : scheme) }
+  }
+#endif

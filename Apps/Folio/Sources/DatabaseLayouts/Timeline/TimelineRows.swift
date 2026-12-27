@@ -31,7 +31,7 @@ struct TimelineRowLine: View {
       if let dated { TimelineJump(dated: dated, state: state, geometry: geometry, height: height) { state.show(dated, data, direction) } }
     }
     .frame(width: geometry.width, height: height, alignment: .topLeading)
-    .background(isSelected || state.cursor == place ? ShadowColor.selectionRow : isHovering ? ShadowColor.bgHover : .clear)
+    .background(isSelected || state.cursor == place ? ShadowColor.accentSoft : isHovering ? ShadowColor.bgHover : .clear)
     .overlay(alignment: .bottom) { ShadowColor.borderSubtle.frame(height: 1) }
     .onHover { isHovering = $0 }
   }
@@ -53,7 +53,7 @@ struct TimelineRowLine: View {
     }
     .padding(.horizontal, Spacing.space2)
     .frame(width: titleWidth, height: height, alignment: .leading)
-    .background(isSelected || state.cursor == place ? ShadowColor.selectionRow : isHovering ? ShadowColor.bgHover : .clear)
+    .background(isSelected || state.cursor == place ? ShadowColor.accentSoft : isHovering ? ShadowColor.bgHover : .clear)
     .background(ShadowColor.surfaceApp)
     .overlay(alignment: .trailing) { ShadowColor.borderDefault.frame(width: 1) }
     .contentShape(Rectangle())
