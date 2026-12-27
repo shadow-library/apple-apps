@@ -17,6 +17,7 @@ struct TrashScreen: View {
 
   var body: some View {
     content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .navigationTitle(Text("Trash", tableName: "Workspace"))
       .toolbar {
         ToolbarItem {

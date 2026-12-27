@@ -52,6 +52,7 @@ private struct TaggedPagesList: View {
   var body: some View {
     let record = pages.state.value?.tag
     content
+      .frame(maxWidth: .infinity, maxHeight: .infinity)
       .navigationTitle(record.map { Text(verbatim: $0.name) } ?? Text("Tag", tableName: "Workspace"))
       .toolbar {
         if let record {
