@@ -22,7 +22,10 @@ nonisolated enum FolioPalette {
     }
   }
 
+  static func ink(_ color: FolioColor) -> FolioInk { .tinted(token(color)) }
   static func hue(_ color: FolioColor?) -> Color { token(color).color }
+  /// The ground of a row's bar in a calendar or a timeline.
+  static func bar(_ color: FolioColor?) -> Color { color.map(tint) ?? ShadowColor.accent.opacity(tintOpacity) }
   static func tint(_ color: FolioColor?) -> Color { token(color).color.opacity(tintOpacity) }
 
   static func name(_ color: FolioColor) -> LocalizedStringResource {

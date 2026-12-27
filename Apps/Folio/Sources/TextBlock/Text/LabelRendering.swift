@@ -22,7 +22,7 @@ struct LabelRendering {
   private func attributed(_ span: InlineSpan) -> AttributedString {
     var result = AttributedString(words(of: span))
     result.font = theme.label(for: span.style.marks)
-    result.foregroundColor = theme.inkToken(for: span.style).color
+    result.foregroundColor = theme.ink(for: span.style).color
     if let ground = theme.groundToken(for: span.style) { result.backgroundColor = ground.token.color.opacity(ground.opacity) }
     if theme.isUnderlined(span.style) { result.underlineStyle = .single }
     if theme.isStruck(span.style) { result.strikethroughStyle = .single }

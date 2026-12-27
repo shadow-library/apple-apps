@@ -137,7 +137,7 @@ nonisolated final class MentionAttachment: NSTextAttachment {
 
   private var ink: BlockTextColor {
     switch look.standing {
-    case .live: theme.color(theme.inkToken(for: span.style))
+    case .live: theme.color(theme.ink(for: span.style))
     case .trashed: theme.color(.textSecondary)
     case .absent: theme.color(.textTertiary)
     }

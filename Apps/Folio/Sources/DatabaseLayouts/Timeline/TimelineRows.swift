@@ -286,7 +286,7 @@ private struct TimelineBarView: View {
   private func bar(_ days: ClosedRange<CivilDate>, width: CGFloat) -> some View {
     content(width: width)
       .frame(width: width, height: height - 8, alignment: .leading)
-      .background(color.map { FolioPalette.tint($0) } ?? ShadowColor.accentSoft, in: shape(days))
+      .background(FolioPalette.bar(color), in: shape(days))
       .overlay {
         let isMarked = isSelected || isAdjusted || state.pull?.days(of: row.id) != nil
         shape(days).strokeBorder(isMarked ? ShadowColor.accent : isHovering ? ShadowColor.borderStrong : ShadowColor.borderSubtle, lineWidth: isMarked ? 2 : 1)
@@ -325,6 +325,8 @@ private struct TimelineBarView: View {
       .slides(direction) { hidden, label in TimelineLabel.shift(hidden: hidden > 0 ? hidden + title : 0, label: label, stretch: width) }
       .frame(width: width, alignment: .leading)
       .clipped()
+    } else {
+      Color.clear
     }
   }
 

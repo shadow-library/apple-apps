@@ -41,7 +41,7 @@ struct BlockTextRendering {
   }
 
   func attributes(for style: InlineStyle) -> [NSAttributedString.Key: Any] {
-    let ink = theme.color(theme.inkToken(for: style))
+    let ink = theme.color(theme.ink(for: style))
     var attributes: [NSAttributedString.Key: Any] = [
       .inlineStyle: InlineStyleMark(style), .font: theme.font(for: style.marks), .foregroundColor: ink, .paragraphStyle: theme.paragraph,
     ]

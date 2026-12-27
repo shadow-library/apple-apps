@@ -344,6 +344,7 @@ private struct TimelineBackdrop: View {
   let geometry: TimelineGeometry
   let state: TimelineState
   let today: CivilDate
+  @Environment(\.layoutDirection) private var direction
 
   var body: some View {
     ZStack(alignment: .topLeading) {
@@ -357,6 +358,9 @@ private struct TimelineBackdrop: View {
       }
       if let target = state.target, let span = geometry.span(target...target) { ShadowColor.accentSoft.frame(width: max(span.width, 3)).placed(x: span.x) }
       if data.range.contains(today) { ShadowColor.accent.frame(width: 2).placed(x: geometry.x(Double(today.dayNumber) + 0.5) - 1) }
+      if geometry.title > 0 {
+        ShadowColor.surfaceApp.frame(width: geometry.title).overlay(alignment: .trailing) { ShadowColor.borderDefault.frame(width: 1) }.pinnedToLeadingEdge(direction)
+      }
     }
     .frame(width: geometry.width, alignment: .topLeading)
     .frame(maxHeight: .infinity, alignment: .topLeading)
