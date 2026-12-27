@@ -70,7 +70,7 @@ nonisolated final class FolioOnboardingFlows: XCTestCase {
       } assertions: { context in
         try context.requirePresent(OnboardingAccessibilityID.welcomeTitle, because: "the welcome has a title")
       },
-      Step("Get started", expected: "The storages are listed, and nothing goes on before one is chosen.") { context in
+      Step("Get started", expected: "The storages are listed, and this device, the only one a test can use, is chosen already.") { context in
         try context.tap(OnboardingAccessibilityID.welcomeStart)
         try context.reveal(ShellAccessibilityID.syncChooserOtherStorage.id)
         try context.tap(ShellAccessibilityID.syncChooserOtherStorage.id)
@@ -81,7 +81,7 @@ nonisolated final class FolioOnboardingFlows: XCTestCase {
           XCTAssertFalse(context.element(card).isEnabled, "\(storage) cannot be connected in a UI test")
         }
         try context.requirePresent(ShellAccessibilityID.syncChooserContinue.id, because: "the page goes on from there")
-        XCTAssertFalse(context.element(ShellAccessibilityID.syncChooserContinue.id).isEnabled, "nothing is chosen yet")
+        XCTAssertTrue(context.element(ShellAccessibilityID.syncChooserContinue.id).isEnabled, "This Device Only is chosen where no storage can be connected")
       },
       Step("Keep it on this device", expected: "The ways to begin are offered.") { context in
         try context.press(ShellAccessibilityID.syncChooserThisDevice.id)

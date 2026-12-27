@@ -139,7 +139,7 @@ nonisolated final class FolioSettingsFlows: XCTestCase {
 extension [CoverageExemption] {
   /// SwiftUI applies no `Tab` identifier to the Settings window's toolbar buttons.
   nonisolated static let settingsTabs: [CoverageExemption] = [
-    .label("General"), .label("Sync"), .label("Your Data"), .label("Data Recovery"), .label("About Shadow Folio"),
+    .label("General"), .label("Storage & Sync"), .label("Your Data"), .label("Data Recovery"), .label("About Shadow Folio"),
   ]
 }
 
