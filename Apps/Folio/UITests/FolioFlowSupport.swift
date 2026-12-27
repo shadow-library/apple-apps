@@ -137,8 +137,11 @@ extension FlowContext {
     #else
       // The menu bar's items are in the app as well, and those of a closed menu have no place on screen.
       let items = app.menuItems.matching(NSPredicate(format: "title == %@", title))
-      try waitUntil("“\(title)” in the open menu", file: file, line: line) { items.allElementsBoundByIndex.contains(where: \.isHittable) }
-      items.allElementsBoundByIndex.first(where: \.isHittable)?.click()
+      let shown = { items.allElementsBoundByIndex.first(where: \.isHittable) }
+      // A menu taller than the room for it scrolls inside itself, and typing goes to an item as it does for the owner.
+      if (try? waitUntil("“\(title)”", timeout: 3) { shown() != nil }) == nil { app.typeText(title) }
+      try waitUntil("“\(title)” in the open menu", file: file, line: line) { shown() != nil }
+      shown()?.click()
     #endif
   }
 
