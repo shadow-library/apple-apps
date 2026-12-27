@@ -27,7 +27,7 @@ struct PageChoiceSheet: View {
         .onKeyPress(.downArrow) { step(1, matches) }
         .onKeyPress(.upArrow) { step(-1, matches) }
         .shadowField(isFocused: isSearching, identifier: BlocksAccessibilityID.pageField)
-        .padding(.horizontal, Spacing.space4)
+        .shadowSheetGutter()
         .padding(.bottom, Spacing.space2)
       list(matches)
     }
@@ -63,7 +63,7 @@ struct PageChoiceSheet: View {
             }
             if matches.isEmpty { empty.foregroundStyle(ShadowColor.textSecondary).padding(Spacing.space6).accessibilityIdentifier(BlocksAccessibilityID.pageEmpty) }
           }
-          .padding(.horizontal, Spacing.space2)
+          .shadowSheetGutter()
           .padding(.bottom, Spacing.space4)
         }
         .scrollDismissesKeyboard(.interactively)

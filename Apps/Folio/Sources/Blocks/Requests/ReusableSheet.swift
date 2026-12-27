@@ -36,7 +36,7 @@ struct ReusableSheet: View {
       }
       content
     }
-    .padding(.horizontal, Spacing.space4)
+    .shadowSheetGutter()
     .frame(maxWidth: .infinity, minHeight: 360, alignment: .top)
     .task(id: attempt) { await list.run { services.workspace.observe([.template, .page]) { try TemplateList.load(in: $0).reusableBlocks } } }
     .shadowSheetHeader(

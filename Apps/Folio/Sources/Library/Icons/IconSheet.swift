@@ -26,7 +26,7 @@ struct IconSheet: View {
       case .loaded(let icon): IconPicker(selection: Binding(get: { icon.value }, set: choose), isNewer: icon.isUnknown)
       }
     }
-    .frame(minHeight: LibraryMetrics.sheetListHeight)
+    .frame(width: LibraryMetrics.sheetWidth, height: LibraryMetrics.sheetPickerHeight)
     .shadowSheetHeader(
       Text("Icon", tableName: "Workspace"), contentInsets: .none,
       cancel: ShadowSheetCancel(Text("Done", tableName: "Workspace"), systemImage: "checkmark", identifier: LibraryAccessibilityID.iconDone) { dismiss() }

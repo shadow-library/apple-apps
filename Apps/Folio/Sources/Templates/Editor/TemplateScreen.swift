@@ -55,17 +55,15 @@ private struct TemplateEditor: View {
   private var mode: TemplateModel.Mode { splits && model.mode == .setup ? .content : model.mode }
 
   private func editor(_ shown: TemplateModel.Shown) -> some View {
-    VStack(spacing: 0) {
-      modes
-      Divider()
-      HStack(spacing: 0) {
-        main(shown).frame(maxWidth: .infinity, maxHeight: .infinity)
-        if splits, model.showsPanel {
-          Divider()
-          TemplateSetup(model: model, shown: shown).frame(width: ShadowMetrics.inspector)
-        }
+    HStack(spacing: 0) {
+      main(shown).frame(maxWidth: .infinity, maxHeight: .infinity)
+      if splits, model.showsPanel {
+        Divider()
+        TemplateSetup(model: model, shown: shown).frame(width: ShadowMetrics.inspector)
       }
     }
+    // Above the content instead, the page would still scroll under a bar of its own and lose its icon there.
+    .safeAreaBar(edge: .top, spacing: 0) { modes }
     .background(ShadowColor.surfaceApp)
   }
 
@@ -151,6 +149,7 @@ private struct TemplateEditor: View {
     } label: {
       Label(title: { Text("More", tableName: "Templates") }, icon: { Image(systemName: "ellipsis") })
     }
+    .menuIndicator(.hidden)
     .shadowBarItem()
     .accessibilityIdentifier(TemplatesAccessibilityID.editorMore)
   }

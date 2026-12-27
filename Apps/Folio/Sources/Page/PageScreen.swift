@@ -96,7 +96,9 @@ private struct LoadedPage: View {
 
   private var header: PageHeader { contents.header }
   private var isCompact: Bool { sizeClass == .compact }
-  private var outline: Binding<Bool> { isCompact ? $isSheetShown : $isInspectorShown }
+  private var outline: Binding<Bool> { usesSheet ? $isSheetShown : $isInspectorShown }
+  /// A template's screen has no button that would close the column again.
+  private var usesSheet: Bool { isCompact || isEmbedded }
   /// Inside the template's own screen, which has a title and buttons already.
   private var isEmbedded: Bool { if case .template(let template) = header.standing { model.navigator.place == .template(template) } else { false } }
 
@@ -141,7 +143,7 @@ private struct LoadedPage: View {
           .editorRequests(of: editor, in: model.view)
           .onChange(of: isShown && appearsActive, initial: true) { _, isActive in if isActive { editor.activate(model.view) } }
           .environment(model.commands)
-          .inspector(isPresented: isCompact ? .constant(false) : $isInspectorShown) {
+          .inspector(isPresented: usesSheet ? .constant(false) : $isInspectorShown) {
             PageOutlinePanel(model: model, editor: editor) {}.shadowColumnWidth(.inspector)
           }
           .sheet(isPresented: $isSheetShown) { PageOutlineSheet(model: model, editor: editor) }

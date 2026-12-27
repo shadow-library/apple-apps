@@ -22,10 +22,14 @@ struct BlockSheetView: View {
 /// A short form that takes the height it needs.
 extension View {
   fileprivate func smallForm() -> some View {
-    frame(maxWidth: .infinity, alignment: .leading)
-      .shadowSheetGutter()
-      .padding(.vertical, Spacing.space4)
-      .shadowFittedDetents()
+    #if os(macOS)
+      fieldsSheet()
+    #else
+      frame(maxWidth: .infinity, alignment: .leading)
+        .shadowSheetGutter()
+        .padding(.vertical, Spacing.space4)
+        .shadowFittedDetents()
+    #endif
   }
 }
 
@@ -38,6 +42,7 @@ private struct AddressSheet: View {
   @State private var address: String
   @State private var title: String
   @State private var summary: String
+  @State private var isSaved = false
   @FocusState private var focus: Field?
   @Environment(\.dismiss) private var dismiss
 
@@ -75,7 +80,7 @@ private struct AddressSheet: View {
       confirm: ShadowSheetConfirm(
         Text("Save", tableName: "Blocks"), isDisabled: normalized == nil, submitShortcut: true, identifier: BlocksAccessibilityID.addressSave, action: save)
     )
-    .shadowSheetStyle(.form)
+    .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
   }
 
   private func save() {
@@ -83,6 +88,9 @@ private struct AddressSheet: View {
       focus = .address
       return
     }
+    // Return in the title reaches both the field and the Save button.
+    guard !isSaved else { return }
+    isSaved = true
     let (title, summary) = (title.trimmingCharacters(in: .whitespacesAndNewlines), summary.trimmingCharacters(in: .whitespacesAndNewlines))
     let fill: (inout BlockAttributes) -> Void = { attributes in
       attributes.url = normalized
@@ -134,7 +142,7 @@ private struct DateMentionSheet: View {
           dismiss()
         }
       )
-      .shadowSheetStyle(.form)
+      .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
   }
 }
 
@@ -165,7 +173,7 @@ private struct CalloutIconSheet: View {
 
   var body: some View {
     IconPicker(selection: $icon.value, isNewer: icon.isNewer)
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      .frame(maxWidth: .infinity, minHeight: LibraryMetrics.sheetPickerHeight, maxHeight: .infinity)
       .shadowSheetHeader(
         Text("Icon", tableName: "Blocks"), contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.iconCancel) { dismiss() },
@@ -212,7 +220,7 @@ private struct ConditionSheet: View {
       Text("Condition", tableName: "Blocks"), cancel: ShadowSheetCancel(Text("Cancel", tableName: "Blocks"), identifier: BlocksAccessibilityID.conditionCancel) { dismiss() },
       confirm: ShadowSheetConfirm(Text("Save", tableName: "Blocks"), submitShortcut: true, identifier: BlocksAccessibilityID.conditionSave, action: save)
     )
-    .shadowSheetStyle(.form)
+    .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
   }
 
   private func save() {

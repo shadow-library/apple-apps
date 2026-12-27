@@ -74,8 +74,13 @@ struct VersionPreview: View {
     Menu {
       VersionMenu(version: version, actions: actions, canRestore: canRestore, includesRestore: false).shadowMenuContent()
     } label: {
-      Label(title: { Text("More", tableName: "History") }, icon: { Image(systemName: "ellipsis") }).labelStyle(.iconOnly)
+      Label(title: { Text("More", tableName: "History") }, icon: { Image(systemName: "ellipsis") })
+        .labelStyle(.iconOnly)
+        .frame(minWidth: IconButton.side, minHeight: IconButton.side)
+        .contentShape(Rectangle())
     }
+    .menuStyle(.button)
+    .buttonStyle(.plain)
     .menuIndicator(.hidden)
     .disabled(isBusy)
     .fixedSize()

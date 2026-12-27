@@ -95,6 +95,7 @@ struct QuestionSheet: View {
   private var ask: some View {
     Section {
       TextField(text: $draft.label, prompt: Text("Who is it with?", tableName: "Templates").shadowPrompt()) { Text("Question", tableName: "Templates") }
+        .multilineTextAlignment(.leading)
         .focused($focus, equals: .label)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionLabel)
       Picker(selection: Binding(draft.type, isNewer: draft.isNewer) { draft.type = $0 }) {
@@ -107,6 +108,7 @@ struct QuestionSheet: View {
       }
       .accessibilityIdentifier(TemplatesAccessibilityID.questionType)
       TextField(text: $draft.help, prompt: Text("Shown under the question", tableName: "Templates").shadowPrompt()) { Text("Note", tableName: "Templates") }
+        .multilineTextAlignment(.leading)
         .focused($focus, equals: .help)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionHelp)
       if draft.type != .toggle, !draft.isNewer {
@@ -201,7 +203,7 @@ struct QuestionSheet: View {
   private var standardField: some View {
     let words = Text("Answer to begin with", tableName: "Templates")
     if draft.type == .date {
-      TextField(text: $draft.defaultText, prompt: Text("2026-03-09 or {{today}}", tableName: "Templates").shadowPrompt()) { words }
+      TextField(text: $draft.defaultText, prompt: Text("2026-03-09 or {{today}}", tableName: "Templates").shadowPrompt()) { words }.multilineTextAlignment(.leading)
     } else {
       TextField(words, text: $draft.defaultText, axis: draft.type == .longText ? .vertical : .horizontal, inForm: true)
     }
