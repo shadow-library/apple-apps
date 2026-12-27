@@ -7,6 +7,7 @@ import SwiftUI
 struct SearchFilterBar: View {
   @Binding var choices: SearchChoices
   let chosenTags: [TagRecord]
+  var onScopeClosed: () -> Void = {}
   @State private var recent: [PageSummary] = []
   @State private var isChoosingPage = false
   @State private var isChoosingTags = false
@@ -37,7 +38,7 @@ struct SearchFilterBar: View {
     .scrollIndicators(.hidden)
     .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
     .task { await loadRecent() }
-    .sheet(isPresented: $isChoosingPage) {
+    .sheet(isPresented: $isChoosingPage, onDismiss: onScopeClosed) {
       SearchScopeSheet { choices.inside = $0 }
     }
   }
@@ -217,7 +218,7 @@ private struct TagFilterPresentation: ViewModifier {
       }
     } else {
       content.popover(isPresented: $isPresented, arrowEdge: .bottom) {
-        TagFilterList(choices: $choices).frame(width: 280, height: 340)
+        TagFilterList(choices: $choices, fitsList: true).frame(width: 280)
       }
     }
   }
@@ -225,6 +226,8 @@ private struct TagFilterPresentation: ViewModifier {
 
 struct TagFilterList: View {
   @Binding var choices: SearchChoices
+  /// As high as all the tags need, up to a limit, and the same while some are searched for.
+  var fitsList = false
   @State private var text = ""
   @State private var tags = ReadObserver<TagList>()
   @State private var attempt = 0
@@ -262,15 +265,22 @@ struct TagFilterList: View {
       }
     case .loaded(let list):
       let found = list.matching(text)
-      if found.isEmpty {
-        ShadowContentUnavailable(text.isEmpty ? Text("No tags yet", tableName: "Search") : Text("No tag matches", tableName: "Search"), systemImage: "tag") { EmptyView() }
-      } else {
-        ScrollView {
-          LazyVStack(spacing: 0) { ForEach(found) { row($0) } }.padding(.horizontal, Spacing.space2).padding(.bottom, Spacing.space2)
+      Group {
+        if found.isEmpty {
+          ShadowContentUnavailable(text.isEmpty ? Text("No tags yet", tableName: "Search") : Text("No tag matches", tableName: "Search"), systemImage: "tag") { EmptyView() }
+        } else {
+          ScrollView {
+            LazyVStack(spacing: 0) { ForEach(found) { row($0) } }.padding(.horizontal, Spacing.space2).padding(.bottom, Spacing.space2)
+          }
         }
       }
+      .frame(height: fitsList ? min(max(CGFloat(list.matching("").count) * ShadowMetrics.rowHeight + Spacing.space2, Self.leastHeight), Self.mostHeight) : nil)
     }
   }
+
+  /// Room for the words that say no tag matches.
+  private static let leastHeight: CGFloat = 128
+  private static let mostHeight: CGFloat = 280
 
   private func row(_ tag: TagRecord) -> some View {
     let isOn = choices.tags.contains(tag.id)
@@ -304,7 +314,7 @@ private struct SearchScopeSheet: View {
   @Environment(\.dismiss) private var dismiss
 
   var body: some View {
-    PagePicker(selection: $selection, isSettled: $isSettled)
+    PagePicker(selection: $selection, isSettled: $isSettled, onReturn: confirm)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .shadowSheetHeader(
         Text("Search Inside a Page", tableName: "Search"), contentInsets: .none,

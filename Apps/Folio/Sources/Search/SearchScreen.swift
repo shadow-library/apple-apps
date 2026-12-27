@@ -62,7 +62,7 @@ private struct SearchContent: View {
   private var header: some View {
     VStack(spacing: Spacing.space2) {
       field.padding(.horizontal, Spacing.space4).background { newWindowShortcut }
-      SearchFilterBar(choices: $model.choices, chosenTags: chosenTags)
+      SearchFilterBar(choices: $model.choices, chosenTags: chosenTags) { isFieldFocused = true }
     }
     .padding(.vertical, Spacing.space2)
     .frame(maxWidth: SearchLayout.width)
