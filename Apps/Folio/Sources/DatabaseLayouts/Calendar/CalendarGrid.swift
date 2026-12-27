@@ -265,7 +265,7 @@ struct CalendarBarView: View {
       } else {
         content(text)
           .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-          .background(color.map { FolioPalette.tint($0) } ?? ShadowColor.accentSoft, in: shape)
+          .background(FolioPalette.bar(color), in: shape)
           .overlay { if isSelected || isHovering { shape.strokeBorder(isSelected ? ShadowColor.accent : ShadowColor.borderStrong, lineWidth: isSelected ? 2 : 1) } }
           .contentShape(shape)
           .onTapGesture { LayoutActions(model).tap(row.id, extending: PointerModifiers.isExtending) }

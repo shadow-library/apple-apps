@@ -26,10 +26,10 @@ struct BlockTextThemeTests {
 
   @Test func shouldLetAnOwnColorWinAndAFinishedLineBeQuiet() {
     let blue = theme(.body) { $0.color = .blue }
-    #expect(blue.inkToken(for: .plain) == FolioPalette.token(.blue))
-    #expect(blue.inkToken(for: InlineStyle(color: .red)) == FolioPalette.token(.red))
+    #expect(blue.ink(for: .plain) == FolioPalette.ink(.blue))
+    #expect(blue.ink(for: InlineStyle(color: .red)) == FolioPalette.ink(.red))
     let done = theme(.body) { $0.isDone = true }
-    #expect(done.inkToken(for: InlineStyle(color: .red)) == .textSecondary)
+    #expect(done.ink(for: InlineStyle(color: .red)) == .plain(.textSecondary))
     #expect(done.isStruck(.plain))
   }
 

@@ -57,8 +57,10 @@ nonisolated struct BlockTextTheme: Hashable {
     return marks.contains(.italic) ? font.italic() : font
   }
 
-  func color(_ token: ShadowColorToken, opacity: Double = 1) -> BlockTextColor {
-    let rgba = token.rgba(for: scheme, increasedContrast: isHighContrast)
+  func color(_ token: ShadowColorToken, opacity: Double = 1) -> BlockTextColor { color(.plain(token), opacity: opacity) }
+
+  func color(_ ink: FolioInk, opacity: Double = 1) -> BlockTextColor {
+    let rgba = ink.rgba(for: scheme, increasedContrast: isHighContrast)
     #if canImport(UIKit)
       return BlockTextColor(red: rgba.red, green: rgba.green, blue: rgba.blue, alpha: rgba.alpha * opacity)
     #else
@@ -67,12 +69,12 @@ nonisolated struct BlockTextTheme: Hashable {
   }
 
   /// The color words take: their own, that of a link, or the block's.
-  func inkToken(for inline: InlineStyle) -> ShadowColorToken {
-    if style.isDone { return .textSecondary }
-    if let color = inline.color { return FolioPalette.token(color) }
-    if case .url = inline.target { return .accentText }
-    if let color = style.color { return FolioPalette.token(color) }
-    return style.role == .caption ? .textSecondary : .textPrimary
+  func ink(for inline: InlineStyle) -> FolioInk {
+    if style.isDone { return .plain(.textSecondary) }
+    if let color = inline.color { return FolioPalette.ink(color) }
+    if case .url = inline.target { return .plain(.accentText) }
+    if let color = style.color { return FolioPalette.ink(color) }
+    return .plain(style.role == .caption ? .textSecondary : .textPrimary)
   }
 
   /// What lies under words: a highlight, or the well of inline code.
