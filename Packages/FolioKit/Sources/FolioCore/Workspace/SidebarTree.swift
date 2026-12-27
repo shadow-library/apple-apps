@@ -86,9 +86,10 @@ public struct SidebarTree: Sendable, Equatable {
     return lines
   }
 
-  /// Whether `PageWrites.move` takes these pages into a page, or to the top for nil, so that a drop is offered only where it works. A locked page is not known
-  /// here to stay in its place, and rows and what is inside them are not in the tree; the move itself has the last word.
+  /// Whether `PageWrites.move` takes these pages into a page, or to the top for nil, so that a drop is offered only where it works. A locked page is only
+  /// put in order where it is. Rows and what is inside them are not in the tree; the move itself has the last word.
   public func accepts(_ moved: [PageID], into target: PageID?) -> Bool {
+    guard moved.allSatisfy({ pages[$0]?.isLocked != true || parents[$0] == target }) else { return false }
     guard let target else { return true }
     guard let page = pages[target] else { return false }
     let path = Set(ancestors(of: target) + [target])

@@ -42,6 +42,17 @@ struct PageMoveTests {
     #expect(try await desk.outline() == ["a", " b", "  c"])
   }
 
+  @Test func shouldOfferALockedPageOnlyThePlacesAmongItsSiblings() async throws {
+    let desk = try TestDesk()
+    let home = try await desk.make("home")
+    let other = try await desk.make("other")
+    let locked = try await desk.make("locked", in: .page(home))
+    try await desk.pages.setLocked(true, locked)
+    let tree = try await desk.sidebar()
+    #expect(tree.accepts([locked], into: home) && !tree.accepts([locked], into: other) && !tree.accepts([locked], into: nil))
+    #expect(await desk.refusal { try await desk.pages.move([locked], to: .page(other)) } == .pageLocked)
+  }
+
   @Test func shouldTurnAPageIntoARowAndBackWithItsValues() async throws {
     let desk = try TestDesk()
     let database = try await desk.pages.createDatabase(DatabaseDraft(title: "Database", starter: DatabaseDraft.Starter())).page
