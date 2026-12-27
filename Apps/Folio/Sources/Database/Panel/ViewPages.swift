@@ -116,7 +116,7 @@ struct ViewsPage: View {
           .accessibilityIdentifier(DatabaseAccessibilityID.view(RowKey.make(view.id.uuid)))
           if !model.isLocked {
             Menu {
-              ViewMenuItems(model: model, view: view, ids: ids)
+              ViewMenuItems(model: model, view: view, ids: ids).shadowMenuContent()
             } label: {
               DatabaseMoreLabel(title: Text("Options for \(DatabaseWords.name(of: view))", tableName: "Database"))
             }
@@ -188,6 +188,7 @@ struct AddViewMenu<MenuLabel: View>: View {
         }
         .accessibilityIdentifier(DatabaseAccessibilityID.addLayout(layout.rawValue))
       }
+      .shadowMenuContent()
     } label: {
       label
     }
@@ -449,19 +450,22 @@ struct SortPage: View {
         .accessibilityIdentifier(DatabaseAccessibilityID.sortDirection(key))
       }
       Menu {
-        MoveMenuItems(
-          canMoveUp: index > 0, canMoveDown: index < sorts.count - 1, upIdentifier: DatabaseAccessibilityID.sortUp, downIdentifier: DatabaseAccessibilityID.sortDown
-        ) { step in
-          var sorts = sorts
-          sorts.swapAt(index, index + step)
-          model.setSorts(sorts)
+        Group {
+          MoveMenuItems(
+            canMoveUp: index > 0, canMoveDown: index < sorts.count - 1, upIdentifier: DatabaseAccessibilityID.sortUp, downIdentifier: DatabaseAccessibilityID.sortDown
+          ) { step in
+            var sorts = sorts
+            sorts.swapAt(index, index + step)
+            model.setSorts(sorts)
+          }
+          Button(role: .destructive) {
+            model.setSorts(sorts.filter { $0.field != sort.field })
+          } label: {
+            Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.sortRemove)
         }
-        Button(role: .destructive) {
-          model.setSorts(sorts.filter { $0.field != sort.field })
-        } label: {
-          Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
-        }
-        .accessibilityIdentifier(DatabaseAccessibilityID.sortRemove)
+        .shadowMenuContent()
       } label: {
         DatabaseMoreLabel(title: Text("Sort Options", tableName: "Database"))
       }
@@ -481,6 +485,7 @@ struct SortPage: View {
         }
         .accessibilityIdentifier(DatabaseAccessibilityID.sortField(RowKey.make(field.key.text)))
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Add Sort", tableName: "Database") }, icon: { Image(systemName: "plus") })
         .foregroundStyle(ShadowColor.accentText)

@@ -42,7 +42,7 @@ struct CodeLine: View {
     let name = CodeLanguages.name(of: shown.attributes.language)
     if context.isEditable {
       Menu {
-        LanguageChoices(context: context, id: id, language: shown.attributes.language)
+        LanguageChoices(context: context, id: id, language: shown.attributes.language).shadowMenuContent()
       } label: {
         HStack(spacing: Spacing.space1) {
           Text(verbatim: name)

@@ -35,9 +35,8 @@ struct DeletedTemplatesSheet: View {
           }
         }
       }
-      .confirmationDialog(
-        Text("Delete this template for good?", tableName: "Templates"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }),
-        titleVisibility: .visible, presenting: removing
+      .shadowAlert(
+        Text("Delete this template for good?", tableName: "Templates"), isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), presenting: removing
       ) { item in
         Button(role: .destructive) {
           perform { try await TemplateWrites($0).deleteForever(item.id) }
@@ -90,7 +89,7 @@ struct DeletedTemplatesSheet: View {
       Section {
         ForEach(shown.templates) { item in row(item) }
       } footer: {
-        if shown.days > 0 { Text("They stay here for at least \(shown.days) days. Then they are deleted for good.", tableName: "Templates") }
+        if shown.days > 0 { ShadowSectionFooter(Text("They stay here for at least \(shown.days) days. Then they are deleted for good.", tableName: "Templates")) }
       }
     }
     .scrollContentBackground(.hidden)

@@ -17,14 +17,16 @@ struct VersionListView<Menu: View>: View {
         Section {
           ForEach(day.versions) { version in
             row(version)
-              .contextMenu { menu(version) }
+              .contextMenu { menu(version).shadowMenuContent() }
               #if os(iOS)
                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                  Button(role: .destructive) {
+                  // Without the destructive role, which would take the row away before the question is answered.
+                  Button {
                     delete(version)
                   } label: {
                     Label(title: { Text("Delete", tableName: "History") }, icon: { Image(systemName: "trash") })
                   }
+                  .tint(ShadowColor.dangerSolid)
                   .accessibilityIdentifier(HistoryAccessibilityID.menuDelete)
                 }
               #endif

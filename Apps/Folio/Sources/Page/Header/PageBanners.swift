@@ -40,7 +40,7 @@ struct PageBanners: View {
         .accessibilityIdentifier(PageAccessibilityID.trashDelete)
       }
     }
-    .confirmationDialog(
+    .shadowConfirmationDialog(
       Text("Delete “\(PageTitle.shown(header.page.title))” forever?", tableName: "Page"), isPresented: $isDeleting, titleVisibility: .visible
     ) {
       Button(role: .destructive) {

@@ -32,7 +32,7 @@ struct LayoutGroupHeading: View {
       .shadowAnimation(.fast, value: isFolded)
     }
     .buttonStyle(.plain)
-    .contextMenu { menu }
+    .contextMenu { menu.shadowMenuContent() }
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: group.key, in: snapshot, text)))
     .accessibilityValue(isFolded ? Text("\(group.rows.count) rows, folded", tableName: "DatabaseLayouts") : Text("\(group.rows.count) rows", tableName: "DatabaseLayouts"))

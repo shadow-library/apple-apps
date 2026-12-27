@@ -1,6 +1,7 @@
 import FolioCore
 import Observation
 import ShadowAppShell
+import ShadowDesignSystem
 import SwiftUI
 
 /// What a sheet does, one thing at a time. A failure is said in the sheet, since the window under it can show nothing meanwhile.
@@ -64,7 +65,7 @@ private struct FailureAlert: ViewModifier {
   let work: SheetWork
 
   func body(content: Content) -> some View {
-    content.alert(
+    content.shadowAlert(
       Text(verbatim: work.failure?.headline ?? ""), isPresented: Binding(get: { work.failure != nil }, set: { if !$0 { work.failure = nil } }), presenting: work.failure
     ) { _ in
       Button(role: .cancel) {

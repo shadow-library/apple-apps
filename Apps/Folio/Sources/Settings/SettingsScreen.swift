@@ -15,7 +15,7 @@ struct SettingsScreen: View {
       Section {
         SettingsPageLink(page: .about)
       } footer: {
-        Text("What leaves this device is listed there.", tableName: "Settings")
+        ShadowSectionFooter(Text("What leaves this device is listed there.", tableName: "Settings"))
       }
     }
     .formStyle(.grouped)

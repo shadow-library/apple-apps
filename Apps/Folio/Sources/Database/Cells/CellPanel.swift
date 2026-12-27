@@ -57,7 +57,7 @@ extension View {
   @ViewBuilder
   fileprivate func presentsFailures(of window: FolioWindowModel) -> some View {
     #if os(iOS)
-      alert(
+      shadowAlert(
         Text(verbatim: window.failure?.headline ?? ""), isPresented: Binding(get: { window.failure != nil }, set: { if !$0 { window.failure = nil } }),
         presenting: window.failure
       ) { _ in

@@ -30,7 +30,7 @@ struct DeleteWorkspacePage: View {
     .disabled(deletion?.isRunning == true)
     .task { statistics = try? await services.workspace.read { try WorkspaceStatistics.load(in: $0) } }
     .task(id: services.sync.status) { unsent = await services.sync.runtime?.runRecord.unsentWrites ?? 0 }
-    .confirmationDialog(Text("Delete this workspace now?", tableName: "Settings"), isPresented: $isAsking, titleVisibility: .visible) {
+    .shadowConfirmationDialog(Text("Delete this workspace now?", tableName: "Settings"), isPresented: $isAsking, titleVisibility: .visible) {
       Button(role: .destructive) {
         delete()
       } label: {
@@ -81,7 +81,9 @@ struct DeleteWorkspacePage: View {
       NavigationLink(value: FolioPlace.settingsPage(.backups)) { Text("Save a Backup First", tableName: "Settings") }
         .accessibilityIdentifier(SettingsAccessibilityID.deleteBackup)
     } footer: {
-      Text("A backup holds everything that is on this device, attachments too, and makes an empty workspace exactly what it was. Keep it outside the app.", tableName: "Settings")
+      ShadowSectionFooter(
+        Text("A backup holds everything that is on this device, attachments too, and makes an empty workspace exactly what it was. Keep it outside the app.", tableName: "Settings")
+      )
     }
   }
 
@@ -121,7 +123,7 @@ struct DeleteWorkspacePage: View {
         }
       }
       .accessibilityIdentifier(SettingsAccessibilityID.deleteAgreeOthers)
-      TextField(text: $draft.typed, prompt: Text(verbatim: DeletionDraft.word)) { Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings") }
+      TextField(text: $draft.typed, prompt: Text(verbatim: DeletionDraft.word).shadowPrompt()) { Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings") }
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.characters)
@@ -143,7 +145,7 @@ struct DeleteWorkspacePage: View {
     } header: {
       Text("Confirm", tableName: "Settings")
     } footer: {
-      Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings").accessibilityHidden(true)
+      ShadowSectionFooter(Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings")).accessibilityHidden(true)
     }
   }
 

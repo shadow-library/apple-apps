@@ -63,7 +63,7 @@ private struct FileCard: View {
       }
     }
     .modifier(BlockCard())
-    .contextMenu { BlockMenuContent(context: context, id: id) }
+    .contextMenu { BlockMenuContent(context: context, id: id).shadowMenuContent() }
     .task(id: file.blob) { state = await services.attachments.isHere(file) ? .here : .elsewhere }
     .task(id: attempt) { if attempt > 0 { await load() } }
   }

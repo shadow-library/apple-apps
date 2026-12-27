@@ -59,7 +59,7 @@ struct TimelineRowLine: View {
     .contentShape(Rectangle())
     .onTapGesture { if !isEditing { LayoutActions(model).tap(row.id, extending: PointerModifiers.isExtending) } }
     .modifier(LayoutRowDrag(row: row, group: place.group, model: model))
-    .contextMenu { TimelineRowMenu(place: place, dated: dated, data: data, model: model, state: state, direction: direction) }
+    .contextMenu { TimelineRowMenu(place: place, dated: dated, data: data, model: model, state: state, direction: direction).shadowMenuContent() }
     .help(Text(verbatim: LayoutWords.title(of: row)))
     .accessibilityElement(children: isEditing ? .contain : .ignore)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: row)))
@@ -296,7 +296,7 @@ private struct TimelineBarView: View {
       .modifier(TimelineGrip(isPulled: canPull, row: row, group: group, model: model, gesture: pulling(.whole)))
       .overlay { if canPull { ends(days, width: width) } }
       .onHover { isHovering = $0 }
-      .contextMenu { TimelineRowMenu(place: RowPlace(row: row.id, group: group), dated: dated, data: data, model: model, state: state, direction: direction) }
+      .contextMenu { TimelineRowMenu(place: RowPlace(row: row.id, group: group), dated: dated, data: data, model: model, state: state, direction: direction).shadowMenuContent() }
       .help(Text(verbatim: "\(LayoutWords.title(of: row)) · \(RowDays.text(dated))"))
       .onChange(of: isPulling) { if !isPulling { state.cancelPull() } }
       .modifier(TimelineBarSpeech(isSpoken: speaks, row: row, dated: dated, isSelected: isSelected, model: model, snapshot: snapshot))

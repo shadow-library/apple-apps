@@ -148,24 +148,27 @@ private struct CalendarBar: View {
 
   private var options: some View {
     Menu {
-      ShadowMenuChoice(isSelected: mode == .month, identifier: DatabaseLayoutsAccessibilityID.calendarMonth) {
-        choose(.month)
-      } title: {
-        Text("Month", tableName: "DatabaseLayouts")
+      Group {
+        ShadowMenuChoice(isSelected: mode == .month, identifier: DatabaseLayoutsAccessibilityID.calendarMonth) {
+          choose(.month)
+        } title: {
+          Text("Month", tableName: "DatabaseLayouts")
+        }
+        ShadowMenuChoice(isSelected: mode == .week, identifier: DatabaseLayoutsAccessibilityID.calendarWeek) {
+          choose(.week)
+        } title: {
+          Text("Week", tableName: "DatabaseLayouts")
+        }
+        Divider()
+        Button {
+          state.showsUndated = true
+        } label: {
+          Label(title: { Text("No Date", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "tray") })
+        }
+        .badge(data.layout.undated.count)
+        .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarUndated)
       }
-      ShadowMenuChoice(isSelected: mode == .week, identifier: DatabaseLayoutsAccessibilityID.calendarWeek) {
-        choose(.week)
-      } title: {
-        Text("Week", tableName: "DatabaseLayouts")
-      }
-      Divider()
-      Button {
-        state.showsUndated = true
-      } label: {
-        Label(title: { Text("No Date", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "tray") })
-      }
-      .badge(data.layout.undated.count)
-      .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarUndated)
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Calendar Options", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "ellipsis") })
         .labelStyle(.iconOnly)

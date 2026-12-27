@@ -51,7 +51,7 @@ private struct NewerValueQuestion: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .confirmationDialog(Text("Replace this value?", tableName: "Database"), isPresented: $isAsking, titleVisibility: .visible) {
+      .shadowConfirmationDialog(Text("Replace this value?", tableName: "Database"), isPresented: $isAsking, titleVisibility: .visible) {
         Button(role: .destructive) {
           isReplacing = true
         } label: {

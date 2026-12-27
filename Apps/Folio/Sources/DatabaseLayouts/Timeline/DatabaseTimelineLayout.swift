@@ -127,26 +127,29 @@ private struct TimelineBar: View {
 
   private var options: some View {
     Menu {
-      if sizeClass == .compact {
-        ForEach(TimelineScale.allCases, id: \.self) { scale in
-          ShadowMenuChoice(isSelected: scale == self.scale, identifier: DatabaseLayoutsAccessibilityID.timelineScale(scale.rawValue)) {
-            choose(scale)
-          } title: {
-            Text(Self.name(of: scale))
+      Group {
+        if sizeClass == .compact {
+          ForEach(TimelineScale.allCases, id: \.self) { scale in
+            ShadowMenuChoice(isSelected: scale == self.scale, identifier: DatabaseLayoutsAccessibilityID.timelineScale(scale.rawValue)) {
+              choose(scale)
+            } title: {
+              Text(Self.name(of: scale))
+            }
           }
+          Divider()
         }
-        Divider()
+        ShadowMenuChoice(isSelected: !data.sharesLanes, identifier: DatabaseLayoutsAccessibilityID.timelineOwnLines) {
+          share(false)
+        } title: {
+          Text("One Row per Line", tableName: "DatabaseLayouts")
+        }
+        ShadowMenuChoice(isSelected: data.sharesLanes, identifier: DatabaseLayoutsAccessibilityID.timelineSharedLines) {
+          share(true)
+        } title: {
+          Text("Rows Share Lines", tableName: "DatabaseLayouts")
+        }
       }
-      ShadowMenuChoice(isSelected: !data.sharesLanes, identifier: DatabaseLayoutsAccessibilityID.timelineOwnLines) {
-        share(false)
-      } title: {
-        Text("One Row per Line", tableName: "DatabaseLayouts")
-      }
-      ShadowMenuChoice(isSelected: data.sharesLanes, identifier: DatabaseLayoutsAccessibilityID.timelineSharedLines) {
-        share(true)
-      } title: {
-        Text("Rows Share Lines", tableName: "DatabaseLayouts")
-      }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Timeline Options", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "ellipsis") })
         .labelStyle(.iconOnly)

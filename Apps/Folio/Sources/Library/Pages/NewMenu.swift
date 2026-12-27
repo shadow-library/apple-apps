@@ -10,20 +10,23 @@ struct NewMenu: View {
 
   var body: some View {
     Menu {
-      Section {
-        item(Text("New Page", tableName: "Workspace"), "doc.badge.plus", LibraryAccessibilityID.newMenuPage) { actions.new(.page, in: container) }
-        if container == .workspace {
-          item(Text("Quick Note", tableName: "Workspace"), "note.text.badge.plus", LibraryAccessibilityID.newMenuQuickNote) { actions.quickNote() }
+      Group {
+        Section {
+          item(Text("New Page", tableName: "Workspace"), "doc.badge.plus", LibraryAccessibilityID.newMenuPage) { actions.new(.page, in: container) }
+          if container == .workspace {
+            item(Text("Quick Note", tableName: "Workspace"), "note.text.badge.plus", LibraryAccessibilityID.newMenuQuickNote) { actions.quickNote() }
+          }
+          item(Text("New Database", tableName: "Workspace"), "tablecells", LibraryAccessibilityID.newMenuDatabase) { actions.new(.database, in: container) }
+          item(Text("New Folder", tableName: "Workspace"), "folder.badge.plus", LibraryAccessibilityID.newMenuFolder) { actions.new(.folder, in: container) }
         }
-        item(Text("New Database", tableName: "Workspace"), "tablecells", LibraryAccessibilityID.newMenuDatabase) { actions.new(.database, in: container) }
-        item(Text("New Folder", tableName: "Workspace"), "folder.badge.plus", LibraryAccessibilityID.newMenuFolder) { actions.new(.folder, in: container) }
-      }
-      Section {
-        item(Text("New from Template…", tableName: "Workspace"), "square.on.square.dashed", LibraryAccessibilityID.newMenuTemplate) {
-          actions.window.navigator.sheet = .templatePicker(.newPage(container))
+        Section {
+          item(Text("New from Template…", tableName: "Workspace"), "square.on.square.dashed", LibraryAccessibilityID.newMenuTemplate) {
+            actions.window.navigator.sheet = .templatePicker(.newPage(container))
+          }
+          item(Text("Import…", tableName: "Workspace"), "square.and.arrow.down", LibraryAccessibilityID.newMenuImport) { actions.window.navigator.sheet = .importFiles([]) }
         }
-        item(Text("Import…", tableName: "Workspace"), "square.and.arrow.down", LibraryAccessibilityID.newMenuImport) { actions.window.navigator.sheet = .importFiles([]) }
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("New", tableName: "Workspace") }, icon: { Image(systemName: "square.and.pencil") })
     } primaryAction: {

@@ -84,7 +84,7 @@ private struct GridHeading: View {
   private var content: some View {
     if ShadowDensity.current == .touch {
       Menu {
-        GridColumnMenu(field: field, model: model, state: state)
+        GridColumnMenu(field: field, model: model, state: state).shadowMenuContent()
       } label: {
         label.contentShape(Rectangle())
       }
@@ -107,7 +107,7 @@ private struct GridHeading: View {
           .accessibilityAction { select() }
           .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.tableColumn(field.key))
         Menu {
-          GridColumnMenu(field: field, model: model, state: state)
+          GridColumnMenu(field: field, model: model, state: state).shadowMenuContent()
         } label: {
           Label(title: { Text("Column Options", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "chevron.down").imageScale(.small) }).labelStyle(.iconOnly)
         }
@@ -121,7 +121,7 @@ private struct GridHeading: View {
         .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.tableColumnMenu(field.key))
       }
       .background(state.movingColumn == field.key ? ShadowColor.accentSoft : isHovering ? ShadowColor.bgHover : .clear)
-      .contextMenu { GridColumnMenu(field: field, model: model, state: state) }
+      .contextMenu { GridColumnMenu(field: field, model: model, state: state).shadowMenuContent() }
     }
   }
 
@@ -234,7 +234,7 @@ private struct GridCalculationCell: View {
     let function = model.view?.options.calculations[column.id]
     let isNewer = model.view?.options.hasUnknownCalculation(of: column.id) == true
     Menu {
-      GridCalculationChoices(field: column.field, model: model)
+      GridCalculationChoices(field: column.field, model: model).shadowMenuContent()
     } label: {
       HStack(spacing: Spacing.space1) {
         if let function, let value {

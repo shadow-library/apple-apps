@@ -62,7 +62,7 @@ struct PageFolderView: View {
 
   private var addMenu: some View {
     Menu {
-      FolderAddItems(model: model)
+      FolderAddItems(model: model).shadowMenuContent()
     } label: {
       Label {
         Text("Add", tableName: "Page")
@@ -87,13 +87,16 @@ struct PageFolderView: View {
     }
     .buttonStyle(.plain)
     .contextMenu {
-      if isEditable {
-        Section {
-          step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
-          step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+      Group {
+        if isEditable {
+          Section {
+            step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
+            step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+          }
         }
+        PageActionsMenu(page: page.id)
       }
-      PageActionsMenu(page: page.id)
+      .shadowMenuContent()
     }
     .accessibilityActions {
       if isEditable {

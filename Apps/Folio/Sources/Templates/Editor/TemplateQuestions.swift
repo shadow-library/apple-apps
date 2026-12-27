@@ -35,7 +35,7 @@ struct TemplateQuestionsSection: View {
       Text("Questions", tableName: "Templates").setupHeader()
     } footer: {
       if form.isEmpty {
-        Text("Asked before the page is made. Each answer fills in a variable of the content.", tableName: "Templates")
+        ShadowSectionFooter(Text("Asked before the page is made. Each answer fills in a variable of the content.", tableName: "Templates"))
       }
     }
   }
@@ -102,13 +102,16 @@ private struct QuestionRow: View {
       }
     #endif
     .contextMenu {
-      button(.edit).accessibilityIdentifier(TemplatesAccessibilityID.questionEdit)
-      button(.copy).accessibilityIdentifier(TemplatesAccessibilityID.questionCopy)
-      Divider()
-      button(.move(.up)).disabled(!ListOrder.canMove(field.key, .up, in: keys)).accessibilityIdentifier(TemplatesAccessibilityID.questionUp)
-      button(.move(.down)).disabled(!ListOrder.canMove(field.key, .down, in: keys)).accessibilityIdentifier(TemplatesAccessibilityID.questionDown)
-      Divider()
-      button(.delete).accessibilityIdentifier(TemplatesAccessibilityID.questionDelete)
+      Group {
+        button(.edit).accessibilityIdentifier(TemplatesAccessibilityID.questionEdit)
+        button(.copy).accessibilityIdentifier(TemplatesAccessibilityID.questionCopy)
+        Divider()
+        button(.move(.up)).disabled(!ListOrder.canMove(field.key, .up, in: keys)).accessibilityIdentifier(TemplatesAccessibilityID.questionUp)
+        button(.move(.down)).disabled(!ListOrder.canMove(field.key, .down, in: keys)).accessibilityIdentifier(TemplatesAccessibilityID.questionDown)
+        Divider()
+        button(.delete).accessibilityIdentifier(TemplatesAccessibilityID.questionDelete)
+      }
+      .shadowMenuContent()
     }
     .accessibilityElement(children: .combine)
     .accessibilityActions {

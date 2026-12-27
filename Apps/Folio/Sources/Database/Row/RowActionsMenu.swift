@@ -87,6 +87,7 @@ struct SelectionBar: View {
         }
         .accessibilityIdentifier(DatabaseAccessibilityID.selectionField(RowKey.make(choice.key.text)))
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Set Value", tableName: "Database") }, icon: { Image(systemName: "square.and.pencil") })
         .labelStyle(.titleAndIcon)
@@ -100,38 +101,41 @@ struct SelectionBar: View {
 
   private func more(_ rows: [PageID]) -> some View {
     Menu {
-      Button {
-        model.selectAll()
-      } label: {
-        Label(title: { Text("Select All", tableName: "Database") }, icon: { Image(systemName: "checkmark.circle") })
-      }
-      .accessibilityIdentifier(DatabaseAccessibilityID.selectionAll)
-      Button {
-        model.copy(rows)
-      } label: {
-        Label(title: { Text("Copy", tableName: "Database") }, icon: { Image(systemName: "doc.on.doc") })
-      }
-      .accessibilityIdentifier(DatabaseAccessibilityID.selectionCopy)
-      if sizeClass == .compact {
+      Group {
         Button {
-          model.duplicate(rows)
+          model.selectAll()
         } label: {
-          Label(title: { Text("Duplicate", tableName: "Database") }, icon: { Image(systemName: "plus.square.on.square") })
+          Label(title: { Text("Select All", tableName: "Database") }, icon: { Image(systemName: "checkmark.circle") })
         }
-        .accessibilityIdentifier(DatabaseAccessibilityID.selectionDuplicate)
+        .accessibilityIdentifier(DatabaseAccessibilityID.selectionAll)
         Button {
-          model.window.navigator.sheet = .move(rows)
+          model.copy(rows)
         } label: {
-          Label(title: { Text("Move to…", tableName: "Database") }, icon: { Image(systemName: "arrow.right.doc.on.clipboard") })
+          Label(title: { Text("Copy", tableName: "Database") }, icon: { Image(systemName: "doc.on.doc") })
         }
-        .accessibilityIdentifier(DatabaseAccessibilityID.selectionMove)
-        Button {
-          model.window.navigator.sheet = .export(.pages(rows))
-        } label: {
-          Label(title: { Text("Export…", tableName: "Database") }, icon: { Image(systemName: "square.and.arrow.up") })
+        .accessibilityIdentifier(DatabaseAccessibilityID.selectionCopy)
+        if sizeClass == .compact {
+          Button {
+            model.duplicate(rows)
+          } label: {
+            Label(title: { Text("Duplicate", tableName: "Database") }, icon: { Image(systemName: "plus.square.on.square") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.selectionDuplicate)
+          Button {
+            model.window.navigator.sheet = .move(rows)
+          } label: {
+            Label(title: { Text("Move to…", tableName: "Database") }, icon: { Image(systemName: "arrow.right.doc.on.clipboard") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.selectionMove)
+          Button {
+            model.window.navigator.sheet = .export(.pages(rows))
+          } label: {
+            Label(title: { Text("Export…", tableName: "Database") }, icon: { Image(systemName: "square.and.arrow.up") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.selectionExport)
         }
-        .accessibilityIdentifier(DatabaseAccessibilityID.selectionExport)
       }
+      .shadowMenuContent()
     } label: {
       DatabaseMoreLabel(title: Text("More", tableName: "Database"))
     }

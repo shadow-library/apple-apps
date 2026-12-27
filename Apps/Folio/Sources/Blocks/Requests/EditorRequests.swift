@@ -190,7 +190,7 @@ private struct IntakeAlert: ViewModifier {
 
   func body(content: Content) -> some View {
     let problem = isActive && intake.progress == nil ? intake.problems.presented : nil
-    content.alert(
+    content.shadowAlert(
       Text(verbatim: problem?.headline ?? ""), isPresented: Binding(get: { problem != nil }, set: { if !$0 { intake.problems = [] } }), presenting: problem
     ) { _ in
       Button(role: .cancel) {

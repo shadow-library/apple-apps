@@ -120,7 +120,7 @@ struct ExportedView: View {
         LeftOutNames(
           Text("\(outcome.missing.count) attachments are missing from this file", tableName: "Transfer"), names: outcome.missing, identifier: TransferAccessibilityID.exportMissing)
       } footer: {
-        Text("They are on none of your devices, or could not be downloaded. Check your connection, then export again.", tableName: "Transfer")
+        ShadowSectionFooter(Text("They are on none of your devices, or could not be downloaded. Check your connection, then export again.", tableName: "Transfer"))
       }
     }
     if outcome.lacksNewerChanges {
@@ -153,7 +153,7 @@ struct ExportedView: View {
         }
         .accessibilityIdentifier(TransferAccessibilityID.exportKept)
       } footer: {
-        Text("Shadow Folio brings all of it back when you import this file.", tableName: "Transfer")
+        ShadowSectionFooter(Text("Shadow Folio brings all of it back when you import this file.", tableName: "Transfer"))
       }
     }
   }

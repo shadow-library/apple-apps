@@ -107,7 +107,7 @@ struct PageCoverView: View {
       .padding(Spacing.space3)
     } else {
       Menu {
-        CoverMenuItems(model: model, cover: cover, isNewer: false)
+        CoverMenuItems(model: model, cover: cover, isNewer: false).shadowMenuContent()
       } label: {
         Label {
           Text("Change Cover", tableName: "Page")
@@ -179,6 +179,7 @@ struct CoverMenuItems: View {
             Text(FolioPalette.name(color))
           }
         }
+        .shadowMenuContent()
       } label: {
         Label {
           Text("Color", tableName: "Page")
@@ -191,16 +192,19 @@ struct CoverMenuItems: View {
     if case .image(_, let place) = cover {
       Section {
         Menu {
-          choice(place, CoverPlacement.first, Text("Top", tableName: "Page"), PageAccessibilityID.coverTop)
-          choice(place, CoverPlacement.middle, Text("Middle", tableName: "Page"), PageAccessibilityID.coverMiddle)
-          choice(place, CoverPlacement.last, Text("Bottom", tableName: "Page"), PageAccessibilityID.coverBottom)
-          Divider()
-          Button {
-            model.coverPlace = place
-          } label: {
-            Text("Move Picture…", tableName: "Page")
+          Group {
+            choice(place, CoverPlacement.first, Text("Top", tableName: "Page"), PageAccessibilityID.coverTop)
+            choice(place, CoverPlacement.middle, Text("Middle", tableName: "Page"), PageAccessibilityID.coverMiddle)
+            choice(place, CoverPlacement.last, Text("Bottom", tableName: "Page"), PageAccessibilityID.coverBottom)
+            Divider()
+            Button {
+              model.coverPlace = place
+            } label: {
+              Text("Move Picture…", tableName: "Page")
+            }
+            .accessibilityIdentifier(PageAccessibilityID.coverMove)
           }
-          .accessibilityIdentifier(PageAccessibilityID.coverMove)
+          .shadowMenuContent()
         } label: {
           Label {
             Text("Position", tableName: "Page")

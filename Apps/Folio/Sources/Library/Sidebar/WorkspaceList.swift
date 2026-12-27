@@ -146,8 +146,11 @@ struct WorkspaceList: View {
           .accessibilityIdentifier(LibraryAccessibilityID.favorite(line.page.id))
           .choosing(line.id, in: outline)
           .contextMenu {
-            PageActionsMenu(page: line.page.id, known: line.page)
-            FavoriteStepItems(page: line.page.id, actions: actions)
+            Group {
+              PageActionsMenu(page: line.page.id, known: line.page)
+              FavoriteStepItems(page: line.page.id, actions: actions)
+            }
+            .shadowMenuContent()
           }
           #if os(iOS)
             .modifier(
@@ -215,7 +218,7 @@ struct WorkspaceList: View {
           .accessibilityIdentifier(LibraryAccessibilityID.tag(item.tag.id))
           .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.tag(item.tag.id))) })
           .takesPages { actions.add(item.tag, to: $0) }
-          .contextMenu { TagActionsMenu(tag: item.tag, editing: editing) }
+          .contextMenu { TagActionsMenu(tag: item.tag, editing: editing).shadowMenuContent() }
           .tag(SidebarItem.place(.tag(item.tag.id)))
           .typeSelectEquivalent(Text(verbatim: item.tag.name))
       }

@@ -32,9 +32,8 @@ struct TrashScreen: View {
       }
       .shadowScreen(.pushed)
       .task(id: attempt) { await trash.run { services.workspace.observe(TrashList.kinds) { try TrashList.load(in: $0) } } }
-      .confirmationDialog(
-        Text("Delete this page forever?", tableName: "Workspace"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
-        titleVisibility: .visible, presenting: deleting
+      .shadowAlert(
+        Text("Delete this page forever?", tableName: "Workspace"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), presenting: deleting
       ) { item in
         Button(role: .destructive) {
           window.perform(LibraryErrors.headline) { try await PageWrites(services.workspace).deleteForever([item.id]) }
@@ -56,7 +55,7 @@ struct TrashScreen: View {
           Text("“\(PageWords.title(item.page))” is deleted on all your devices. This can’t be undone.", tableName: "Workspace")
         }
       }
-      .confirmationDialog(Text("Empty the trash?", tableName: "Workspace"), isPresented: $isEmptying, titleVisibility: .visible) {
+      .shadowConfirmationDialog(Text("Empty the trash?", tableName: "Workspace"), isPresented: $isEmptying, titleVisibility: .visible) {
         Button(role: .destructive) {
           empty()
         } label: {
@@ -166,12 +165,15 @@ private struct TrashRow: View {
     }
     .padding(.vertical, Spacing.space1)
     .contextMenu {
-      Button(action: open) { Label(title: { Text("Open", tableName: "Workspace") }, icon: { Image(systemName: "arrow.up.forward") }) }
-        .accessibilityIdentifier(LibraryAccessibilityID.trashMenuOpen)
-      Button(action: restore) { Label(title: { Text("Restore", tableName: "Workspace") }, icon: { Image(systemName: "arrow.uturn.backward") }) }
-        .accessibilityIdentifier(LibraryAccessibilityID.trashMenuRestore)
-      Button(role: .destructive, action: delete) { Label(title: { Text("Delete Forever…", tableName: "Workspace") }, icon: { Image(systemName: "trash") }) }
-        .accessibilityIdentifier(LibraryAccessibilityID.trashMenuDelete)
+      Group {
+        Button(action: open) { Label(title: { Text("Open", tableName: "Workspace") }, icon: { Image(systemName: "arrow.up.forward") }) }
+          .accessibilityIdentifier(LibraryAccessibilityID.trashMenuOpen)
+        Button(action: restore) { Label(title: { Text("Restore", tableName: "Workspace") }, icon: { Image(systemName: "arrow.uturn.backward") }) }
+          .accessibilityIdentifier(LibraryAccessibilityID.trashMenuRestore)
+        Button(role: .destructive, action: delete) { Label(title: { Text("Delete Forever…", tableName: "Workspace") }, icon: { Image(systemName: "trash") }) }
+          .accessibilityIdentifier(LibraryAccessibilityID.trashMenuDelete)
+      }
+      .shadowMenuContent()
     }
     .swipeActions(edge: .leading) {
       Button(action: restore) { Label(title: { Text("Restore", tableName: "Workspace") }, icon: { Image(systemName: "arrow.uturn.backward") }) }

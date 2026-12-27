@@ -70,7 +70,7 @@ private struct TemplateCard: View {
     }
     .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.shadowCard) })
     .overlay { if isTargeted { RoundedRectangle(cornerRadius: ShadowCardMetrics().cornerRadius, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2) } }
-    .contextMenu { menu }
+    .contextMenu { menu.shadowMenuContent() }
     .draggable(TemplateDragItem(template: template.id))
     .dropDestination(for: TemplateDragItem.self) { items, _ in
       items.first.map { model.move($0.template, onto: template.id, in: order) } ?? false

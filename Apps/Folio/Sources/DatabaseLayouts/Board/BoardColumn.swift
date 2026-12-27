@@ -94,7 +94,7 @@ private struct BoardColumnHeading: View {
       }
       if group != nil {
         Menu {
-          menu
+          menu.shadowMenuContent()
         } label: {
           Label(title: { Text("Column Options", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "ellipsis") })
             .labelStyle(.iconOnly)

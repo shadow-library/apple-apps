@@ -102,7 +102,7 @@ struct StartPage: View {
           ShadowSectionHeader(Text("Recently edited", tableName: "Workspace"))
           ForEach(edited) { page in
             PageListRow(page: page, identifier: LibraryAccessibilityID.homeEdited(page.id)) { navigator.open(.page(page.id)) }
-              .contextMenu { PageActionsMenu(page: page.id, known: page.page) }
+              .contextMenu { PageActionsMenu(page: page.id, known: page.page).shadowMenuContent() }
           }
         }
       }
@@ -117,7 +117,7 @@ struct StartPage: View {
     }
     .buttonStyle(.plain)
     .accessibilityIdentifier(identifier)
-    .contextMenu { PageActionsMenu(page: page.id, known: page) }
+    .contextMenu { PageActionsMenu(page: page.id, known: page).shadowMenuContent() }
   }
 
   private var empty: some View {

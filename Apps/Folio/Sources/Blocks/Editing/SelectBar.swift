@@ -41,7 +41,10 @@ struct SelectBar: View {
             context.perform { $0.delete(ids) == nil ? nil : $0.select(.none) }
           }
           Menu {
-            if let id = ids.first { BlockMenuContent(context: context, id: id) }
+            Group {
+              if let id = ids.first { BlockMenuContent(context: context, id: id) }
+            }
+            .shadowMenuContent()
           } label: {
             Image(systemName: "ellipsis").frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget).contentShape(Rectangle())
           }

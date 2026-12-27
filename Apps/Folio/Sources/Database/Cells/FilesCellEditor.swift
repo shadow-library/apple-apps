@@ -131,29 +131,32 @@ struct FilesCellEditor: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(DatabaseAccessibilityID.cellFile(RowKey.make(file.blob.description)))
       Menu {
-        // Several rows each have files of their own around this one.
-        if cell.rows.count == 1 {
-          Button {
-            move(file, by: -1)
-          } label: {
-            Label(title: { Text("Move Up", tableName: "Database") }, icon: { Image(systemName: "arrow.up") })
+        Group {
+          // Several rows each have files of their own around this one.
+          if cell.rows.count == 1 {
+            Button {
+              move(file, by: -1)
+            } label: {
+              Label(title: { Text("Move Up", tableName: "Database") }, icon: { Image(systemName: "arrow.up") })
+            }
+            .disabled(index == 0)
+            .accessibilityIdentifier(DatabaseAccessibilityID.cellFileUp)
+            Button {
+              move(file, by: 1)
+            } label: {
+              Label(title: { Text("Move Down", tableName: "Database") }, icon: { Image(systemName: "arrow.down") })
+            }
+            .disabled(index == files.count - 1)
+            .accessibilityIdentifier(DatabaseAccessibilityID.cellFileDown)
           }
-          .disabled(index == 0)
-          .accessibilityIdentifier(DatabaseAccessibilityID.cellFileUp)
-          Button {
-            move(file, by: 1)
+          Button(role: .destructive) {
+            change { $0.filter { $0 != file } }
           } label: {
-            Label(title: { Text("Move Down", tableName: "Database") }, icon: { Image(systemName: "arrow.down") })
+            Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
           }
-          .disabled(index == files.count - 1)
-          .accessibilityIdentifier(DatabaseAccessibilityID.cellFileDown)
+          .accessibilityIdentifier(DatabaseAccessibilityID.cellFileRemove)
         }
-        Button(role: .destructive) {
-          change { $0.filter { $0 != file } }
-        } label: {
-          Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
-        }
-        .accessibilityIdentifier(DatabaseAccessibilityID.cellFileRemove)
+        .shadowMenuContent()
       } label: {
         DatabaseMoreLabel(title: Text("Options for \(file.name)", tableName: "Database"))
       }

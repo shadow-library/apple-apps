@@ -11,7 +11,7 @@ private struct DeletionNotice: ViewModifier {
   let deletion: WorkspaceDeletion
 
   func body(content: Content) -> some View {
-    content.alert(
+    content.shadowAlert(
       deletion.notice?.title ?? Text(verbatim: ""), isPresented: Binding(get: { deletion.notice != nil }, set: { if !$0 { deletion.notice = nil } }), presenting: deletion.notice
     ) { _ in
       Button(role: .cancel) {

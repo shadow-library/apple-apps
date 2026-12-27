@@ -174,18 +174,21 @@ private struct CalendarDayCell: View {
     .simultaneousGesture(TapGesture(count: 2).onEnded { LayoutActions(model).addRow(on: day, snapshot) })
     .onHover { isHovering = $0 }
     .contextMenu {
-      Button {
-        LayoutActions(model).addRow(on: day, snapshot)
-      } label: {
-        Label(title: { Text("New Row", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "plus") })
+      Group {
+        Button {
+          LayoutActions(model).addRow(on: day, snapshot)
+        } label: {
+          Label(title: { Text("New Row", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "plus") })
+        }
+        .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarMenuNewRow)
+        Button {
+          state.opened = day
+        } label: {
+          Label(title: { Text("Show Rows", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "list.bullet") })
+        }
+        .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarMenuShowRows)
       }
-      .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarMenuNewRow)
-      Button {
-        state.opened = day
-      } label: {
-        Label(title: { Text("Show Rows", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "list.bullet") })
-      }
-      .accessibilityIdentifier(DatabaseLayoutsAccessibilityID.calendarMenuShowRows)
+      .shadowMenuContent()
     }
     .popover(isPresented: isOpened) { CalendarDayList(day: day, model: model, state: state, snapshot: snapshot, data: data).frame(width: 300).frame(maxHeight: 420).shadowTheme() }
     .accessibilityElement(children: .ignore)
@@ -268,7 +271,7 @@ struct CalendarBarView: View {
           .onTapGesture { LayoutActions(model).tap(row.id, extending: PointerModifiers.isExtending) }
           .onHover { isHovering = $0 }
           .modifier(LayoutRowDrag(row: row, group: nil, model: model))
-          .contextMenu { LayoutRowMenu(row: row.id, group: nil, model: model) }
+          .contextMenu { LayoutRowMenu(row: row.id, group: nil, model: model).shadowMenuContent() }
           .help(Text(verbatim: LayoutWords.title(of: row)))
       }
     }

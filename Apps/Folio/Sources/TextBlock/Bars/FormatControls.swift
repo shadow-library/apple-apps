@@ -77,6 +77,7 @@ struct TurnIntoMenu: View {
         }
         .disabled(controller.input.commands?.canPerform(kind.command) == false)
       }
+      .shadowMenuContent()
     } label: {
       Label {
         Text("Turn Into", tableName: "TextBlock")
@@ -100,16 +101,19 @@ struct TextColorMenu: View {
   var body: some View {
     let style = controller.selectionStyle
     Menu {
-      Section {
-        choices(style.color, "color") { controller.restyle(.color($0)) }
-      } header: {
-        Text("Text color", tableName: "TextBlock")
+      Group {
+        Section {
+          choices(style.color, "color") { controller.restyle(.color($0)) }
+        } header: {
+          Text("Text color", tableName: "TextBlock")
+        }
+        Section {
+          choices(style.highlight, "highlight") { controller.restyle(.highlight($0)) }
+        } header: {
+          Text("Highlight color", tableName: "TextBlock")
+        }
       }
-      Section {
-        choices(style.highlight, "highlight") { controller.restyle(.highlight($0)) }
-      } header: {
-        Text("Highlight color", tableName: "TextBlock")
-      }
+      .shadowMenuContent()
     } label: {
       Label {
         Text("Color", tableName: "TextBlock")

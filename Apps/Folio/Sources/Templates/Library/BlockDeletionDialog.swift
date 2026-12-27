@@ -10,8 +10,8 @@ struct BlockDeletionDialog<Block>: ViewModifier {
   let delete: (Block) -> Void
 
   func body(content: Content) -> some View {
-    content.confirmationDialog(
-      Text("Delete this reusable block?", tableName: "Templates"), isPresented: Binding(get: { block != nil }, set: { if !$0 { block = nil } }), titleVisibility: .visible,
+    content.shadowAlert(
+      Text("Delete this reusable block?", tableName: "Templates"), isPresented: Binding(get: { block != nil }, set: { if !$0 { block = nil } }),
       presenting: block
     ) { block in
       Button(role: .destructive) {

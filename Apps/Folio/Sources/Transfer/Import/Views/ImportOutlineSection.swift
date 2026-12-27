@@ -13,7 +13,7 @@ struct ImportOutlineSection: View {
       } header: {
         ShadowSectionHeader(Text("Pages", tableName: "Import"))
       } footer: {
-        if model.draft?.totals.rows ?? 0 > 0 { Text("Rows of a database are counted, not listed.", tableName: "Import") }
+        if model.draft?.totals.rows ?? 0 > 0 { ShadowSectionFooter(Text("Rows of a database are counted, not listed.", tableName: "Import")) }
       }
     }
   }

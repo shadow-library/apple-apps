@@ -30,7 +30,7 @@ struct PageTitleField: View {
   }
 
   private var field: some View {
-    TextField(text: text, selection: $selection, prompt: Text("Untitled", tableName: "Page").foregroundStyle(ShadowColor.textPlaceholder), axis: .vertical) {
+    TextField(text: text, selection: $selection, prompt: Text("Untitled", tableName: "Page").foregroundStyle(ShadowColor.textPlaceholder).shadowPrompt(), axis: .vertical) {
       Text("Page title", tableName: "Page")
     }
     .textFieldStyle(.plain)

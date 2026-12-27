@@ -106,7 +106,7 @@ struct ConditionLine: View {
       }
     }
     .padding(.leading, BlockMeasure.barInset)
-    .contextMenu { BlockMenuContent(context: context, id: block.id) }
+    .contextMenu { BlockMenuContent(context: context, id: block.id).shadowMenuContent() }
   }
 }
 
@@ -172,6 +172,7 @@ struct DatabaseLine: View {
               Text(verbatim: view.name)
             }
           }
+          .shadowMenuContent()
         } label: {
           HStack(spacing: Spacing.space1) {
             Text(verbatim: views.first { $0.id == shownView(views) }?.name ?? "").lineLimit(1)
@@ -187,7 +188,7 @@ struct DatabaseLine: View {
         .accessibilityIdentifier(BlocksAccessibilityID.part(.database, block.id))
       }
     }
-    .contextMenu { BlockMenuContent(context: context, id: block.id) }
+    .contextMenu { BlockMenuContent(context: context, id: block.id).shadowMenuContent() }
   }
 
   private func shownView(_ views: [BlockSurface.ViewChoice]) -> ViewID? {

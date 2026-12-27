@@ -45,7 +45,7 @@ struct ExportForm: View {
           .accessibilityIdentifier(TransferAccessibilityID.exportSummary(model.choices.kind.rawValue))
       } footer: {
         if model.choices.kind == .pages || model.choices.kind == .backup {
-          Text("It is not encrypted, so anyone who has the file can read it.", tableName: "Transfer")
+          ShadowSectionFooter(Text("It is not encrypted, so anyone who has the file can read it.", tableName: "Transfer"))
         }
       }
     }
@@ -71,9 +71,9 @@ struct ExportForm: View {
       } footer: {
         if model.choices.takesEveryAttachment, overview.distantAttachments > 0 {
           if model.canFetch {
-            Text("\(overview.distantAttachments) attachments are not on this device and are downloaded first.", tableName: "Transfer")
+            ShadowSectionFooter(Text("\(overview.distantAttachments) attachments are not on this device and are downloaded first.", tableName: "Transfer"))
           } else {
-            Text("\(overview.distantAttachments) attachments are not on this device and will be missing.", tableName: "Transfer")
+            ShadowSectionFooter(Text("\(overview.distantAttachments) attachments are not on this device and will be missing.", tableName: "Transfer"))
           }
         }
       }
@@ -109,7 +109,7 @@ private struct ExportOptionsSection: View {
         properties
       } footer: {
         if !model.choices.includesProperties {
-          Text("Without them, Shadow Folio can bring back only what a text file says.", tableName: "Transfer")
+          ShadowSectionFooter(Text("Without them, Shadow Folio can bring back only what a text file says.", tableName: "Transfer"))
         }
       }
     case .html:

@@ -40,7 +40,7 @@ struct RowCard: View {
     .contentShape(shape)
     .onTapGesture { tap() }
     .onHover { isHovering = $0 }
-    .contextMenu { LayoutRowMenu(row: row.id, group: group, model: model) }
+    .contextMenu { LayoutRowMenu(row: row.id, group: group, model: model).shadowMenuContent() }
     .accessibilityElement(children: isEditing ? .contain : .ignore)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: row)))
     .accessibilityValue(Text(verbatim: RowSpeech.text(row, fields, ValueText(shown: snapshot.lookup))))

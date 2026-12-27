@@ -47,7 +47,7 @@ private struct CheckSection: View {
     } header: {
       Text("Check", tableName: "Settings")
     } footer: {
-      Text("Looks for pages that have lost their place, content this version can’t read and missing attachments. Nothing is changed.", tableName: "Settings")
+      ShadowSectionFooter(Text("Looks for pages that have lost their place, content this version can’t read and missing attachments. Nothing is changed.", tableName: "Settings"))
     }
   }
 }
@@ -159,9 +159,10 @@ private struct RebuildSection: View {
     } header: {
       Text("Repair", tableName: "Settings")
     } footer: {
-      Text(
-        "Builds the index of your workspace again, which helps when a list or the search leaves something out, and brings back pages that have lost their place. Nothing you wrote is changed or deleted.",
-        tableName: "Settings")
+      ShadowSectionFooter(
+        Text(
+          "Builds the index of your workspace again, which helps when a list or the search leaves something out, and brings back pages that have lost their place. Nothing you wrote is changed or deleted.",
+          tableName: "Settings"))
     }
   }
 
@@ -205,7 +206,7 @@ private struct RestoreSection: View {
     } header: {
       Text("Go back", tableName: "Settings")
     } footer: {
-      Text("A backup comes in as a copy beside what you have now, and replaces nothing.", tableName: "Settings")
+      ShadowSectionFooter(Text("A backup comes in as a copy beside what you have now, and replaces nothing.", tableName: "Settings"))
     }
     .picksBackup(isPresented: $isPicking) {
       backup = $0
@@ -237,7 +238,8 @@ private struct PhraseSection: View {
     } header: {
       Text("If you lose your devices", tableName: "Settings")
     } footer: {
-      Text("With a recovery phrase you can open the copy in your storage on a new device. Without one, only a device that still has the workspace can.", tableName: "Settings")
+      ShadowSectionFooter(
+        Text("With a recovery phrase you can open the copy in your storage on a new device. Without one, only a device that still has the workspace can.", tableName: "Settings"))
     }
     .sheet(isPresented: $isShowingKeys) { SyncSheet(sync: services.sync, start: .overview) }
   }

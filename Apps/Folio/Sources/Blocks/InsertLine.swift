@@ -62,28 +62,31 @@ struct InsertMenu<Label: View>: View {
 
   var body: some View {
     Menu {
-      ForEach(InsertCommand.groups(isTemplate: context.surface.template != nil), id: \.group) { group in
-        Section(BlockNames.title(of: group.group)) {
-          ForEach(group.commands) { command in
-            Button {
-              InsertCommand.run(command, in: context, at: anchor)
-            } label: {
-              SwiftUI.Label(BlockNames.title(of: command), systemImage: BlockNames.systemImage(of: command))
+      Group {
+        ForEach(InsertCommand.groups(isTemplate: context.surface.template != nil), id: \.group) { group in
+          Section(BlockNames.title(of: group.group)) {
+            ForEach(group.commands) { command in
+              Button {
+                InsertCommand.run(command, in: context, at: anchor)
+              } label: {
+                SwiftUI.Label(BlockNames.title(of: command), systemImage: BlockNames.systemImage(of: command))
+              }
+              .accessibilityIdentifier(BlocksAccessibilityID.insert(command.id))
             }
-            .accessibilityIdentifier(BlocksAccessibilityID.insert(command.id))
+          }
+        }
+        if context.surface.template == nil {
+          Section {
+            Button {
+              InsertCommand.runTemplate(in: context, at: anchor)
+            } label: {
+              SwiftUI.Label(String(localized: "From Template…", table: "Blocks"), systemImage: "doc.on.doc")
+            }
+            .accessibilityIdentifier(BlocksAccessibilityID.insert("template"))
           }
         }
       }
-      if context.surface.template == nil {
-        Section {
-          Button {
-            InsertCommand.runTemplate(in: context, at: anchor)
-          } label: {
-            SwiftUI.Label(String(localized: "From Template…", table: "Blocks"), systemImage: "doc.on.doc")
-          }
-          .accessibilityIdentifier(BlocksAccessibilityID.insert("template"))
-        }
-      }
+      .shadowMenuContent()
     } label: {
       label
     }

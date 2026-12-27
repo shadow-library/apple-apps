@@ -51,7 +51,7 @@ struct PageBreadcrumb: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(.plain)
-    .contextMenu { PageActionsMenu(page: page.id) }
+    .contextMenu { PageActionsMenu(page: page.id).shadowMenuContent() }
     .accessibilityIdentifier(PageAccessibilityID.breadcrumb(page.id))
   }
 
@@ -65,6 +65,7 @@ struct PageBreadcrumb: View {
         }
         .accessibilityIdentifier(PageAccessibilityID.breadcrumb(page.id))
       }
+      .shadowMenuContent()
     } label: {
       Label {
         Text("More pages above", tableName: "Page")

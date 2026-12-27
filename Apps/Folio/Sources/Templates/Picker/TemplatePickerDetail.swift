@@ -120,7 +120,7 @@ struct TemplatePickerDetail: View {
         if model.offersTitle {
           VStack(alignment: .leading, spacing: Spacing.space1) {
             Text("Title", tableName: "Templates").shadowFont(.subheadline).foregroundStyle(ShadowColor.textPrimary).accessibilityHidden(true)
-            TextField(text: title, prompt: Text(verbatim: TemplateWords.pageTitle(model.suggestedTitle))) { Text("Title", tableName: "Templates") }
+            TextField(text: title, prompt: Text(verbatim: TemplateWords.pageTitle(model.suggestedTitle)).shadowPrompt()) { Text("Title", tableName: "Templates") }
               .labelsHidden()
               .focused(focus, equals: Self.titleFocus)
               .shadowField(isFocused: focus.wrappedValue == Self.titleFocus, identifier: TemplatesAccessibilityID.pickerTitle)

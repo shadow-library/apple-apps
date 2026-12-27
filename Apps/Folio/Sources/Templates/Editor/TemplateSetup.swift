@@ -76,7 +76,7 @@ private struct TemplateDetailsSection: View {
     Section {
       HStack(spacing: Spacing.space3) {
         iconButton
-        TextField(text: $name.text, prompt: Text("Template name", tableName: "Templates")) { Text("Template name", tableName: "Templates") }
+        TextField(text: $name.text, prompt: Text("Template name", tableName: "Templates").shadowPrompt()) { Text("Template name", tableName: "Templates") }
           .labelsHidden()
           .shadowFont(.headline)
           .focused($focus, equals: .name)
@@ -87,7 +87,7 @@ private struct TemplateDetailsSection: View {
       .onChange(of: focus) { old, _ in if old == .name { saveName() } }
       .task { if model.takeNameRequest() { focus = .name } }
       .onDisappear(perform: saveName)
-      TextField(text: $summary.text, prompt: Text("What it is for", tableName: "Templates"), axis: .vertical) { Text("What it is for", tableName: "Templates") }
+      TextField(text: $summary.text, prompt: Text("What it is for", tableName: "Templates").shadowPrompt(), axis: .vertical) { Text("What it is for", tableName: "Templates") }
         .labelsHidden()
         .lineLimit(1...4)
         .focused($focus, equals: .summary)
@@ -234,9 +234,9 @@ private struct TemplateUsesSection: View {
       Text("Shown on", tableName: "Templates").setupHeader()
     } footer: {
       if model.uses.isEmpty {
-        Text("No page shows this block yet. Type / in a page and choose Reusable Block, or insert it from a template.", tableName: "Templates")
+        ShadowSectionFooter(Text("No page shows this block yet. Type / in a page and choose Reusable Block, or insert it from a template.", tableName: "Templates"))
       } else {
-        Text("A change to its content shows on all of them.", tableName: "Templates")
+        ShadowSectionFooter(Text("A change to its content shows on all of them.", tableName: "Templates"))
       }
     }
   }
@@ -261,7 +261,7 @@ private struct TemplateVariablesSection: View {
     } header: {
       Text("Variables", tableName: "Templates").setupHeader()
     } footer: {
-      Text("Write these anywhere in the content, titles included. Choose one to copy it, or drag it into the page.", tableName: "Templates")
+      ShadowSectionFooter(Text("Write these anywhere in the content, titles included. Choose one to copy it, or drag it into the page.", tableName: "Templates"))
     }
   }
 

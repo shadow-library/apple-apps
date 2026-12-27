@@ -33,7 +33,7 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      TextField(text: $search, prompt: prompt) { prompt }
+      TextField(text: $search, prompt: prompt.shadowPrompt()) { prompt }
         .textFieldStyle(.plain)
         .focused($isFocused)
         .autocorrectionDisabled()

@@ -39,7 +39,7 @@ struct CalendarListRow: View {
     .onHover { isHovering = $0 }
     .onTapGesture { if !isEditing { LayoutActions(model).tap(row.id, extending: PointerModifiers.isExtending) } }
     .modifier(LayoutRowDrag(row: row, group: nil, model: model))
-    .contextMenu { LayoutRowMenu(row: row.id, group: nil, model: model) }
+    .contextMenu { LayoutRowMenu(row: row.id, group: nil, model: model).shadowMenuContent() }
     .accessibilityElement(children: isEditing ? .contain : .ignore)
     .accessibilityLabel(Text(verbatim: LayoutWords.title(of: row)))
     .accessibilityValue(Text(verbatim: [time, RowSpeech.text(row, fields, ValueText(shown: snapshot.lookup))].compactMap(\.self).filter { !$0.isEmpty }.joined(separator: ", ")))

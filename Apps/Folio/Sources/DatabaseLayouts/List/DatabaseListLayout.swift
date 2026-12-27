@@ -53,7 +53,7 @@ private struct RowList: View {
       List(selection: $chosen) { sections }
         .listStyle(.inset)
         .contextMenu(forSelectionType: RowPlace.self) { places in
-          if let place = places.first { LayoutRowMenu(row: place.row, group: place.group, model: model) }
+          if let place = places.first { LayoutRowMenu(row: place.row, group: place.group, model: model).shadowMenuContent() }
         } primaryAction: { places in
           if let place = places.first { model.open(place.row) }
         }
@@ -223,7 +223,7 @@ struct ListRow: View {
     #if os(macOS)
       content
     #else
-      content.onTapGesture { if !isEditing { LayoutActions(model).tap(row.id) } }.contextMenu { LayoutRowMenu(row: row.id, group: group, model: model) }
+      content.onTapGesture { if !isEditing { LayoutActions(model).tap(row.id) } }.contextMenu { LayoutRowMenu(row: row.id, group: group, model: model).shadowMenuContent() }
     #endif
   }
 

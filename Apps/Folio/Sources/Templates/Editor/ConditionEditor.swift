@@ -38,24 +38,27 @@ struct ConditionEditor: View {
     let current = condition.map { ConditionSubject(key: $0.key, fields: fields) }
     let name = current.map { String(localized: "when \(ConditionWords.name(of: $0))", table: "Templates") } ?? String(localized: "Always", table: "Templates")
     return Menu {
-      ShadowMenuChoice(isSelected: condition == nil, identifier: TemplatesAccessibilityID.subjectChoice("always")) {
-        condition = nil
-      } title: {
-        Text("Always", tableName: "Templates")
-      }
-      if !fields.isEmpty {
+      Group {
+        ShadowMenuChoice(isSelected: condition == nil, identifier: TemplatesAccessibilityID.subjectChoice("always")) {
+          condition = nil
+        } title: {
+          Text("Always", tableName: "Templates")
+        }
+        if !fields.isEmpty {
+          Section {
+            ForEach(fields) { field in subjectChoice(.question(field), current) }
+          } header: {
+            Text("Questions", tableName: "Templates")
+          }
+        }
         Section {
-          ForEach(fields) { field in subjectChoice(.question(field), current) }
-        } header: {
-          Text("Questions", tableName: "Templates")
+          subjectChoice(.weekday, current)
+          subjectChoice(.title, current)
+          subjectChoice(.parent, current)
+          if case .other = current, let current { subjectChoice(current, current) }
         }
       }
-      Section {
-        subjectChoice(.weekday, current)
-        subjectChoice(.title, current)
-        subjectChoice(.parent, current)
-        if case .other = current, let current { subjectChoice(current, current) }
-      }
+      .shadowMenuContent()
     } label: {
       chip(Text(verbatim: name))
     }
@@ -84,6 +87,7 @@ struct ConditionEditor: View {
           Text(verbatim: test.title)
         }
       }
+      .shadowMenuContent()
     } label: {
       chip(Text(verbatim: current.title))
     }
@@ -115,14 +119,16 @@ struct ConditionEditor: View {
   private func set(_ value: String, _ condition: TemplateCondition) { self.condition = TemplateCondition(key: condition.key, condition.comparison, value) }
 
   private func line(_ text: Binding<String>, isNumber: Bool) -> some View {
-    TextField(text: text, prompt: isNumber ? Text("Number", tableName: "Templates") : Text("Text", tableName: "Templates")) { Text("Compared with", tableName: "Templates") }
-      .labelsHidden()
-      .focused($isWriting)
-      #if os(iOS)
-        .keyboardType(isNumber ? .numbersAndPunctuation : .default)
-      #endif
-      .shadowField(isFocused: isWriting, identifier: TemplatesAccessibilityID.conditionValue)
-      .frame(width: Self.fieldWidth)
+    TextField(text: text, prompt: (isNumber ? Text("Number", tableName: "Templates") : Text("Text", tableName: "Templates")).shadowPrompt()) {
+      Text("Compared with", tableName: "Templates")
+    }
+    .labelsHidden()
+    .focused($isWriting)
+    #if os(iOS)
+      .keyboardType(isNumber ? .numbersAndPunctuation : .default)
+    #endif
+    .shadowField(isFocused: isWriting, identifier: TemplatesAccessibilityID.conditionValue)
+    .frame(width: Self.fieldWidth)
   }
 
   private func weekday(_ condition: TemplateCondition) -> some View {
@@ -152,11 +158,15 @@ struct ConditionEditor: View {
   }
 
   private func valueMenu(_ value: String, @ViewBuilder content: () -> some View) -> some View {
-    Menu(content: content) { chip(value.isEmpty ? Text("Choose", tableName: "Templates") : Text(verbatim: value)) }
-      .shadowMenuButton()
-      .accessibilityLabel(Text("Compared with", tableName: "Templates"))
-      .accessibilityValue(Text(verbatim: value))
-      .accessibilityIdentifier(TemplatesAccessibilityID.conditionValue)
+    Menu {
+      content().shadowMenuContent()
+    } label: {
+      chip(value.isEmpty ? Text("Choose", tableName: "Templates") : Text(verbatim: value))
+    }
+    .shadowMenuButton()
+    .accessibilityLabel(Text("Compared with", tableName: "Templates"))
+    .accessibilityValue(Text(verbatim: value))
+    .accessibilityIdentifier(TemplatesAccessibilityID.conditionValue)
   }
 }
 

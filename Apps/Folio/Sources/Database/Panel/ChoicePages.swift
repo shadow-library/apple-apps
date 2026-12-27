@@ -77,18 +77,22 @@ private struct ChoiceRow: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(DatabaseAccessibilityID.option(key))
       Menu {
-        MoveMenuItems(
-          canMoveUp: ids.first != option.id, canMoveDown: ids.last != option.id, upIdentifier: DatabaseAccessibilityID.optionUp, downIdentifier: DatabaseAccessibilityID.optionDown
-        ) { step in
-          guard let spot = ListStep.spot(of: option.id, by: step, in: ids) else { return }
-          model.configure { writes in try await writes.moveOption(option.id, to: spot) }
+        Group {
+          MoveMenuItems(
+            canMoveUp: ids.first != option.id, canMoveDown: ids.last != option.id, upIdentifier: DatabaseAccessibilityID.optionUp,
+            downIdentifier: DatabaseAccessibilityID.optionDown
+          ) { step in
+            guard let spot = ListStep.spot(of: option.id, by: step, in: ids) else { return }
+            model.configure { writes in try await writes.moveOption(option.id, to: spot) }
+          }
+          Button(role: .destructive) {
+            model.deleteOption(option)
+          } label: {
+            Label(title: { Text("Delete", tableName: "Database") }, icon: { Image(systemName: "trash") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.optionMenuDelete)
         }
-        Button(role: .destructive) {
-          model.deleteOption(option)
-        } label: {
-          Label(title: { Text("Delete", tableName: "Database") }, icon: { Image(systemName: "trash") })
-        }
-        .accessibilityIdentifier(DatabaseAccessibilityID.optionMenuDelete)
+        .shadowMenuContent()
       } label: {
         DatabaseMoreLabel(title: Text("Options for \(option.name)", tableName: "Database"))
       }
@@ -109,7 +113,7 @@ private struct NewOptionField: View {
   var body: some View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "plus").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
-      TextField(text: $name, prompt: Text("New option", tableName: "Database")) { Text("New option", tableName: "Database") }
+      TextField(text: $name, prompt: Text("New option", tableName: "Database").shadowPrompt()) { Text("New option", tableName: "Database") }
         .textFieldStyle(.plain)
         .focused($isFocused)
         .submitLabel(.done)
@@ -298,7 +302,7 @@ private struct NewTemplateField: View {
   var body: some View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "plus").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
-      TextField(text: $name, prompt: Text("Name a new template", tableName: "Database")) { Text("Name a new template", tableName: "Database") }
+      TextField(text: $name, prompt: Text("Name a new template", tableName: "Database").shadowPrompt()) { Text("Name a new template", tableName: "Database") }
         .textFieldStyle(.plain)
         .submitLabel(.done)
         .onSubmit(add)

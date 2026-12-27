@@ -71,7 +71,7 @@ struct PanelNameField: View {
   }
 
   var body: some View {
-    TextField(text: $draft.value, prompt: title) { title }
+    TextField(text: $draft.value, prompt: title.shadowPrompt()) { title }
       .textFieldStyle(.plain)
       .focused($isFocused)
       .submitLabel(.done)

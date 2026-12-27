@@ -252,7 +252,7 @@ struct FormulaHelpPage: View {
 
   var body: some View {
     VStack(spacing: 0) {
-      TextField(text: $search, prompt: Text("Find a function", tableName: "Database")) { Text("Find a function", tableName: "Database") }
+      TextField(text: $search, prompt: Text("Find a function", tableName: "Database").shadowPrompt()) { Text("Find a function", tableName: "Database") }
         .focused($isFocused)
         .autocorrectionDisabled()
         .shadowField(isFocused: isFocused, identifier: DatabaseAccessibilityID.formulaHelpSearch)

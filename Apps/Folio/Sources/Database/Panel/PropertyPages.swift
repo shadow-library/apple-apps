@@ -51,6 +51,7 @@ struct PropertiesPage: View {
             canMoveUp: keys.first != field.key, canMoveDown: keys.last != field.key, upIdentifier: DatabaseAccessibilityID.propertyUp,
             downIdentifier: DatabaseAccessibilityID.propertyDown
           ) { step in if let spot = ListStep.spot(of: field.key, by: step, in: keys) { model.moveColumn(field.key, to: spot) } }
+          .shadowMenuContent()
         } label: {
           DatabaseMoreLabel(title: Text("Options for \(name)", tableName: "Database"))
         }
@@ -102,7 +103,7 @@ struct NewPropertyPage: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space2) {
-        TextField(text: $name, prompt: Text("Name", tableName: "Database")) { Text("Name", tableName: "Database") }
+        TextField(text: $name, prompt: Text("Name", tableName: "Database").shadowPrompt()) { Text("Name", tableName: "Database") }
           .focused($isFocused)
           .submitLabel(.done)
           .shadowField(isFocused: isFocused, identifier: DatabaseAccessibilityID.newPropertyName)
