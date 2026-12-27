@@ -135,36 +135,34 @@ private struct CommandPalette: View {
   private var field: some View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "magnifyingglass").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
-      TextField(text: $model.text) {
-        Text("Open a page or run a command", tableName: "Search")
-      }
-      .textFieldStyle(.plain)
-      .foregroundStyle(ShadowColor.textPrimary)
-      .focused($isFieldFocused)
-      .focusEffectDisabled()
-      .autocorrectionDisabled()
-      #if os(iOS)
-        .textInputAutocapitalization(.never)
-      #endif
-      .submitLabel(.go)
-      .onSubmit { runSelection(inNewWindow: false) }
-      .onKeyPress(.downArrow) {
-        model.moveDown()
-        return .handled
-      }
-      .onKeyPress(.upArrow) {
-        model.moveUp()
-        return .handled
-      }
-      #if os(macOS)
-        .onExitCommand { close(true) }
-      #else
-        .onKeyPress(.escape) {
-          close(true)
+      TextField(Text("Open a page or run a command", tableName: "Search"), text: $model.text)
+        .textFieldStyle(.plain)
+        .foregroundStyle(ShadowColor.textPrimary)
+        .focused($isFieldFocused)
+        .focusEffectDisabled()
+        .autocorrectionDisabled()
+        #if os(iOS)
+          .textInputAutocapitalization(.never)
+        #endif
+        .submitLabel(.go)
+        .onSubmit { runSelection(inNewWindow: false) }
+        .onKeyPress(.downArrow) {
+          model.moveDown()
           return .handled
         }
-      #endif
-      .accessibilityIdentifier(SearchAccessibilityID.paletteField)
+        .onKeyPress(.upArrow) {
+          model.moveUp()
+          return .handled
+        }
+        #if os(macOS)
+          .onExitCommand { close(true) }
+        #else
+          .onKeyPress(.escape) {
+            close(true)
+            return .handled
+          }
+        #endif
+        .accessibilityIdentifier(SearchAccessibilityID.paletteField)
       IconButton(title: Text("Close", tableName: "Search"), systemImage: "xmark.circle.fill", identifier: SearchAccessibilityID.paletteClose) { close(true) }
         .foregroundStyle(ShadowColor.textTertiary)
     }

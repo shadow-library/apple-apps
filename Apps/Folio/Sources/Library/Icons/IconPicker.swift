@@ -99,7 +99,7 @@ private struct IconPickerPanel: View {
 
   private var search: some View {
     HStack(spacing: Spacing.space2) {
-      TextField(text: $query) { kind == .emoji ? Text("Search or type an emoji", tableName: "Workspace") : Text("Search symbols", tableName: "Workspace") }
+      TextField(kind == .emoji ? Text("Search or type an emoji", tableName: "Workspace") : Text("Search symbols", tableName: "Workspace"), text: $query)
         .focused($isSearching)
         .autocorrectionDisabled()
         #if os(iOS)

@@ -76,7 +76,7 @@ struct FindBar: View {
   }
 
   private func field(text: Binding<String>, _ title: Text, _ identifier: String) -> some View {
-    TextField(text: text, prompt: (title.foregroundStyle(ShadowColor.textPlaceholder)).shadowPrompt()) { title }
+    TextField(text: text, prompt: title.shadowPrompt()) { title }
       .textFieldStyle(.plain)
       .shadowFont(.body)
       .autocorrectionDisabled()

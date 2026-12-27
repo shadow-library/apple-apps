@@ -114,12 +114,18 @@ struct FolioColumnShell: View {
         FolioPlaceView(place: navigator.root)
           .folioDestinations()
           .onAppear { navigator.consumePending(for: navigator.root) }
+          .task { [root = navigator.root] in await navigator.roots.run(root) }
       }
-      .id(navigator.root)
+      .id(DetailStack(root: navigator.root, number: navigator.roots.stack))
     }
     .shadowToastPresenter(window.toasts)
     .onAppear { if !showsSidebar { columns = .detailOnly } }
   }
+}
+
+private struct DetailStack: Hashable {
+  let root: FolioPlace
+  let number: Int
 }
 
 /// The screen of each place.

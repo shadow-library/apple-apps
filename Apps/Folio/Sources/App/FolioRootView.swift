@@ -60,7 +60,6 @@ struct VaultFailureView: View {
       message: Text("Nothing was changed. Try again, and restart the device if it keeps happening.", tableName: "App"), identifier: AppAccessibilityID.vaultFailure
     ) {
       Button(action: retry) { Text("Try Again", tableName: "App") }
-        .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(AppAccessibilityID.vaultFailureTryAgain)
     }
     .safeAreaInset(edge: .bottom) {
@@ -84,7 +83,6 @@ private struct VaultLockedView: View {
       message: Text("After a restart your workspace stays closed until the device has been unlocked.", tableName: "App"), identifier: AppAccessibilityID.vaultLocked
     ) {
       Button(action: retry) { Text("Try Again", tableName: "App") }
-        .buttonStyle(.borderedProminent)
         .accessibilityIdentifier(AppAccessibilityID.vaultLockedTryAgain)
     }
     .fillingSurface()

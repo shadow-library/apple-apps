@@ -1,5 +1,6 @@
 import FolioCore
 import Foundation
+import ShadowAppShell
 import ShadowCore
 import Testing
 
@@ -57,6 +58,7 @@ struct FolioNavigatorTests {
     navigator.open(.page(first))
     navigator.push(.page(second))
     navigator.replace(first, with: new)
+    navigator.consumePending(for: navigator.root)
     #expect(navigator.place == .page(second))
     navigator.goBack()
     #expect(navigator.place == .page(new))
@@ -79,6 +81,36 @@ struct FolioNavigatorTests {
     navigator.goBack()
     navigator.open(.search)
     #expect(!navigator.canGoForward)
+  }
+
+  @Test("should have a root that took the place of a stack with a page on it started, where the system leaves it")
+  func shouldStartARootThatWasLeft() async throws {
+    let navigator = FolioNavigator(layout: .columns, roots: DetailRoots(settleTime: .milliseconds(5)))
+    navigator.open(.page(first))
+    navigator.open(.search)
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(navigator.roots.stack == 0, "a stack without a page on it leaves no root behind")
+    navigator.push(.page(second))
+    navigator.open(.trash)
+    for _ in 0..<200 where navigator.roots.stack == 0 { try await Task.sleep(for: .milliseconds(10)) }
+    #expect(navigator.roots.stack > 0)
+  }
+
+  @Test("should bring back the pages of a place that has not shown yet")
+  func shouldKeepPendingPages() {
+    let navigator = FolioNavigator(layout: .columns)
+    navigator.open(.search)
+    navigator.push(.page(first))
+    navigator.push(.page(second))
+    navigator.open(.trash)
+    navigator.goBack()
+    navigator.forget(first)
+    #expect(navigator.root == .search && navigator.path.isEmpty)
+    navigator.goForward()
+    navigator.goBack()
+    navigator.consumePending(for: .trash)
+    navigator.consumePending(for: .search)
+    #expect(navigator.path == [.page(second)])
   }
 
   @Test("should not lead forward to a page that has gone")

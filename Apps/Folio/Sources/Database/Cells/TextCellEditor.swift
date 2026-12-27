@@ -87,7 +87,7 @@ struct TextCellEditor: View {
 
   @ViewBuilder
   private var field: some View {
-    let field = TextField(text: $draft.value) { cell.title }.lineLimit(1)
+    let field = TextField(cell.title, text: $draft.value).lineLimit(1)
     #if os(iOS)
       switch input {
       case .title, .words: field

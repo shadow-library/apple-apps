@@ -56,12 +56,12 @@ private struct AddressSheet: View {
     VStack(alignment: .leading, spacing: Spacing.space4) {
       AddressField(address: $address).focused($focus, equals: .address).onSubmit { focus = .title }
         .shadowField(isFocused: focus == .address, identifier: BlocksAccessibilityID.addressField)
-      TextField(text: $title) { Text("Title", tableName: "Blocks") }
+      TextField(Text("Title", tableName: "Blocks"), text: $title)
         .focused($focus, equals: .title)
         .submitLabel(.done)
         .onSubmit(save)
         .shadowField(isFocused: focus == .title, identifier: BlocksAccessibilityID.addressTitle)
-      TextField(text: $summary, axis: .vertical) { Text("Description", tableName: "Blocks") }
+      TextField(Text("Description", tableName: "Blocks"), text: $summary, axis: .vertical)
         .lineLimit(2...5)
         .focused($focus, equals: .summary)
         .shadowField(isFocused: focus == .summary, identifier: BlocksAccessibilityID.addressSummary)

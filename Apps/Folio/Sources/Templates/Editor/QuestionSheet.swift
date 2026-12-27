@@ -197,16 +197,21 @@ struct QuestionSheet: View {
     }
   }
 
+  @ViewBuilder
+  private var standardField: some View {
+    let words = Text("Answer to begin with", tableName: "Templates")
+    if draft.type == .date {
+      TextField(text: $draft.defaultText, prompt: Text("2026-03-09 or {{today}}", tableName: "Templates").shadowPrompt()) { words }
+    } else {
+      TextField(words, text: $draft.defaultText, axis: draft.type == .longText ? .vertical : .horizontal, inForm: true)
+    }
+  }
+
   private var standardText: some View {
     HStack(spacing: Spacing.space2) {
-      TextField(
-        text: $draft.defaultText, prompt: draft.type == .date ? Text("2026-03-09 or {{today}}", tableName: "Templates").shadowPrompt() : nil,
-        axis: draft.type == .longText ? .vertical : .horizontal
-      ) {
-        Text("Answer to begin with", tableName: "Templates")
-      }
-      .focused($focus, equals: .standard)
-      .accessibilityIdentifier(TemplatesAccessibilityID.questionDefault)
+      standardField
+        .focused($focus, equals: .standard)
+        .accessibilityIdentifier(TemplatesAccessibilityID.questionDefault)
       Menu {
         ForEach(offers, id: \.self) { text in
           Button {
@@ -249,7 +254,7 @@ struct QuestionSheet: View {
 
   private func variable(_ problems: [FolioError.Code]) -> some View {
     Section {
-      TextField(text: Binding(get: { draft.key }, set: { draft.rename($0) })) { Text("Variable name", tableName: "Templates") }
+      TextField(Text("Variable name", tableName: "Templates"), text: Binding(get: { draft.key }, set: { draft.rename($0) }), inForm: true)
         .autocorrectionDisabled()
         #if os(iOS)
           .textInputAutocapitalization(.never)
@@ -267,7 +272,7 @@ struct QuestionSheet: View {
           ShadowSectionFooter(Text("Write \(VariableText.variable(draft.key)) where the answer goes.", tableName: "Templates"))
         }
         if draft.isRenamed, let old = draft.original?.key, used.contains(where: { FormKey.normalized($0) == FormKey.normalized(old) }) {
-          ShadowSectionFooter(Text("The content still says \(VariableText.variable(old)). Change it there too.", tableName: "Templates")).foregroundStyle(ShadowColor.warningText)
+          ShadowSectionFooter(Text("The content still says \(VariableText.variable(old)). Change it there too.", tableName: "Templates").foregroundStyle(ShadowColor.warningText))
         }
       }
     }

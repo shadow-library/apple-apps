@@ -248,15 +248,20 @@ private struct HistoryDialogs: ViewModifier {
         Text("It goes on every device and can’t be brought back. The page itself stays as it is.", tableName: "History")
       }
       .shadowAlert(Text("Name this version", tableName: "History"), isPresented: isPresented(\.naming), presenting: questions.naming) { naming in
-        TextField(text: $questions.name) { Text("Name", tableName: "History") }.accessibilityIdentifier(HistoryAccessibilityID.nameField)
+        TextField(Text("Name", tableName: "History"), text: $questions.name).accessibilityIdentifier(HistoryAccessibilityID.nameField)
         Button {
           saveName(naming, questions.name)
         } label: {
           Text("Save", tableName: "History")
         }
+        .shadowDialogDefaultAction()
         .disabled(questions.name.allSatisfy(\.isWhitespace))
         .accessibilityIdentifier(HistoryAccessibilityID.nameConfirm)
-        cancel(HistoryAccessibilityID.nameCancel)
+        Button(role: .cancel) {
+        } label: {
+          Text("Cancel", tableName: "History")
+        }
+        .accessibilityIdentifier(HistoryAccessibilityID.nameCancel)
       } message: { _ in
         Text("A version with a name is kept until you delete it.", tableName: "History")
       }

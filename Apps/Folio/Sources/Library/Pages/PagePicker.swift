@@ -73,7 +73,7 @@ private struct PagePickerList: View {
   }
 
   private func field(_ lines: [PickerPlace]) -> some View {
-    TextField(text: $model.query) { Text("Find a page", tableName: "Workspace") }
+    TextField(Text("Find a page", tableName: "Workspace"), text: $model.query)
       .focused($isFocused)
       .autocorrectionDisabled()
       .submitLabel(.done)

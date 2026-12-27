@@ -19,7 +19,7 @@ struct PageChoiceSheet: View {
   var body: some View {
     let matches = matches
     VStack(spacing: 0) {
-      TextField(text: $query) { Text("Find a page", tableName: "Blocks") }
+      TextField(Text("Find a page", tableName: "Blocks"), text: $query)
         .focused($isSearching)
         .autocorrectionDisabled()
         .submitLabel(.done)
