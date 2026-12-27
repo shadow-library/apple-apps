@@ -7,7 +7,8 @@ import Testing
 
 @testable import FolioCore
 
-@Suite("Stopped restores", TestTimeLimit.property)
+/// A clean-up leaves alone what a restore in the same process is writing, which it knows by its id. So these run one after the other, with ids that no other test has.
+@Suite("Stopped restores", .serialized, TestTimeLimit.property)
 struct StoppedRestoreTests {
   private let folder: ArchiveFolder
   private let sample: SampleWorkspace
@@ -15,7 +16,7 @@ struct StoppedRestoreTests {
 
   init() async throws {
     folder = try ArchiveFolder()
-    sample = try await SampleWorkspace(try TestDesk())
+    sample = try await SampleWorkspace(try TestDesk(seed: 60))
     archive = try await BackupExporter(sample.desk.workspace, appVersion: "1").export(to: folder.file("good.foliobackup")).url
   }
 
@@ -23,7 +24,7 @@ struct StoppedRestoreTests {
 
   /// What a disk holds when the process ends once the attachments are in place and before the records that name them.
   private func stopped(_ restore: (TestDesk, @escaping BackupProgressHandler) async throws -> Void) async throws -> FolioWorkspace {
-    let desk = try TestDesk(seed: 2)
+    let desk = try TestDesk(seed: 61)
     let directory = desk.directory
     let copy = folder.file("stopped")
     try await restore(desk) { step in
@@ -55,7 +56,7 @@ struct StoppedRestoreTests {
 
   /// Two windows that restore the same file at once: one is told that the workspace is no longer empty, and takes nothing from the other.
   @Test func shouldKeepTheAttachmentsWhenTwoWindowsRestoreAtOnce() async throws {
-    let desk = try TestDesk(seed: 2)
+    let desk = try TestDesk(seed: 61)
     let restorer = BackupRestorer(desk.workspace)
     let archive = archive
     async let one = Self.outcome { try await restorer.restoreExactly(from: archive) }
@@ -89,7 +90,7 @@ struct StoppedRestoreTests {
     try await desk.addPage("One", in: .database(database))
     let url = try await BackupExporter(desk.workspace, appVersion: "1").export(to: folder.file("a.foliobackup")).url
 
-    let other = try TestDesk(seed: 2)
+    let other = try TestDesk(seed: 61)
     try await other.addPage("Kept")
     let before = try await other.workspace.state()
     let directory = other.directory
@@ -117,7 +118,7 @@ struct StoppedRestoreTests {
     let desk = try TestDesk()
     for index in 0..<8 { try await desk.addPage("Page \(index)") }
     let url = try await BackupExporter(desk.workspace, appVersion: "1").export(to: folder.file("a.foliobackup")).url
-    let other = try TestDesk(seed: 2)
+    let other = try TestDesk(seed: 61)
     try await other.addPage("Kept")
     let workspace = other.workspace
     await expect(code: .absent) {
