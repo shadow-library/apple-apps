@@ -80,7 +80,7 @@ extension FlowContext {
   /// The row with this start of an id that names something of the owner's.
   func row(withPrefix prefix: String, naming words: String) -> XCUIElement {
     app.descendants(matching: .any)
-      .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR value CONTAINS %@)", prefix, words, words)).firstMatch
+      .matching(NSPredicate(format: "identifier BEGINSWITH %@ AND (label CONTAINS %@ OR title CONTAINS %@ OR value CONTAINS %@)", prefix, words, words, words)).firstMatch
   }
 
   private func matching(_ prefix: String) -> XCUIElementQuery {
@@ -138,10 +138,12 @@ extension FlowContext {
       // The menu bar's items are in the app as well, and those of a closed menu have no place on screen.
       let items = app.menuItems.matching(NSPredicate(format: "title == %@", title))
       let shown = { items.allElementsBoundByIndex.first(where: \.isHittable) }
-      // A menu taller than the room for it scrolls inside itself, and typing goes to an item as it does for the owner.
-      if (try? waitUntil("“\(title)”", timeout: 3) { shown() != nil }) == nil { app.typeText(title) }
-      try waitUntil("“\(title)” in the open menu", file: file, line: line) { shown() != nil }
-      shown()?.click()
+      if (try? waitUntil("“\(title)”", timeout: 5) { shown() != nil }) != nil {
+        shown()?.click()
+      } else {
+        // XCUITest does not see the items of a menu that a popover opened. The open menu takes the title and Return, as it does from the owner.
+        app.typeText(title + Self.returnKey)
+      }
     #endif
   }
 

@@ -153,7 +153,13 @@ nonisolated final class FolioDatabaseFlows: XCTestCase {
         Step("Timeline", expected: "A bar for each row with a date.") { context in
           try context.showView("tasks", "timeline")
         } assertions: { context in
-          try context.waitUntil("a bar of the timeline") { context.first(withPrefix: DatabaseLayoutsAccessibilityID.timelineBar("")).exists }
+          #if os(macOS)
+            // Beside its title a bar is silent, and the title says its days.
+            let row = context.row(withPrefix: DatabaseLayoutsAccessibilityID.timelineRow(""), naming: "Jun 17, 2026")
+            try context.waitUntil("a row of the timeline that says its days") { row.exists }
+          #else
+            try context.waitUntil("a bar of the timeline") { context.first(withPrefix: DatabaseLayoutsAccessibilityID.timelineBar("")).exists }
+          #endif
         },
       ]
     ).run(in: self)

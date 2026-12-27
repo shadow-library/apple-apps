@@ -95,8 +95,9 @@ nonisolated final class FolioMenuFlows: XCTestCase {
         } assertions: { context in
           let isPageAlone = { (window: XCUIElement) in
             let title = window.descendants(matching: .any).matching(identifier: PageAccessibilityID.title).firstMatch
-            let sidebar = window.descendants(matching: .any).matching(identifier: LibraryAccessibilityID.sidebarPlace("home")).firstMatch
-            return context.words(of: title) == "Shopping List" && !sidebar.exists
+            // `firstMatch` would look in the other window as well.
+            let sidebars = window.descendants(matching: .any).matching(identifier: LibraryAccessibilityID.sidebarPlace("home")).count
+            return context.words(of: title) == "Shopping List" && sidebars == 0
           }
           try context.waitUntil("a window with the page and no sidebar") { context.app.windows.allElementsBoundByIndex.contains(where: isPageAlone) }
         },
