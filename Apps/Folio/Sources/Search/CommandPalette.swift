@@ -64,6 +64,8 @@ private final class CaretMemory {
       responder = window?.firstResponder
       // The editor a window shares between its text fields stands for the field it serves.
       if let editor = responder as? NSTextView, editor.isFieldEditor { responder = editor.delegate as? NSResponder }
+      // A field that holds on to the caret would keep it from the palette's own.
+      window?.makeFirstResponder(nil)
     #endif
   }
 
@@ -122,15 +124,36 @@ private struct CommandPalette: View {
     .accessibilityAddTraits(.isModal)
     .accessibilityLabel(Text("Open Quickly", tableName: "Search"))
     .accessibilityIdentifier(SearchAccessibilityID.palette)
-    .task {
-      isFieldFocused = true
-      await model.load(from: services.workspace)
-    }
+    .task { await model.load(from: services.workspace) }
+    .task { await takeCaret() }
     .task(id: model.text) { await model.match(in: services.workspace) }
     .onChange(of: model.text) { model.forgetOwedRun() }
     .onChange(of: model.answered) { runOwed() }
     .onChange(of: model.cursor.selection) { _, selection in announce(selection) }
   }
+
+  /// Asked for while the palette is still coming in, the caret would stay where it is.
+  private func takeCaret() async {
+    for _ in 0..<Self.caretAttempts {
+      isFieldFocused = true
+      try? await Task.sleep(for: .milliseconds(50))
+      if Task.isCancelled || hasCaret { return }
+      isFieldFocused = false
+      await Task.yield()
+    }
+    isFieldFocused = true
+  }
+
+  /// On the Mac the focus state can say so before the window does.
+  private var hasCaret: Bool {
+    #if os(macOS)
+      isFieldFocused && (NSApp.keyWindow?.firstResponder as? NSTextView)?.isFieldEditor == true
+    #else
+      isFieldFocused
+    #endif
+  }
+
+  private static let caretAttempts = 8
 
   private var field: some View {
     HStack(spacing: Spacing.space2) {
@@ -367,7 +390,7 @@ private struct PaletteRow: View {
       if isFilled, icon == nil {
         Image(systemName: PageIconView.systemImage(of: variant)).foregroundStyle(ShadowColor.onAccent)
       } else {
-        PageIconView(icon: icon, variant: variant, side: Spacing.space5)
+        PageIconView(icon: icon, variant: variant, side: Spacing.space5).environment(\.backgroundProminence, isFilled ? .increased : .standard)
       }
     case .symbol(let name): Image(systemName: name)
     }

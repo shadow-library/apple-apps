@@ -16,19 +16,20 @@ struct PageIconView: View {
     Group {
       switch icon {
       case .emoji(let text): Text(verbatim: text).font(.system(size: side * 0.85))
-      case .symbol(let name, let color): symbol(name, FolioPalette.hue(color))
+      case .symbol(let name, let color): symbol(name, FolioPalette.token(color))
       case .image(let blob):
         AttachmentImage(file: FileReference(blob: blob, name: "", type: "public.image", bytes: 0), side: side, fill: true)
           .clipShape(RoundedRectangle(cornerRadius: side / 5, style: .continuous))
-      case nil: symbol(isNewer ? NewerVersion.symbol : Self.systemImage(of: variant), ShadowColor.textSecondary)
+      case nil: symbol(isNewer ? NewerVersion.symbol : Self.systemImage(of: variant), .textSecondary)
       }
     }
     .frame(width: side, height: side)
     .accessibilityHidden(true)
   }
 
-  private func symbol(_ name: String, _ color: some ShapeStyle) -> some View {
-    Image(systemName: name).resizable().scaledToFit().padding(side * 0.12).foregroundStyle(color)
+  /// In a selected row it takes the color of the words beside it, since a hue of its own may not show on the accent.
+  private func symbol(_ name: String, _ color: ShadowColorToken) -> some View {
+    Image(systemName: name).resizable().scaledToFit().padding(side * 0.12).shadowSidebarRowForeground(color)
   }
 
   static func systemImage(of variant: PageVariant) -> String {

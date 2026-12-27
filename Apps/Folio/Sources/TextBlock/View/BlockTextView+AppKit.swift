@@ -220,8 +220,13 @@
       let accepted = super.resignFirstResponder()
       if accepted {
         controller?.focusChanged(false)
-        // Its selection would stay on the page beside that of the next text.
-        setSelectedRange(NSRange(location: selectedRange().upperBound, length: 0))
+        // Its selection would stay on the page beside that of the next text. Until the window has let go of it, a change of it would draw the caret again.
+        if selectedRange().length > 0 {
+          Task {
+            guard !hasKeyboard else { return }
+            setSelectedRange(NSRange(location: selectedRange().upperBound, length: 0))
+          }
+        }
       }
       return accepted
     }
