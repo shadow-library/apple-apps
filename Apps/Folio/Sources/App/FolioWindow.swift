@@ -102,6 +102,13 @@ struct FolioColumnShell: View {
   @State private var columns = NavigationSplitViewVisibility.automatic
 
   var body: some View {
+    Group {
+      if Self.hidesSidebarForGood, !showsSidebar { detail } else { split }
+    }
+    .shadowToastPresenter(window.toasts)
+  }
+
+  private var split: some View {
     NavigationSplitView(columnVisibility: $columns) {
       WorkspaceSidebar()
         .shadowColumnWidth(.sidebar)
@@ -110,16 +117,28 @@ struct FolioColumnShell: View {
         }
         .accessibilityIdentifier(AppAccessibilityID.sidebar)
     } detail: {
-      NavigationStack(path: $navigator.path) {
-        FolioPlaceView(place: navigator.root)
-          .folioDestinations()
-          .onAppear { navigator.consumePending(for: navigator.root) }
-          .task { [root = navigator.root] in await navigator.roots.run(root) }
-      }
-      .id(DetailStack(root: navigator.root, number: navigator.roots.stack))
+      detail
     }
-    .shadowToastPresenter(window.toasts)
     .onAppear { if !showsSidebar { columns = .detailOnly } }
+  }
+
+  private var detail: some View {
+    NavigationStack(path: $navigator.path) {
+      FolioPlaceView(place: navigator.root)
+        .folioDestinations()
+        .onAppear { navigator.consumePending(for: navigator.root) }
+        .task { [root = navigator.root] in await navigator.roots.run(root) }
+    }
+    .id(DetailStack(root: navigator.root, number: navigator.roots.stack))
+  }
+
+  /// On the Mac a split view keeps the toolbar of a closed sidebar, as a button that shows it and an overflow menu.
+  private static var hidesSidebarForGood: Bool {
+    #if os(macOS)
+      true
+    #else
+      false
+    #endif
   }
 }
 
