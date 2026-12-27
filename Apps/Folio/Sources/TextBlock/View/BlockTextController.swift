@@ -140,6 +140,8 @@ final class BlockTextController {
       isWaitingForUpdate = false
       if KeyHandoff.shared.isHolding(for: self) { KeyHandoff.shared.finish(self) }
     }
+    // An undo can take the words away that the bar was for.
+    if bar == .format, selection.isEmpty { hideBar() }
     refreshPanel()
   }
 
