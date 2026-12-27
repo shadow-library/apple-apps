@@ -29,8 +29,11 @@ struct OutlineRow: View {
     .onHover { isHovered = $0 }
     .overlay { OutlineDropMark(page: line.id, outline: outline) }
     #if os(macOS)
-      // The list drags its rows by itself; `onDrag` would take the click that chooses one.
-      .itemProvider { PageDrag.begin(line.page) }
+      .listRowDrag {
+        PageDrag.beginContents(line.page)
+      } preview: {
+        OutlinePageLabel(page: line.page).fixedSize().padding(.horizontal, Spacing.space2).frame(height: ShadowMetrics.rowMac)
+      }
       .onGeometryChange(for: CGSize.self, of: \.size) { size = $0 }
       .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(place: place, size: size))
     #endif

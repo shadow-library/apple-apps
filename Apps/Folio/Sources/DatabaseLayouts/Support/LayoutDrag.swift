@@ -39,10 +39,7 @@ final class LayoutDrag {
 
   /// Starts a drag. The names are what another app gets.
   func begin(_ content: Content, of database: PageID, names: [String]) -> NSItemProvider {
-    self.database = database
-    self.content = content
-    count += 1
-    number = count
+    start(content, of: database)
     let provider = NSItemProvider(object: names.joined(separator: "\n") as NSString)
     provider.registerDataRepresentation(forTypeIdentifier: UTType.folioRows.identifier, visibility: .all) { @Sendable completion in
       completion(Data(), nil)
@@ -52,6 +49,13 @@ final class LayoutDrag {
     offers = offers.suffix(Self.mostOffers - 1) + [offer]
     DragName.put(offer.name, on: provider)
     return provider
+  }
+
+  private func start(_ content: Content, of database: PageID) {
+    self.database = database
+    self.content = content
+    count += 1
+    number = count
   }
 
   /// Goes by what the finger holds instead of by the row that was asked last, which on iOS can be another. False when it is no drag that still goes on.
@@ -64,11 +68,22 @@ final class LayoutDrag {
     return true
   }
 
-  /// Starts a drag of a row, with the rest of the selection when it is part of one. Other apps get the titles of all of them unless some are `named`.
-  func begin(_ row: DatabaseRow, from group: RowGroup.Key?, in model: DatabaseModel, named: [PageID]? = nil) -> NSItemProvider {
+  /// Starts a drag of a row, with the rest of the selection when it is part of one. Other apps get the titles of all of them.
+  func begin(_ row: DatabaseRow, from group: RowGroup.Key?, in model: DatabaseModel) -> NSItemProvider {
+    let (rows, names) = dragged(with: row, in: model)
+    return begin(.rows(rows, from: group), of: model.database, names: names)
+  }
+
+  func beginContents(_ row: DatabaseRow, from group: RowGroup.Key?, in model: DatabaseModel) -> [UTType: Data] {
+    let (rows, names) = dragged(with: row, in: model)
+    start(.rows(rows, from: group), of: model.database)
+    return [.folioRows: Data(), .utf8PlainText: Data(names.joined(separator: "\n").utf8)]
+  }
+
+  private func dragged(with row: DatabaseRow, in model: DatabaseModel) -> (rows: [PageID], names: [String]) {
     let rows = model.snapshot.map { LayoutActions(model).affected(by: row.id, $0) } ?? [row.id]
     let titles = Dictionary((model.snapshot?.rows ?? []).map { ($0.id, LayoutWords.title(of: $0)) }) { first, _ in first }
-    return begin(.rows(rows, from: group), of: model.database, names: (named ?? rows).compactMap { titles[$0] })
+    return (rows, rows.compactMap { titles[$0] })
   }
 
   func rows(in database: PageID) -> (rows: [PageID], source: RowGroup.Key?)? {
@@ -136,8 +151,7 @@ struct LayoutRowDrag: ViewModifier {
   }
 }
 
-/// Lets a row of a `List` be dragged, which the list does by itself: on the Mac `onDrag` would take the click that selects a row and the second one that opens it. The
-/// Mac's list asks each row that is dragged for what it carries, so there a row names only itself.
+/// Lets a row of a `List` be dragged: `onDrag` would take the click that selects a row and the second one that opens it.
 struct LayoutListRowDrag: ViewModifier {
   let row: DatabaseRow
   let group: RowGroup.Key?
@@ -145,7 +159,11 @@ struct LayoutListRowDrag: ViewModifier {
 
   func body(content: Content) -> some View {
     #if os(macOS)
-      content.itemProvider { LayoutDrag.shared.begin(row, from: group, in: model, named: [row.id]) }
+      content.listRowDrag {
+        LayoutDrag.shared.beginContents(row, from: group, in: model)
+      } preview: {
+        LayoutDragPreview(row: row, model: model)
+      }
     #else
       content.itemProvider { LayoutDrag.shared.begin(row, from: group, in: model) }
     #endif
