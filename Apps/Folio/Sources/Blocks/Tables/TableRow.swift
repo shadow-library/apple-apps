@@ -9,6 +9,8 @@ nonisolated struct TableFrame: Equatable {
   let menus: CGFloat
 
   @MainActor static var strip: CGFloat { ShadowDensity.current == .touch ? 32 : 24 }
+  /// The controls above and below a table show only under the pointer on the Mac, so they reach into the room between the blocks instead of adding to it.
+  @MainActor static var overlap: (top: CGFloat, bottom: CGFloat) { ShadowDensity.current == .touch ? (0, 0) : (12, 16) }
   @MainActor static var menuSide: CGFloat { ShadowDensity.current == .touch ? 32 : 24 }
   /// As large as a finger needs, over the edges of what is seen.
   @MainActor static var target: some Shape { Rectangle().inset(by: ShadowDensity.current == .touch ? -6 : 0) }

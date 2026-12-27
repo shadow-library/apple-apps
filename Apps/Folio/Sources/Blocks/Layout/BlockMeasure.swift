@@ -47,7 +47,9 @@ nonisolated enum BlockMeasure {
     case .heading3: return body * 1.14
     case .divider: return 12
     case .code: return body * 0.88 + codePadding * 2
-    case .image, .bookmark, .databaseView, .synced, .contents, .table, .tableRow, .columns, .column: return 28
+    case .image, .bookmark, .databaseView, .synced, .contents, .tableRow, .columns, .column: return 28
+    // The Mac's header row is below the strip of the column menus.
+    case .table: return isTouch ? 28 : 52
     case .file, .pageLink, .conditional: return 32
     case .paragraph, .bulleted, .numbered, .todo, .toggle, .quote, .callout: return body
     }

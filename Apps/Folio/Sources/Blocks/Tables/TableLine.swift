@@ -23,7 +23,7 @@ struct TableLine: View {
     let _ = context.model.structure
     if let grid = context.tree.table(block.id) {
       let widths = widths(of: grid)
-      let isActive = context.isEditable && (isHovered || hasCaret || block.isSelected || isAssisted)
+      let isActive = context.isEditable && (isAssisted || !block.isSelected && (isHovered || hasCaret))
       let frame = TableFrame(widths: widths, menus: context.isEditable ? TableFrame.menuSide : 0)
       ScrollViewReader { proxy in
         ScrollView(.horizontal) {
@@ -36,6 +36,8 @@ struct TableLine: View {
         .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
         .background { CaretCellFollower(context: context, table: block.id, proxy: proxy) }
       }
+      .padding(.top, context.isEditable ? -TableFrame.overlap.top : 0)
+      .padding(.bottom, context.isEditable ? -TableFrame.overlap.bottom : 0)
       .onGeometryChange(for: CGFloat.self, of: \.size.width) { available = $0 }
       .onHover { isHovered = $0 }
       .overlay { if block.isSelected { RoundedRectangle(cornerRadius: Radius.md, style: .continuous).strokeBorder(ShadowColor.accent, lineWidth: 2).allowsHitTesting(false) } }
@@ -124,6 +126,7 @@ struct TableLine: View {
       .accessibilityIdentifier(BlocksAccessibilityID.part(.addColumn, block.id))
     }
     .opacity(isActive ? 1 : 0)
+    .allowsHitTesting(isActive || ShadowDensity.current == .touch)
     .shadowAnimation(.fast, value: isActive)
   }
 

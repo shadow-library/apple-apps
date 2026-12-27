@@ -134,7 +134,7 @@ struct LineMarker: View {
   private var isTouch: Bool { ShadowDensity.current == .touch }
   private var size: CGFloat { BlockMeasure.bodySize(isSmall: layout.usesSmallText, isTouch: isTouch) * (isTouch ? scale : 1) }
   private var line: CGFloat { BlockMeasure.firstLine(of: block, isSmall: layout.usesSmallText, isTouch: isTouch) * (isTouch ? scale : 1) }
-  private var ink: Color { block.attributes.color.map(FolioPalette.hue) ?? ShadowColor.textPrimary }
+  private var ink: Color { block.attributes.color.map { FolioPalette.ink($0).color } ?? ShadowColor.textPrimary }
 
   @ViewBuilder
   private var bullet: some View {
