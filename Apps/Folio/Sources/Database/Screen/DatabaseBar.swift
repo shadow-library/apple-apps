@@ -3,7 +3,7 @@ import ShadowAppShell
 import ShadowDesignSystem
 import SwiftUI
 
-/// The views of a database and what changes the one on screen, on one line. With little width the tabs become a menu and all but the most used goes into the options.
+/// The views of a database and what changes the one on screen, on one line. Tabs that do not fit become a menu, and with little width all but the most used goes into the options.
 struct DatabaseBar: View {
   let model: DatabaseModel
   let snapshot: DatabaseSnapshot
@@ -19,12 +19,11 @@ struct DatabaseBar: View {
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
       HStack(spacing: Spacing.space1) {
-        if width >= Self.wide {
-          ViewTabs(model: model, snapshot: snapshot, rename: rename, open: open)
-        } else {
+        ViewThatFits(in: .horizontal) {
+          if width >= Self.wide { ViewTabs(model: model, snapshot: snapshot, rename: rename, open: open) }
           ViewsButton(model: model, snapshot: snapshot)
-          Spacer(minLength: 0)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         buttons
         NewRowButton(model: model, isCompact: width < Self.wide)
       }
@@ -122,28 +121,20 @@ private struct ViewTabs: View {
     let current = model.view?.id
     // A database that no device left a view shows a table until something about it is changed.
     let views = snapshot.views.isEmpty ? [snapshot.view] : snapshot.views
-    ScrollViewReader { scroll in
-      ScrollView(.horizontal) {
-        HStack(spacing: Spacing.space05) {
-          ForEach(views) { view in
-            ViewTab(model: model, view: view, isCurrent: view.id == current, ids: ids, rename: rename, open: open)
-          }
-          if !model.isLocked {
-            AddViewMenu(model: model) {
-              Label(title: { Text("Add View", tableName: "Database") }, icon: { Image(systemName: "plus") })
-                .labelStyle(.iconOnly)
-                .foregroundStyle(ShadowColor.textSecondary)
-                .frame(minWidth: IconButton.side, minHeight: IconButton.side)
-                .contentShape(Rectangle())
-            }
-          }
+    HStack(spacing: Spacing.space05) {
+      ForEach(views) { view in
+        ViewTab(model: model, view: view, isCurrent: view.id == current, ids: ids, rename: rename, open: open)
+      }
+      if !model.isLocked {
+        AddViewMenu(model: model) {
+          Label(title: { Text("Add View", tableName: "Database") }, icon: { Image(systemName: "plus") })
+            .labelStyle(.iconOnly)
+            .foregroundStyle(ShadowColor.textSecondary)
+            .frame(minWidth: IconButton.side, minHeight: IconButton.side)
+            .contentShape(Rectangle())
         }
       }
-      .scrollIndicators(.hidden)
-      .scrollBounceBehavior(.basedOnSize, axes: .horizontal)
-      .onChange(of: current, initial: true) { _, id in if let id { scroll.scrollTo(id) } }
     }
-    .frame(maxWidth: .infinity, alignment: .leading)
   }
 }
 
@@ -174,7 +165,6 @@ private struct ViewTab: View {
       .contentShape(Rectangle())
     }
     .buttonStyle(DragSourceButtonStyle { $0.buttonStyle(.plain) })
-    .id(view.id)
     .onHover { isHovering = $0 }
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
     .accessibilityIdentifier(DatabaseAccessibilityID.view(RowKey.make(view.id.uuid)))
