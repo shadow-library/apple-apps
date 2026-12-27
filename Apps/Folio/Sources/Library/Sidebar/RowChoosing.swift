@@ -55,7 +55,7 @@ private struct RowClick: ViewModifier {
 
     private func read(_ event: NSEvent) {
       guard event.type == .leftMouseDown else { return release() }
-      press = isOverRow(event) ? event.locationInWindow : nil
+      press = isOverListRow(event) ? event.locationInWindow : nil
       guard press != nil else { return }
       // The list follows the mouse in a loop of its own, which keeps the release to itself. The default mode comes back when that loop is over.
       RunLoop.main.perform(inModes: [.default]) { [weak self] in MainActor.assumeIsolated { self?.release() } }
@@ -67,14 +67,6 @@ private struct RowClick: ViewModifier {
       self.press = nil
       let end = window.mouseLocationOutsideOfEventStream
       if hypot(end.x - press.x, end.y - press.y) < Self.slack { onClick?() }
-    }
-
-    /// Rows go on below the bar at the top of the window, whose buttons are not theirs.
-    private func isOverRow(_ event: NSEvent) -> Bool {
-      guard let window, event.window === window, window.isKeyWindow, !event.modifierFlags.contains(.control) else { return false }
-      guard visibleRect.contains(convert(event.locationInWindow, from: nil)), let scroller = enclosingScrollView else { return false }
-      let frame = window.contentView?.superview ?? window.contentView
-      return frame?.hitTest(event.locationInWindow)?.isDescendant(of: scroller) ?? false
     }
 
     private static let slack: CGFloat = 4

@@ -23,16 +23,18 @@ enum PageDrag {
   static func pages(named names: [String]) -> [PageID] { names.compactMap { PageID($0) } }
 
   static func begin(_ page: PageSummary) -> NSItemProvider {
-    pages = [page.id]
     let provider = NSItemProvider()
     provider.suggestedName = PageWords.title(page)
-    let name = Data(page.id.text.utf8)
-    var link = Block(.pageLink)
-    link.attributes.page = page.id
-    register(name, as: type, in: provider)
-    register(BlockClipboard.data([BlockBranch(link)]), as: UTType(exportedAs: BlockClipboard.format), in: provider)
+    for (type, data) in beginContents(page) { register(data, as: type, in: provider) }
     DragName.put(page.id.text, on: provider)
     return provider
+  }
+
+  static func beginContents(_ page: PageSummary) -> [UTType: Data] {
+    pages = [page.id]
+    var link = Block(.pageLink)
+    link.attributes.page = page.id
+    return [type: Data(page.id.text.utf8), UTType(exportedAs: BlockClipboard.format): BlockClipboard.data([BlockBranch(link)])]
   }
 
   nonisolated private static func register(_ data: Data, as type: UTType, in provider: NSItemProvider) {

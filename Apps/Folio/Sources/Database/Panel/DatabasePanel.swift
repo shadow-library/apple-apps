@@ -119,11 +119,11 @@ struct DatabasePanel: View {
     .onDisappear { path.settle(closing: true) }
   }
 
-  /// Lower while there is no condition or sort to list yet.
+  /// Lower while there is little to list yet.
   private var height: CGFloat {
     switch path.current {
     case .filter where path.filter[.view].isEmpty && path.filter[.trial].isEmpty: 220
-    case .sort where (model.view?.sorts ?? []).isEmpty: 140
+    case .sort: min(108 + CGFloat(max(model.view?.sorts.count ?? 0, 1)) * 32, path.current.height)
     case .group where model.snapshot?.grouping == nil: 160
     default: path.current.height
     }
