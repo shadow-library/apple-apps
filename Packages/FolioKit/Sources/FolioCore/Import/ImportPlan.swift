@@ -131,7 +131,8 @@ extension ContentBundle {
     var folders = Set<PageID>()
     for id in tree.ordered {
       guard let content = bundle.pages[id], content.page.variant == .folder else { continue }
-      if content.page.place.container.parent.map(folders.contains) ?? allowed {
+      let parent = content.page.place.container.parent.flatMap { bundle.pages[$0] == nil ? nil : $0 }
+      if parent.map(folders.contains) ?? allowed {
         folders.insert(id)
         continue
       }
