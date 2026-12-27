@@ -27,7 +27,7 @@ nonisolated final class FolioBackupFlows: XCTestCase {
         },
         Step("Look into the daily backup", expected: "It says what it holds, and that it only lists the attachments, before anything is restored.") { context in
           try context.press(TransferAccessibilityID.backupMenu(daily.text))
-          try context.chooseItem(TransferAccessibilityID.backupRestore(daily.text))
+          try context.chooseItem(TransferAccessibilityID.backupRestore(daily.text), titled: "Restore…")
           try context.waitFor(TransferAccessibilityID.contentsDate)
           try context.reveal(TransferAccessibilityID.restoreListed)
           try context.tap(TransferAccessibilityID.restoreCancel)
@@ -36,11 +36,11 @@ nonisolated final class FolioBackupFlows: XCTestCase {
         },
         Step("Delete it", expected: "It asks first, Cancel keeps the backup, and then the list is empty.") { context in
           try context.press(TransferAccessibilityID.backupMenu(daily.text))
-          try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text))
+          try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text), titled: "Delete…")
           try context.decline(TransferAccessibilityID.backupsDeleteCancel, insteadOf: TransferAccessibilityID.backupsDeleteConfirm)
           try context.requireBackups(1, because: "Cancel deletes nothing")
           try context.press(TransferAccessibilityID.backupMenu(daily.text))
-          try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text))
+          try context.chooseItem(TransferAccessibilityID.backupDelete(daily.text), titled: "Delete…")
           try context.tap(TransferAccessibilityID.backupsDeleteConfirm)
         } assertions: { context in
           try context.requirePresent(TransferAccessibilityID.backupsEmpty, because: "the only backup is deleted")
@@ -69,7 +69,7 @@ nonisolated final class FolioBackupFlows: XCTestCase {
           try context.requireSwitch(TransferAccessibilityID.backupsAutomatic, isOn: false, because: "it was just turned off")
           let row = try context.reveal(context.first(withPrefix: FolioRow.backups).identifier).identifier.dropFirst(FolioRow.backups.count)
           try context.press(TransferAccessibilityID.backupMenu(String(row)))
-          try context.chooseItem(TransferAccessibilityID.backupDelete(String(row)))
+          try context.chooseItem(TransferAccessibilityID.backupDelete(String(row)), titled: "Delete…")
           try context.tap(TransferAccessibilityID.backupsDeleteConfirm)
         } assertions: { context in
           try context.requirePresent(TransferAccessibilityID.backupsEmpty, because: "the only backup is deleted")
@@ -146,7 +146,7 @@ nonisolated final class FolioBackupFlows: XCTestCase {
         Step("Read a page, and its older versions", expected: "Its text and both versions came back.") { context in
           try context.openPage(trip, titled: "Trip Plan")
           try context.requireText("Friday: arrive before lunch", because: "the page keeps its text")
-          try context.choosePageOption(LibraryAccessibilityID.menuHistory)
+          try context.choosePageOption(LibraryAccessibilityID.menuHistory, titled: "Version History…")
           try context.waitFor(HistoryAccessibilityID.done)
         } assertions: { context in
           for version in ["trip-plan.named", "trip-plan.automatic"] {

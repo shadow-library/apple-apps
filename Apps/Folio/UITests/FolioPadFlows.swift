@@ -101,7 +101,7 @@ nonisolated final class FolioPadFlows: XCTestCase {
         },
         Step("Export a database as a table", expected: "The format is chosen from a menu, and the file fits the sheet.") { context in
           try context.openTasks()
-          try context.choosePageOption(LibraryAccessibilityID.menuExport)
+          try context.choosePageOption(LibraryAccessibilityID.menuExport, titled: "Export…")
           try context.chooseFormat("csv", among: FolioExports.Subject.database.kinds)
           try context.makeFile("csv", named: "Tasks.csv")
         } assertions: { context in

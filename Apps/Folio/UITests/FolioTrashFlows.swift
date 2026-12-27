@@ -28,7 +28,7 @@ nonisolated final class FolioTrashFlows: XCTestCase {
         Step("Move a page to the trash and open it there", expected: "It says that it is in the trash, and can still be read.") { context in
           try context.waitForLaunch()
           try context.openPage(list, titled: "Shopping List")
-          try context.choosePageOption(LibraryAccessibilityID.menuTrash)
+          try context.choosePageOption(LibraryAccessibilityID.menuTrash, titled: "Move to Trash")
           try context.requireAbsent(PageAccessibilityID.title, because: "the page closes")
           try context.open(.trash)
           try context.press(FolioRow.trash(list))
@@ -74,7 +74,7 @@ enum FolioTrash {
       Step("Move a page with others inside it to the trash", expected: "The trash lists the page, and what is inside goes with it.") { context in
         try context.waitForLaunch()
         try context.openPage(garden, inside: [projects], titled: "Garden Redesign")
-        try context.choosePageOption(LibraryAccessibilityID.menuTrash)
+        try context.choosePageOption(LibraryAccessibilityID.menuTrash, titled: "Move to Trash")
         try context.requireAbsent(PageAccessibilityID.title, because: "the page closes")
         try context.open(.trash)
       } assertions: { context in

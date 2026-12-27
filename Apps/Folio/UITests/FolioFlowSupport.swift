@@ -115,16 +115,31 @@ extension FlowContext {
     #endif
   }
 
-  /// An item of an open menu. On iOS a menu taller than the screen scrolls inside itself and builds an item only near the screen.
-  func chooseItem(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+  /// Everything the New button offers besides a page.
+  func openNewMenu(file: StaticString = #filePath, line: UInt = #line) throws {
+    if device.kind == .mac {
+      try tap(LibraryAccessibilityID.sidebarNewMenu, file: file, line: line)
+    } else {
+      try openMenu(of: LibraryAccessibilityID.sidebarNew, file: file, line: line)
+    }
+  }
+
+  /// An item of an open menu. SwiftUI hands none of a menu's ids to the Mac, where the title finds the item. On iOS a menu taller than the screen scrolls inside itself and
+  /// builds an item only near the screen.
+  func chooseItem(_ identifier: String, titled title: String, file: StaticString = #filePath, line: UInt = #line) throws {
     #if os(iOS)
       let item = element(identifier)
       for _ in 0..<Self.menuScrolls where !(item.waitForExistence(timeout: 2) && item.isHittable) {
         let menu = app.collectionViews.allElementsBoundByIndex.last
         menu?.swipeUp()
       }
+      try tap(identifier, file: file, line: line)
+    #else
+      // The menu bar's items are in the app as well, and those of a closed menu have no place on screen.
+      let items = app.menuItems.matching(NSPredicate(format: "title == %@", title))
+      try waitUntil("“\(title)” in the open menu", file: file, line: line) { items.allElementsBoundByIndex.contains(where: \.isHittable) }
+      items.allElementsBoundByIndex.first(where: \.isHittable)?.click()
     #endif
-    try tap(identifier, file: file, line: line)
   }
 
   private static let menuScrolls = 6
@@ -265,9 +280,9 @@ extension FlowContext {
   }
 
   /// Opens the menu of the page on screen and takes an item of it.
-  func choosePageOption(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+  func choosePageOption(_ identifier: String, titled title: String, file: StaticString = #filePath, line: UInt = #line) throws {
     try tap(PageAccessibilityID.options, file: file, line: line)
-    try chooseItem(identifier, file: file, line: line)
+    try chooseItem(identifier, titled: title, file: file, line: line)
   }
 
   /// Makes a page at the top of the workspace, with the title typed first and Return to make it.
@@ -346,10 +361,10 @@ extension FlowContext {
 
   /// The Mac has undo as a key, and iOS in the page's menu.
   func undo(file: StaticString = #filePath, line: UInt = #line) throws {
-    if device.kind == .mac { pressKey("z") } else { try choosePageOption(PageAccessibilityID.optionsUndo, file: file, line: line) }
+    if device.kind == .mac { pressKey("z") } else { try choosePageOption(PageAccessibilityID.optionsUndo, titled: "Undo", file: file, line: line) }
   }
 
   func redo(file: StaticString = #filePath, line: UInt = #line) throws {
-    if device.kind == .mac { pressKey("z", [.command, .shift]) } else { try choosePageOption(PageAccessibilityID.optionsRedo, file: file, line: line) }
+    if device.kind == .mac { pressKey("z", [.command, .shift]) } else { try choosePageOption(PageAccessibilityID.optionsRedo, titled: "Redo", file: file, line: line) }
   }
 }
