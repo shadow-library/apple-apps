@@ -24,7 +24,7 @@ struct StartPage: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space8) {
         VStack(alignment: .leading, spacing: Spacing.space5) {
-          StartPageGreeting(today: services.day.today)
+          StartPageGreeting(today: services.day.today, workspace: services.workspace)
           quickActions
         }
         madeToday
@@ -129,12 +129,13 @@ struct StartPage: View {
 
 private struct StartPageGreeting: View {
   let today: CivilDate
+  let workspace: FolioWorkspace
 
   var body: some View {
-    TimelineView(.everyMinute) { context in
+    TimelineView(.everyMinute) { _ in
       VStack(alignment: .leading, spacing: Spacing.space1) {
         Text(verbatim: today.date(in: .gmt).formatted(Self.day)).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
-        Text(Greeting.text(hour: Calendar.current.component(.hour, from: context.date)))
+        Text(Greeting.text(hour: workspace.moment().minute / 60))
           .shadowFont(.largeTitle)
           .foregroundStyle(ShadowColor.textPrimary)
           .accessibilityAddTraits(.isHeader)

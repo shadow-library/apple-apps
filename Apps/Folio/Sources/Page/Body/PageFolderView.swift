@@ -80,32 +80,44 @@ struct PageFolderView: View {
   }
 
   private func row(_ page: PageSummary) -> some View {
-    Button {
-      model.navigator.push(.page(page.id))
-    } label: {
-      PageRowLabel(page: page)
-    }
-    .buttonStyle(.plain)
-    .contextMenu {
-      Group {
-        if isEditable {
-          Section {
-            step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
-            step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+    opening(page)
+      .contextMenu {
+        Group {
+          if isEditable {
+            Section {
+              step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
+              step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+            }
           }
+          PageActionsMenu(page: page.id)
         }
-        PageActionsMenu(page: page.id)
+        .shadowMenuContent()
       }
-      .shadowMenuContent()
-    }
-    .accessibilityActions {
-      if isEditable {
-        step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
-        step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+      .accessibilityActions {
+        if isEditable {
+          step(page, by: -1, Text("Move Up", tableName: "Page"), "arrow.up", PageAccessibilityID.folderMoveUp)
+          step(page, by: 1, Text("Move Down", tableName: "Page"), "arrow.down", PageAccessibilityID.folderMoveDown)
+        }
       }
-    }
-    .accessibilityIdentifier(PageAccessibilityID.folderPage(page.id))
-    .pageFrame(layout)
+      .accessibilityIdentifier(PageAccessibilityID.folderPage(page.id))
+      .pageFrame(layout)
+  }
+
+  /// On the Mac a button would keep the press that a drag of the row begins with.
+  private func opening(_ page: PageSummary) -> some View {
+    #if os(macOS)
+      PageRowLabel(page: page)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isButton)
+        .onRowClick { model.navigator.push(.page(page.id)) }
+    #else
+      Button {
+        model.navigator.push(.page(page.id))
+      } label: {
+        PageRowLabel(page: page)
+      }
+      .buttonStyle(.plain)
+    #endif
   }
 
   private func ending(isEmpty: Bool) -> some View {

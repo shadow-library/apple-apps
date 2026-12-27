@@ -119,6 +119,7 @@ struct WorkspaceList: View {
       .typeSelectEquivalent(title)
       .accessibilityElement(children: .combine)
       .accessibilityAddTraits(.isButton)
+      .accessibilityAction { outline.choose(.place(place)) }
       .accessibilityIdentifier(LibraryAccessibilityID.sidebarPlace(place.text))
   }
 
@@ -215,6 +216,7 @@ struct WorkspaceList: View {
       ForEach(list.items) { item in
         TagRowLabel(tag: item.tag, pageCount: item.pageCount)
           .accessibilityAddTraits(.isButton)
+          .accessibilityAction { outline.choose(.place(.tag(item.tag.id))) }
           .accessibilityIdentifier(LibraryAccessibilityID.tag(item.tag.id))
           .simultaneousGesture(TapGesture().onEnded { outline.choose(.place(.tag(item.tag.id))) })
           .takesPages { actions.add(item.tag, to: $0) }
