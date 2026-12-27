@@ -150,33 +150,39 @@ struct TemplateRepeatSection: View {
   }
 }
 
-/// The days of a week as seven toggles, in the order the owner's calendar shows them.
+/// The days of a week as seven toggles, in the order the owner's calendar shows them. They share one line where they fit on it.
 private struct WeekdayPicker: View {
   let days: Set<Int>
   let onChange: (Set<Int>) -> Void
 
   var body: some View {
+    ViewThatFits(in: .horizontal) {
+      HStack(spacing: Spacing.space1) { toggles(padding: Spacing.space05, maxWidth: .infinity) }
+      ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space1) { toggles(padding: Spacing.space2, maxWidth: nil) }
+    }
+  }
+
+  private func toggles(padding: CGFloat, maxWidth: CGFloat?) -> some View {
     let (names, short) = (TemplateLanguage.device.weekdays, TemplateLanguage.device.shortWeekdays)
-    ShadowFlowLayout(spacing: Spacing.space1, lineSpacing: Spacing.space1) {
-      ForEach(DeviceWeek.days, id: \.self) { day in
-        let isOn = days.contains(day)
-        Button {
-          let changed = days.symmetricDifference([day])
-          if !changed.isEmpty { onChange(changed) }
-        } label: {
-          Text(verbatim: short[day - 1])
-            .shadowFont(.footnote)
-            .foregroundStyle(isOn ? ShadowColor.accentText : ShadowColor.textSecondary)
-            .padding(.horizontal, Spacing.space2)
-            .frame(minHeight: ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : ShadowMetrics.rowMac)
-            .background(isOn ? ShadowColor.accentSoft : ShadowColor.bgHover, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(Text(verbatim: names[day - 1]))
-        .accessibilityAddTraits(isOn ? .isSelected : [])
-        .accessibilityIdentifier(TemplatesAccessibilityID.weekday(day))
+    return ForEach(DeviceWeek.days, id: \.self) { day in
+      let isOn = days.contains(day)
+      Button {
+        let changed = days.symmetricDifference([day])
+        if !changed.isEmpty { onChange(changed) }
+      } label: {
+        Text(verbatim: short[day - 1])
+          .shadowFont(.footnote)
+          .lineLimit(1)
+          .foregroundStyle(isOn ? ShadowColor.accentText : ShadowColor.textSecondary)
+          .padding(.horizontal, padding)
+          .frame(maxWidth: maxWidth, minHeight: ShadowDensity.current == .touch ? ShadowMetrics.tapTarget : ShadowMetrics.rowMac)
+          .background(isOn ? ShadowColor.accentSoft : ShadowColor.bgHover, in: RoundedRectangle(cornerRadius: Radius.md, style: .continuous))
+          .contentShape(Rectangle())
       }
+      .buttonStyle(.plain)
+      .accessibilityLabel(Text(verbatim: names[day - 1]))
+      .accessibilityAddTraits(isOn ? .isSelected : [])
+      .accessibilityIdentifier(TemplatesAccessibilityID.weekday(day))
     }
   }
 }
