@@ -112,7 +112,7 @@ struct DatabasePanel: View {
     }
     .shadowFont(.body)
     .frame(width: isInPopover ? path.current.width : nil, height: isInPopover ? height : nil)
-    .frame(idealWidth: path.current.width, maxWidth: .infinity, idealHeight: height, maxHeight: .infinity)
+    .frame(idealWidth: path.current.width, maxWidth: .infinity, idealHeight: height, maxHeight: .infinity, alignment: .top)
     .shadowAnimation(.fast, value: path.pages)
     .onChange(of: model.isGone) { if model.isGone { dismiss() } }
     .onChange(of: path.pages) { path.settle() }

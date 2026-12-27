@@ -41,7 +41,7 @@ struct SaveAsTemplateSheet: View {
       } footer: {
         if let source { ShadowSectionFooter(Text(verbatim: outcome(source))) }
       }
-      if let source, source.hasSubpages || source.hasRows {
+      if let source, hasParts {
         Section {
           if source.hasSubpages {
             Toggle(isOn: $takesSubpages) { Text("Include the pages inside it", tableName: "Templates") }.accessibilityIdentifier(TemplatesAccessibilityID.saveSubpages)
@@ -55,7 +55,7 @@ struct SaveAsTemplateSheet: View {
     }
     .formStyle(.grouped)
     #if os(macOS)
-      .frame(minWidth: 420, idealWidth: 460, minHeight: 220, idealHeight: 280)
+      .frame(minWidth: 420, idealWidth: 460, minHeight: hasParts ? 240 : 140, idealHeight: hasParts ? 260 : 150)
     #endif
     .shadowSheetHeader(
       Text("Save as Template", tableName: "Templates"), contentInsets: .none,
@@ -68,6 +68,8 @@ struct SaveAsTemplateSheet: View {
     .task { await load() }
     .modifier(TemplateSavingFeedback(saving: saving))
   }
+
+  private var hasParts: Bool { source.map { $0.hasSubpages || $0.hasRows } ?? false }
 
   private func load() async {
     let page = page
@@ -132,7 +134,7 @@ struct SaveBlocksSheet: View {
     }
     .formStyle(.grouped)
     #if os(macOS)
-      .frame(minWidth: 420, idealWidth: 460, minHeight: 200, idealHeight: 240)
+      .frame(minWidth: 420, idealWidth: 460, minHeight: 140, idealHeight: 150)
     #endif
     .shadowSheetHeader(
       Text("Save as Reusable Block", tableName: "Templates"), contentInsets: .none,

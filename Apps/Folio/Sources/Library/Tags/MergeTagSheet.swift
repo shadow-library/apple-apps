@@ -16,8 +16,12 @@ struct MergeTagSheet: View {
         ForEach(others) { item in
           TagRowLabel(tag: item.tag, pageCount: item.pageCount).tag(item.id).accessibilityIdentifier(LibraryAccessibilityID.mergeTagRow(item.id))
         }
-      } footer: {
+      }
+      // A list's footer is one line high on the Mac.
+      Section {
         ShadowSectionFooter(Text("The pages tagged “\(tag.name)” get the tag you choose, and “\(tag.name)” is deleted.", tableName: "Workspace"))
+          .listRowBackground(Color.clear)
+          .listRowSeparator(.hidden)
       }
     }
     .shadowListStyle(.grouped)
