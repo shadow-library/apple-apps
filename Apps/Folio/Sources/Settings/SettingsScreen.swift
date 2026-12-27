@@ -48,10 +48,10 @@ struct SettingsPageView: View {
     case .general: GeneralPage().navigationTitle(Text(page.title))
     case .sync: SyncPage().navigationTitle(Text(page.title))
     case .data: DataPage().navigationTitle(Text(page.title))
-    case .backups: BackupsView().navigationTitle(Text(page.title))
+    case .backups: BackupsView().navigationTitle(Text(page.title)).settingsWindowPage()
     case .recovery: RecoveryPage().navigationTitle(Text(page.title))
-    case .schedule: SchedulePage().navigationTitle(Text(page.title))
-    case .delete: DeleteWorkspacePage().navigationTitle(Text(page.title))
+    case .schedule: SchedulePage().navigationTitle(Text(page.title)).settingsWindowPage()
+    case .delete: DeleteWorkspacePage().navigationTitle(Text(page.title)).settingsWindowPage()
     case .about: AboutView(identity: .folio, disclosures: AboutDisclosure.folio)
     }
   }

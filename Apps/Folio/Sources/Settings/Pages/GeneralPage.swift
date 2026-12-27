@@ -70,7 +70,9 @@ private struct WorkspaceSection: View {
       .onChange(of: settings.name) { _, stored in name.hear(stored) }
       .onChange(of: isNaming) { if !isNaming { Task { await name.save() } } }
       .onDisappear { Task { await name.save() } }
-      LabeledContent {
+      HStack {
+        Text("Icon", tableName: "Settings").accessibilityHidden(true)
+        Spacer()
         Button {
           isChoosingIcon = true
         } label: {
@@ -83,8 +85,6 @@ private struct WorkspaceSection: View {
           }
         }
         .accessibilityIdentifier(SettingsAccessibilityID.generalIcon)
-      } label: {
-        Text("Icon", tableName: "Settings")
       }
       .sheet(isPresented: $isChoosingIcon) { IconSheet(owner: .workspace).environment(services).shadowTheme() }
       Picker(selection: quickNote) {

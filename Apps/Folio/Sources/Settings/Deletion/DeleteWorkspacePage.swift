@@ -145,7 +145,10 @@ struct DeleteWorkspacePage: View {
     } header: {
       Text("Confirm", tableName: "Settings")
     } footer: {
-      ShadowSectionFooter(Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings")).accessibilityHidden(true)
+      // The Mac shows the field's label beside it.
+      #if os(iOS)
+        ShadowSectionFooter(Text("Type \(DeletionDraft.word) to confirm", tableName: "Settings")).accessibilityHidden(true)
+      #endif
     }
   }
 

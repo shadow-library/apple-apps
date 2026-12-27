@@ -117,6 +117,6 @@ extension SettingsTabs.Tab {
   }
 
   extension View {
-    fileprivate func settingsPane() -> some View { shadowTheme().frame(minWidth: 560, idealWidth: 640, minHeight: 480, idealHeight: 640) }
+    fileprivate func settingsPane() -> some View { settingsWindowPane().shadowTheme().frame(minWidth: 560, idealWidth: 640, minHeight: 480, idealHeight: 640) }
   }
 #endif
