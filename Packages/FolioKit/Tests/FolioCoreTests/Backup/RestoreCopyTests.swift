@@ -213,7 +213,8 @@ struct RestoreCopyTests {
     let folder = try ArchiveFolder()
     let url = try await backUp(desk, in: folder)
 
-    let other = try TestDesk(seed: 2)
+    // Ids that no other test has: the clean-up leaves alone what any restore in this process is writing.
+    let other = try TestDesk(seed: 62)
     let kept = try await other.addPage("Kept")
     try await PageWrites(other.workspace).trash([kept])
     let before = try await other.workspace.state()
@@ -252,7 +253,7 @@ struct RestoreCopyTests {
     for index in 0..<20 { try await desk.addPage("Page \(index)") }
     let folder = try ArchiveFolder()
     let url = try await backUp(desk, in: folder)
-    let other = try TestDesk(seed: 2)
+    let other = try TestDesk(seed: 63)
     let directory = other.directory
     let stopped = folder.file("stopped")
     let copied = try await ArchiveScratch.using(url, as: .backup, for: other.workspace) { reader, scratch in
