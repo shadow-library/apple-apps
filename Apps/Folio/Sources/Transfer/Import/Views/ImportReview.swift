@@ -163,6 +163,7 @@ struct ImportReview: View {
       .accessibilityIdentifier(ImportAccessibilityID.folder)
       if model.isInFolder {
         TextField(text: $model.folderTitle, prompt: Text(verbatim: model.folderName).shadowPrompt()) { Text("Name", tableName: "Import") }
+          .multilineTextAlignment(.leading)
           .accessibilityIdentifier(ImportAccessibilityID.folderTitle)
       }
     } header: {

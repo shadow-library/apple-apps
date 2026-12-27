@@ -111,12 +111,21 @@ struct DatabasePanel: View {
       }
     }
     .shadowFont(.body)
-    .frame(width: isInPopover ? path.current.width : nil, height: isInPopover ? path.current.height : nil)
-    .frame(idealWidth: path.current.width, maxWidth: .infinity, idealHeight: path.current.height, maxHeight: .infinity)
+    .frame(width: isInPopover ? path.current.width : nil, height: isInPopover ? height : nil)
+    .frame(idealWidth: path.current.width, maxWidth: .infinity, idealHeight: height, maxHeight: .infinity)
     .shadowAnimation(.fast, value: path.pages)
     .onChange(of: model.isGone) { if model.isGone { dismiss() } }
     .onChange(of: path.pages) { path.settle() }
     .onDisappear { path.settle(closing: true) }
+  }
+
+  /// Lower while there is no condition or sort to list yet.
+  private var height: CGFloat {
+    switch path.current {
+    case .filter where path.filter[.view].isEmpty && path.filter[.trial].isEmpty: 220
+    case .sort where (model.view?.sorts ?? []).isEmpty: 140
+    default: path.current.height
+    }
   }
 
   private var header: some View {

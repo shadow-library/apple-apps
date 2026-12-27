@@ -6,6 +6,8 @@ import SwiftUI
 struct PageOptionsMenu: View {
   let model: PageModel
   let contents: PageContents
+  /// A template's screen has a menu of its own beside this one.
+  let isEmbedded: Bool
   let showOutline: (() -> Void)?
   let showInfo: () -> Void
 
@@ -36,9 +38,9 @@ struct PageOptionsMenu: View {
       .shadowMenuContent()
     } label: {
       Label {
-        Text("More Options", tableName: "Page")
+        isEmbedded ? Text("Page Style", tableName: "Page") : Text("More Options", tableName: "Page")
       } icon: {
-        Image(systemName: "ellipsis")
+        Image(systemName: isEmbedded ? "textformat" : "ellipsis")
       }
     }
     .menuIndicator(.hidden)

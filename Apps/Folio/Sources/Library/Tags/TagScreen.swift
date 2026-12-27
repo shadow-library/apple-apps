@@ -103,26 +103,25 @@ private struct TaggedPagesList: View {
         message: Text("Add it on a page, or drop a page on the tag in the list of tags.", tableName: "Workspace"))
     } else {
       List {
-        Section {
-          ForEach((PageSort(rawValue: sort) ?? .newest).sorted(pages)) { page in
-            PageListRow(page: page, identifier: LibraryAccessibilityID.taggedPage(page.id)) { window.navigator.push(.page(page.id)) }
-              .contextMenu {
-                Group {
-                  PageActionsMenu(page: page.id, known: page.page)
-                  Section { removeButton(tag, page.id) }
-                }
-                .shadowMenuContent()
+        // Not the header of a section, which the Mac keeps at the top on a white ground.
+        HStack(spacing: Spacing.space2) {
+          TagDot(color: tag.color)
+          ShadowSectionHeader(Text("\(pages.count) pages", tableName: "Workspace"))
+        }
+        .listRowSeparator(.hidden)
+        ForEach((PageSort(rawValue: sort) ?? .newest).sorted(pages)) { page in
+          PageListRow(page: page, identifier: LibraryAccessibilityID.taggedPage(page.id)) { window.navigator.push(.page(page.id)) }
+            .contextMenu {
+              Group {
+                PageActionsMenu(page: page.id, known: page.page)
+                Section { removeButton(tag, page.id) }
               }
-              .swipeActions { removeButton(tag, page.id) }
-          }
-        } header: {
-          HStack(spacing: Spacing.space2) {
-            TagDot(color: tag.color)
-            ShadowSectionHeader(Text("\(pages.count) pages", tableName: "Workspace"))
-          }
+              .shadowMenuContent()
+            }
+            .swipeActions { removeButton(tag, page.id) }
         }
       }
-      .shadowListStyle(.grouped)
+      .screenListStyle()
     }
   }
 

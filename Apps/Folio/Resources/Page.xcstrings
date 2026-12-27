@@ -799,6 +799,16 @@
         }
       }
     },
+    "Page Style": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Page Style"
+          }
+        }
+      }
+    },
     "Page restored to the top of your workspace.": {
       "localizations": {
         "en": {

@@ -28,7 +28,7 @@ struct TagDot: View {
 
   var body: some View {
     Circle()
-      .fill(FolioPalette.hue(color))
+      .shadowSidebarRowForeground(FolioPalette.token(color))
       .frame(width: Spacing.space2, height: Spacing.space2)
       .frame(width: ShadowDensity.current == .touch ? Spacing.space6 : Spacing.space5)
       .accessibilityHidden(true)

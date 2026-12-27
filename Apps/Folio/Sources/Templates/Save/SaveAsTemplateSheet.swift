@@ -35,6 +35,7 @@ struct SaveAsTemplateSheet: View {
     Form {
       Section {
         TextField(text: $name, prompt: source.map { Text(verbatim: TemplateWords.pageTitle($0.title)).shadowPrompt() }) { Text("Name", tableName: "Templates") }
+          .multilineTextAlignment(.leading)
           .focused($isNaming)
           .accessibilityIdentifier(TemplatesAccessibilityID.saveName)
       } footer: {
@@ -62,7 +63,7 @@ struct SaveAsTemplateSheet: View {
       confirm: ShadowSheetConfirm(
         Text("Save", tableName: "Templates"), isDisabled: source == nil || saving.isWorking, submitShortcut: true, identifier: TemplatesAccessibilityID.saveConfirm, action: save)
     )
-    .shadowSheetStyle(.form)
+    .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
     .interactiveDismissDisabled(saving.isWorking)
     .task { await load() }
     .modifier(TemplateSavingFeedback(saving: saving))
@@ -140,7 +141,7 @@ struct SaveBlocksSheet: View {
         Text("Save", tableName: "Templates"), isDisabled: name.allSatisfy(\.isWhitespace) || saving.isWorking, submitShortcut: true,
         identifier: TemplatesAccessibilityID.blocksConfirm, action: save)
     )
-    .shadowSheetStyle(.form)
+    .shadowSheetStyle(LibraryMetrics.fieldsSheetStyle)
     .interactiveDismissDisabled(saving.isWorking)
     .task { isNaming = true }
     .modifier(TemplateSavingFeedback(saving: saving))

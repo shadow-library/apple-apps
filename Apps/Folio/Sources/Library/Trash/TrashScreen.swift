@@ -103,7 +103,7 @@ struct TrashScreen: View {
         if let days = services.library.settings?.trashDays { ShadowSectionFooter(keeps(days)) }
       }
     }
-    .shadowListStyle(.grouped)
+    .screenListStyle()
     .searchable(text: $query, prompt: Text("Search the trash", tableName: "Workspace"))
   }
 

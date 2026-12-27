@@ -43,9 +43,11 @@ struct PageToolbar: ToolbarContent {
       }
     }
     ToolbarItem(placement: .primaryAction) {
-      PageOptionsMenu(model: model, contents: contents, showOutline: isCompact || isEmbedded ? { isOutlineShown = true } : nil, showInfo: { isInfoShown = true })
-        .popover(isPresented: $isInfoShown) { PageInfo(model: model, contents: contents) }
-        .shadowBarItem()
+      PageOptionsMenu(
+        model: model, contents: contents, isEmbedded: isEmbedded, showOutline: isCompact || isEmbedded ? { isOutlineShown = true } : nil, showInfo: { isInfoShown = true }
+      )
+      .popover(isPresented: $isInfoShown) { PageInfo(model: model, contents: contents) }
+      .shadowBarItem()
     }
     // Beside the text it opens; an iPhone and a template's screen have it in the menu.
     if !isCompact, !isEmbedded, header.page.variant == .page {
