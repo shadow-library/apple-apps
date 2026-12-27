@@ -63,7 +63,7 @@ struct CoverBand: View {
   var body: some View {
     GeometryReader { area in
       switch cover {
-      case .color(let color): FolioPalette.cover(color).ground.color
+      case .color(let color): CoverGround(color: color)
       case .image(let file, let offset): picture(file, offset: CGFloat(offset) / 1000, in: area.size)
       case nil: ShadowColor.surfaceWell
       }

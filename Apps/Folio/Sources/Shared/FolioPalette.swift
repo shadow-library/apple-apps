@@ -56,3 +56,14 @@ nonisolated enum FolioPalette {
     return CoverPalette.pair(at: index)
   }
 }
+
+/// A cover without a picture. The grounds of `CoverPalette` are light in both appearances, so a dark page takes the deep tone of the same pair.
+struct CoverGround: View {
+  let color: FolioColor
+  @Environment(\.colorScheme) private var colorScheme
+
+  var body: some View {
+    let palette = FolioPalette.cover(color)
+    (colorScheme == .dark ? palette.tint : palette.ground).color
+  }
+}
