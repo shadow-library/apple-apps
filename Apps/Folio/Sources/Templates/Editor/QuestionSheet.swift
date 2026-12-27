@@ -58,6 +58,7 @@ struct QuestionSheet: View {
       }
     }
     .formStyle(.grouped)
+    .scrollContentBackground(.hidden)
     #if os(macOS)
       .frame(minWidth: 460, idealWidth: 500, minHeight: 420, idealHeight: 560)
     #endif
