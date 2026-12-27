@@ -29,7 +29,7 @@ import PackageDescription
 let package = Package(
   name: "ShadowLibraryDependencies",
   dependencies: [
-    .package(path: "../Packages/ShadowKit"),
+    .package(url: "https://github.com/shadow-library/shadow-kit.git", exact: "0.1.0"),
     .package(path: "../Packages/NovelForgeKit"),
     .package(path: "../Packages/AccrueKit"),
     .package(path: "../Packages/ReaderKit"),

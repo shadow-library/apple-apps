@@ -2,6 +2,10 @@
 tuist = "4.216.6"
 bun = "1.4.4"
 
+[tasks.install]
+description = "Fetch the pinned dependencies, ShadowKit included, into Tuist/.build"
+run = "tuist install"
+
 [tasks.bootstrap]
 description = "Resolve dependencies and generate the workspace"
 run = ["tuist install", "tuist generate --no-open"]
@@ -18,22 +22,20 @@ run = "tuist inspect dependencies"
 description = "Check the store-build options Project.app and Tuist/Package.swift read from TUIST_* variables"
 run = "swift Scripts/check-build-options.swift"
 
-[tasks.tokens]
-description = "Regenerate the design-token Swift sources from Design/tokens.json"
-run = "swift Scripts/generate-design-tokens.swift"
-
 [tasks.icons]
-description = "Redraw every app's icon (iOS light, dark and tinted, and every Mac size) from Design/tokens.json"
+description = "Redraw every app's icon (iOS light, dark and tinted, and every Mac size) from ShadowKit's Design/tokens.json"
+depends = ["install"]
 run = "swift Scripts/generate-app-icons.swift"
 
 [tasks."test:packages"]
 description = "Run every package's tests with SwiftPM"
+depends = ["install"]
 run = [
-  "swift test --package-path Packages/ShadowKit",
   "swift test --package-path Packages/NovelForgeKit",
   "swift test --package-path Packages/AccrueKit",
   "swift test --package-path Packages/ReaderKit",
   "swift test --package-path Scripts/UITestReport",
+  "swift test --package-path Scripts/SourceRules",
   "bun test Scripts/catalog",
 ]
 
@@ -47,23 +49,27 @@ depends = ["test:packages", "test:apps"]
 
 [tasks.lint]
 description = "Check formatting, style, stream locks, copy and the privacy manifests"
+depends = ["install"]
 run = [
   "swift format lint --strict --recursive --parallel Apps Packages Scripts Tuist Tuist.swift Workspace.swift",
-  "swift -O Scripts/check-stream-locks.swift",
-  "swift Scripts/check-copy.swift",
+  "swift -O Tuist/.build/checkouts/shadow-kit/Scripts/check-stream-locks.swift Apps Packages Scripts Tuist",
+  "swift Tuist/.build/checkouts/shadow-kit/Scripts/check-copy.swift",
   "swift Scripts/check-privacy-manifests.swift",
 ]
 
 [tasks."check:stream-locks"]
 description = "Fail when an AsyncStream continuation is yielded or finished inside a withLock body"
-run = "swift -O Scripts/check-stream-locks.swift"
+depends = ["install"]
+run = "swift -O Tuist/.build/checkouts/shadow-kit/Scripts/check-stream-locks.swift Apps Packages Scripts Tuist"
 
 [tasks."check:copy"]
 description = "Fail on straight apostrophes, British spelling, case-only label pairs and the vault word in shell catalogs"
-run = "swift Scripts/check-copy.swift"
+depends = ["install"]
+run = "swift Tuist/.build/checkouts/shadow-kit/Scripts/check-copy.swift"
 
 [tasks."privacy:check"]
 description = "Fail when an app uses a required-reason API its privacy manifest does not declare"
+depends = ["install"]
 run = "swift Scripts/check-privacy-manifests.swift"
 
 [tasks.format]
@@ -98,7 +104,7 @@ run = "bun Packages/ReaderKit/Fixtures/catalog/generate.ts"
 
 [tasks.clean]
 description = "Remove generated projects and build artifacts"
-run = "tuist clean && rm -rf Derived Packages/ShadowKit/.build Packages/NovelForgeKit/.build Packages/AccrueKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build"
+run = "tuist clean && rm -rf Derived Packages/NovelForgeKit/.build Packages/AccrueKit/.build Packages/ReaderKit/.build Scripts/UITestReport/.build Scripts/SourceRules/.build"
 
 [tasks.uitest]
 description = "Run an app's UI-test flows on the iPhone 17 simulator and this Mac and build the review report (see --help)"

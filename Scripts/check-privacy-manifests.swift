@@ -12,7 +12,7 @@ enum CheckError: Error, CustomStringConvertible {
     case .unreadable(let path, let reason): "Cannot read \(path): \(reason)"
     case .packageDumpFailed(let package, let output): "swift package dump-package failed for \(package): \(output)"
     case .unknownModule(let app, let reference): "\(app) depends on \(reference), which names no case in SharedModule or ProductModule"
-    case .unresolvedModule(let module, let owner): "\(owner) depends on \(module), which no package under Packages/ defines as a target"
+    case .unresolvedModule(let module, let owner): "\(owner) depends on \(module), which neither a package under Packages/ nor ShadowKit defines as a target"
     case .unknownArgument(let argument): "Unknown argument \(argument); the only option is --evidence"
     }
   }
@@ -102,6 +102,8 @@ struct AppReport {
 }
 
 let sourceExtensions: Set<String> = ["swift", "m", "mm", "c", "cc", "cpp", "h"]
+/// Where `tuist install` leaves the pinned ShadowKit, whose code links into every app.
+let shadowKitPath = "Tuist/.build/checkouts/shadow-kit"
 let manifestPath = "Resources/PrivacyInfo.xcprivacy"
 
 func read(_ url: URL) throws(CheckError) -> String {
@@ -156,18 +158,22 @@ func packageGraph(root: URL) throws(CheckError) -> PackageGraph {
   let manager = FileManager.default
   let packages = root.appending(path: "Packages")
   let names = ((try? manager.contentsOfDirectory(atPath: packages.path)) ?? []).filter { manager.fileExists(atPath: packages.appending(path: "\($0)/Package.swift").path) }
+  guard manager.fileExists(atPath: root.appending(path: "\(shadowKitPath)/Package.swift").path) else {
+    throw .unreadable(path: shadowKitPath, reason: "run tuist install first")
+  }
   let scratch = manager.temporaryDirectory.appending(path: "check-privacy-manifests-\(UUID().uuidString)")
   defer { try? manager.removeItem(at: scratch) }
   var graph = PackageGraph()
-  for name in names.sorted() {
-    let json = try dumpPackage(packages.appending(path: name), scratch: scratch.appending(path: name))
+  for folder in names.sorted().map({ "Packages/\($0)" }) + [shadowKitPath] {
+    let name = URL(filePath: folder).lastPathComponent
+    let json = try dumpPackage(root.appending(path: folder), scratch: scratch.appending(path: name))
     graph.localPackages.insert(name.lowercased())
     if let declared = json["name"] as? String { graph.localPackages.insert(declared.lowercased()) }
     for entry in json["targets"] as? [[String: Any]] ?? [] where entry["type"] as? String == "regular" {
       guard let target = entry["name"] as? String else { continue }
       let path = entry["path"] as? String ?? "Sources/\(target)"
       let dependencies = (entry["dependencies"] as? [[String: Any]] ?? []).compactMap(dependency)
-      graph.targets[target] = PackageTarget(directory: "Packages/\(name)/\(path)", dependencies: dependencies)
+      graph.targets[target] = PackageTarget(directory: "\(folder)/\(path)", dependencies: dependencies)
     }
   }
   return graph

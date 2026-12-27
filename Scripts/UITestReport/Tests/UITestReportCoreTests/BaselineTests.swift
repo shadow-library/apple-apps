@@ -20,7 +20,7 @@ struct BlankFrameTwinTests {
   /// Flows judge blank frames with ShadowUITesting's copy, which this package cannot import; the two must keep one rule.
   @Test func shouldKeepTheSameThresholdsAsShadowUITesting() throws {
     let twin = URL(filePath: #filePath).deletingLastPathComponent()
-      .appending(path: "../../../../Packages/ShadowKit/Sources/ShadowUITesting/Capture/BlankFrame.swift").standardizedFileURL
+      .appending(path: "../../../../Tuist/.build/checkouts/shadow-kit/Sources/ShadowUITesting/Capture/BlankFrame.swift").standardizedFileURL
     let source = try String(contentsOf: twin, encoding: .utf8)
     let constants = [
       "ignoredTopShare = \(BlankFrame.ignoredTopShare)", "ignoredBottomShare = \(BlankFrame.ignoredBottomShare)",

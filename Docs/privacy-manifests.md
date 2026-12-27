@@ -40,8 +40,8 @@ record's metadata, not a file's). The reason codes are the ones Xcode's own `.xc
 | Category | Files | Linked by |
 | --- | --- | --- |
 | DiskSpace | `Apps/Reader/Sources/App/DeviceServices.swift` | Reader |
-| FileTimestamp | `Packages/ShadowKit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Novel Forge, Reader |
-| UserDefaults | `Packages/ShadowKit/Sources/ShadowAppShell/AI/AIServices.swift`, `Packages/ShadowKit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Novel Forge, Reader |
+| FileTimestamp | `Tuist/.build/checkouts/shadow-kit/Sources/ShadowSync/Storage/LocalFolderProvider.swift` | Accrue, Novel Forge, Reader |
+| UserDefaults | `Tuist/.build/checkouts/shadow-kit/Sources/ShadowAppShell/AI/AIServices.swift`, `Tuist/.build/checkouts/shadow-kit/Sources/ShadowAppShell/Sync/Keys/RecoveryPhraseRecord.swift` | Accrue, Novel Forge, Reader |
 | UserDefaults | `Apps/Accrue/Sources/`: `AI/AccrueConsent.swift`, `Ask/AskView.swift`, `Data/AccrueDeviceDefaults.swift`, `Data/AccrueVaultDeletion.swift`, `Money/AccrueRates.swift`, `Money/ExpensesView.swift`, `Onboarding/AccrueWelcome.swift`, `Reminders/ReminderDeviceSetting.swift`, `Reminders/RemindersSettingsView.swift`, `Settings/SettingsView.swift`, `Shared/AccrueScreenContext.swift`, `UITest/AccrueUITestMode.swift` | Accrue |
 | UserDefaults | `Apps/Catalog/Sources/CatalogModel.swift` | Catalog |
 | UserDefaults | `Apps/NovelForge/Sources/`: `Chapters/Finalize/FinalizeButton.swift`, `Shared/AIServices+NovelForge.swift`, `Worker/WorkerModel.swift`, `Worker/WorkerRecordAccess.swift` | Novel Forge |

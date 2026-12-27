@@ -16,20 +16,20 @@ let package = Package(
     .library(name: "AccrueCore", targets: ["AccrueCore"])
   ],
   dependencies: [
-    .package(path: "../ShadowKit"),
+    .package(url: "https://github.com/shadow-library/shadow-kit.git", exact: "0.1.0"),
     .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.11.1"),
   ],
   targets: [
     .target(
       name: "AccrueCore",
       dependencies: [
-        .product(name: "ShadowCore", package: "ShadowKit"),
-        .product(name: "ShadowStore", package: "ShadowKit"),
-        .product(name: "ShadowSync", package: "ShadowKit"),
-        .product(name: "ShadowText", package: "ShadowKit"),
-        .product(name: "ShadowAI", package: "ShadowKit"),
-        .product(name: "ShadowJobs", package: "ShadowKit"),
-        .product(name: "ShadowNetworking", package: "ShadowKit"),
+        .product(name: "ShadowCore", package: "shadow-kit"),
+        .product(name: "ShadowStore", package: "shadow-kit"),
+        .product(name: "ShadowSync", package: "shadow-kit"),
+        .product(name: "ShadowText", package: "shadow-kit"),
+        .product(name: "ShadowAI", package: "shadow-kit"),
+        .product(name: "ShadowJobs", package: "shadow-kit"),
+        .product(name: "ShadowNetworking", package: "shadow-kit"),
         .product(name: "GRDB", package: "GRDB.swift"),
       ],
       swiftSettings: swiftSettings
@@ -38,7 +38,7 @@ let package = Package(
       name: "AccrueCoreTests",
       dependencies: [
         "AccrueCore",
-        .product(name: "ShadowTestSupport", package: "ShadowKit"),
+        .product(name: "ShadowTestSupport", package: "shadow-kit"),
       ],
       swiftSettings: swiftSettings
     ),

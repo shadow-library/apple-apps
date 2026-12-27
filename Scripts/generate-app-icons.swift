@@ -12,8 +12,8 @@ enum IconError: Error, CustomStringConvertible {
 
   var description: String {
     switch self {
-    case .unreadableTokens(let reason): "Cannot read Design/tokens.json: \(reason)"
-    case .unknownToken(let name): "Design/tokens.json has no colour token \(name)"
+    case .unreadableTokens(let reason): "Cannot read ShadowKit's Design/tokens.json: \(reason)"
+    case .unknownToken(let name): "ShadowKit's Design/tokens.json has no colour token \(name)"
     case .invalidColor(let value, let token): "\(token) resolves to \"\(value)\", which is not a #rrggbb colour"
     case .renderFailed(let app): "Could not draw the icon of \(app)"
     case .writeFailed(let path): "Could not write \(path)"
@@ -529,7 +529,7 @@ func clearImages(in set: URL) throws(IconError) {
 
 do {
   let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
-  let renderer = Renderer(tokens: try ColorTokens(contentsOf: root.appending(path: "Design/tokens.json")))
+  let renderer = Renderer(tokens: try ColorTokens(contentsOf: root.appending(path: "Tuist/.build/checkouts/shadow-kit/Design/tokens.json")))
   for icon in icons {
     let catalog = root.appending(path: "Apps/\(icon.app)/Resources/Assets.xcassets")
     let set = catalog.appending(path: "AppIcon.appiconset")
