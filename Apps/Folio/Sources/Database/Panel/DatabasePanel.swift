@@ -124,6 +124,7 @@ struct DatabasePanel: View {
     switch path.current {
     case .filter where path.filter[.view].isEmpty && path.filter[.trial].isEmpty: 220
     case .sort where (model.view?.sorts ?? []).isEmpty: 140
+    case .group where model.snapshot?.grouping == nil: 160
     default: path.current.height
     }
   }
