@@ -22,6 +22,7 @@ export const LIMITS = {
   textBytes: 1_024,
   descriptionBytes: 20_000,
   tags: 64,
+  genres: 16,
   revisionBytes: 128,
   identifierBytes: 256,
   publishedIdBytes: 128,

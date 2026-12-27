@@ -6,16 +6,16 @@
   "name": "Sample Public Repository",
   "shards": [
     {
-      "bytes": 881,
+      "bytes": 896,
       "count": 2,
-      "path": "shards/0000-986f9b91.json.zip",
-      "sha256": "05bc6c3f6ee150a83c3193f97366607125658ae6dc33f83d16a8d54f5e4c70a7"
+      "path": "shards/0000-030dc7e1.json.zip",
+      "sha256": "ecf0321f39fbf595244350a2aca1d45b868d612beb92ab1c80d685c6cf576dde"
     },
     {
-      "bytes": 539,
+      "bytes": 598,
       "count": 1,
-      "path": "shards/0001-873e2628.json",
-      "sha256": "873e26281147f8d963f62510e3d26d014ff96eb99e50f5c027b5e05df3b08c2e"
+      "path": "shards/0001-da2a9adc.json",
+      "sha256": "da2a9adc28d9334717490ad3e4ddfdc4000faef4f0026c5fd3c6c137a4c918aa"
     }
   ],
   "updatedAt": "2026-12-01T09:00:00Z",

@@ -59,10 +59,12 @@ function buildNovel(novel: SourceNovel, files: Map<string, Buffer>): { manifest:
     return { id: image.id, role: image.role, chapter: image.chapter, sha256: image.sha256, bytes: image.data.length, path, file: image.file, caption: image.caption };
   });
   const gallery = novel.gallery.length > 0 ? novel.gallery : undefined;
+  const genres = novel.genres.length > 0 ? novel.genres : undefined;
   const metadata = {
     title: novel.title,
     author: novel.author,
     description: novel.description,
+    genres,
     tags: novel.tags,
     language: novel.language,
     kind: novel.kind,
@@ -90,6 +92,7 @@ function buildNovel(novel: SourceNovel, files: Map<string, Buffer>): { manifest:
     author: novel.author,
     language: novel.language,
     kind: novel.kind,
+    genres,
     tags: novel.tags,
     description: novel.description,
     chapters: chapters.length,

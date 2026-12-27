@@ -3,12 +3,16 @@
     "author": "白川 みなと",
     "chapters": 3,
     "description": "月の満ち欠けとともに歩く、ひとりの旅人の短い物語。",
+    "genres": [
+      "Historical",
+      "Mystery"
+    ],
     "id": "tsukikage-no-tabiji",
     "kind": "text",
     "language": "ja",
-    "novel": "novels/tsukikage-no-tabiji/novel-b59b6908.json",
+    "novel": "novels/tsukikage-no-tabiji/novel-5869bd76.json",
     "plannedChapters": 6,
-    "revision": "b7e8d8497aa0b6c7",
+    "revision": "ec5944e111beac5b",
     "status": "ongoing",
     "tags": [
       "旅",

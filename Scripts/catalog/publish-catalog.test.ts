@@ -9,6 +9,7 @@ import { publishCatalog } from './build-catalog';
 import { CatalogToolError } from './catalog-error';
 import { LIMITS } from './catalog-limits';
 import { checkCatalog, directorySource } from './check-catalog';
+import { GENRES, TAGS } from './vocabulary';
 import { readZip, writeZip } from './zip';
 import { chapter, type TestChapter, novel, PNG, removeDirectory, temporaryDirectory, write, writeSource } from './test-support';
 
@@ -71,6 +72,63 @@ describe('publishCatalog', () => {
     const result = await checkCatalog(directorySource(out));
     expect(result.violations).toEqual([]);
     expect(result.tree?.entries.map((entry) => entry.id)).toEqual(['alpha', 'beta']);
+  });
+
+  test('should publish genres in the entry, and leave a novel without any as it was', async () => {
+    writeSource(source, [novel('alpha', undefined, { genres: ['Fantasy', 'Slice of Life'] }), novel('beta')]);
+    await publishCatalog({ source, out, now: T1 });
+    expect(shard(0).map((entry) => entry.genres)).toEqual([['Fantasy', 'Slice of Life'], undefined]);
+    const { alpha, beta } = Object.fromEntries(shard(0).map((entry) => [entry.id, entry.revision]));
+
+    writeSource(source, [novel('alpha', undefined, { genres: ['Fantasy'] }), novel('beta', undefined, { genres: [] })]);
+    await publishCatalog({ source, out, now: T2 });
+    expect(shard(0)[0].revision).not.toBe(alpha);
+    expect(shard(0)[1].revision).toBe(beta);
+  });
+
+  test('should refuse a genre list that is too long, repeats a genre, is not a list or leaves the fixed list', async () => {
+    for (const genres of [Array.from({ length: LIMITS.genres + 1 }, (_, index) => `g${index}`), ['Fantasy', 'Fantasy'], 'Fantasy', [''], ['Gothic']]) {
+      writeSource(source, [novel('alpha', undefined, { genres })]);
+      expect((await failure(publishCatalog({ source, out, now: T1 }))).code).toStartWith('source.');
+    }
+  });
+
+  test('should publish one name for each meaning, and a tag nobody listed as a new one', async () => {
+    const meta = { genres: ['SF', 'science fiction', 'Xianxia', 'Wuxia'], tags: ['smut', 'Adult', 'nobles', 'Aristocracy', 'slow burn', 'Lighthouse Keeping', 'Fantasy'] };
+    writeSource(source, [novel('alpha', undefined, meta)]);
+    const { warnings } = await publishCatalog({ source, out, now: T1 });
+    expect(shard(0)[0].genres).toEqual(['Sci-fi', 'Eastern Fantasy']);
+    expect(shard(0)[0].tags).toEqual(['Mature', 'Aristocracy', 'Slow Romance', 'Lighthouse Keeping', 'Fantasy']);
+    expect(warnings).toContain('alpha tag is published as "Aristocracy" instead of "nobles"');
+    expect(warnings).toContain('alpha tag "Lighthouse Keeping" is not in tags.json and is published as a new tag');
+    expect(warnings).toContain('alpha tag "Fantasy" names a genre, which belongs under genres');
+  });
+
+  test('should say so when a genre is one of the known tags', async () => {
+    writeSource(source, [novel('alpha', undefined, { genres: ['Harem'] })]);
+    const error = await failure(publishCatalog({ source, out, now: T1 }));
+    expect(error.code).toBe('source.unknown_genre');
+    expect(error.message).toContain('list it under tags');
+  });
+
+  test('should refuse a published genre outside the fixed list', async () => {
+    writeSource(source, [novel('alpha', undefined, { genres: ['Fantasy'] })]);
+    await publishCatalog({ source, out, now: T1 });
+    const entries = shard(0);
+    entries[0].genres = ['Gothic'];
+    const path = json('index.json').shards[0].path;
+    const data = Buffer.from(formatJSON(entries));
+    write(out, path, data);
+    rewriteIndexShard(path, data);
+    expect((await checkCatalog(directorySource(out))).violations.map((violation) => violation.rule)).toContain('entry.genres');
+  });
+
+  test('should share the frozen genre list with the app, and name every genre and tag once', () => {
+    const frozen = JSON.parse(readFileSync(join(import.meta.dir, '../../Packages/ReaderKit/Fixtures/catalog-contract/genres-v1.json'), 'utf8'));
+    expect([...GENRES]).toEqual(frozen);
+    const spellings = [...GENRES, ...Object.entries(TAGS).flatMap(([tag, aliases]) => [tag, ...aliases])].map((name) => name.toLowerCase());
+    expect(spellings.filter((name, index) => spellings.indexOf(name) !== index)).toEqual([]);
+    expect(spellings.filter((name) => name.includes('adapted') || Buffer.byteLength(name) > LIMITS.tagBytes)).toEqual([]);
   });
 
   test('should write bare arrays and content-addressed chapter paths', async () => {

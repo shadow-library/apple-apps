@@ -6,6 +6,7 @@ import { CatalogToolError } from './catalog-error';
 import type { GalleryFile } from './catalog-types';
 import { GALLERY_KINDS, IMAGE_ROLES, KINDS, LIMITS, STATUSES } from './catalog-limits';
 import { byteLength, cleanText, countWords, isLanguageTag, isPublishedId } from './catalog-text';
+import { GENRES, knownGenre, knownTag } from './vocabulary';
 
 export interface SourceChapter {
   id: string;
@@ -32,6 +33,7 @@ export interface SourceNovel {
   title: string;
   author?: string;
   description?: string;
+  genres: string[];
   tags: string[];
   language?: string;
   status?: string;
@@ -56,7 +58,7 @@ type Json = Record<string, unknown>;
 
 const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
 const CATALOG_KEYS = new Set(['name', 'contact', 'shardSize', 'zipThreshold']);
-const NOVEL_KEYS = new Set(['id', 'title', 'author', 'description', 'tags', 'language', 'status', 'kind', 'plannedChapters', 'cover', 'images', 'gallery']);
+const NOVEL_KEYS = new Set(['id', 'title', 'author', 'description', 'genres', 'tags', 'language', 'status', 'kind', 'plannedChapters', 'cover', 'images', 'gallery']);
 const IMAGE_KEYS = new Set(['file', 'id', 'role', 'chapter', 'caption']);
 const GALLERY_KEYS = new Set(['kind', 'name', 'description', 'firstChapter', 'images']);
 const FRONT_MATTER_KEYS = new Set(['id', 'title', 'number']);
@@ -295,6 +297,42 @@ function namedPath(file: string, chapters: SourceChapter[]): string | undefined 
   return chapters.some((chapter) => chapter.body.includes(path)) && byteLength(path) <= LIMITS.pathBytes ? path : undefined;
 }
 
+function readLabels(raw: unknown, where: string, label: 'genre' | 'tag', maximum: number, warnings: string[]): string[] {
+  const list = raw ?? [];
+  if (!Array.isArray(list) || list.length > maximum) throw new CatalogToolError('source.invalid', `${where} ${label}s must be a list of at most ${maximum}`);
+  const labels = list.map((item, index) => text(item, `${where} ${label} ${index + 1}`, warnings, { maximumBytes: LIMITS.tagBytes, required: true }) as string);
+  if (new Set(labels).size !== labels.length) throw new CatalogToolError('source.duplicate', `${where} lists a ${label} twice`);
+  return labels;
+}
+
+function published(name: string, known: string, where: string, warnings: string[]): string {
+  if (known !== name) warnings.push(`${where} is published as ${JSON.stringify(known)} instead of ${JSON.stringify(name)}`);
+  return known;
+}
+
+function readGenres(raw: unknown, where: string, warnings: string[]): string[] {
+  const genres = readLabels(raw, where, 'genre', LIMITS.genres, warnings).map((name) => {
+    const known = knownGenre(name);
+    if (known === undefined) {
+      const hint = knownTag(name) === undefined ? '' : '; it is a tag, so list it under tags';
+      throw new CatalogToolError('source.unknown_genre', `${where} has the genre ${JSON.stringify(name)}, which must be one of ${GENRES.join(', ')}${hint}`);
+    }
+    return published(name, known, `${where} genre`, warnings);
+  });
+  return [...new Set(genres)];
+}
+
+function readTags(raw: unknown, where: string, warnings: string[]): string[] {
+  const tags = readLabels(raw, where, 'tag', LIMITS.tags, warnings).map((name) => {
+    const known = knownTag(name);
+    if (known !== undefined) return published(name, known, `${where} tag`, warnings);
+    const hint = knownGenre(name) === undefined ? 'is not in tags.json and is published as a new tag' : 'names a genre, which belongs under genres';
+    warnings.push(`${where} tag ${JSON.stringify(name)} ${hint}`);
+    return name;
+  });
+  return [...new Map(tags.map((tag) => [tag.toLowerCase(), tag])).values()];
+}
+
 function readNovel(directory: string, warnings: string[]): SourceNovel {
   const folder = relative(resolve(directory, '..'), directory);
   const meta = readJSONFile(join(directory, 'novel.json'));
@@ -308,10 +346,8 @@ function readNovel(directory: string, warnings: string[]): SourceNovel {
   if (language !== undefined && (typeof language !== 'string' || !isLanguageTag(language))) {
     throw new CatalogToolError('source.invalid', `${where} language must be letters, digits and hyphens, at most ${LIMITS.languageBytes} bytes`);
   }
-  const rawTags = meta.tags ?? [];
-  if (!Array.isArray(rawTags) || rawTags.length > LIMITS.tags) throw new CatalogToolError('source.invalid', `${where} tags must be a list of at most ${LIMITS.tags}`);
-  const tags = rawTags.map((tag, index) => text(tag, `${where} tag ${index + 1}`, warnings, { maximumBytes: LIMITS.tagBytes, required: true }) as string);
-  if (new Set(tags).size !== tags.length) throw new CatalogToolError('source.duplicate', `${where} lists a tag twice`);
+  const genres = readGenres(meta.genres, where, warnings);
+  const tags = readTags(meta.tags, where, warnings);
   const status = oneOf(meta.status, STATUSES, `${where} status`);
   const kind = oneOf(meta.kind, KINDS, `${where} kind`) ?? 'text';
   const plannedChapters = meta.plannedChapters === undefined ? undefined : integer(meta.plannedChapters, `${where} plannedChapters`, 0, LIMITS.chaptersPerNovel);
@@ -349,7 +385,7 @@ function readNovel(directory: string, warnings: string[]): SourceNovel {
   const gallery = readGallery(meta.gallery, where, new Set(images.map((image) => image.id)), chapterIds, warnings);
   images.sort((left, right) => (left.id < right.id ? -1 : left.id > right.id ? 1 : 0));
 
-  return { id, title, author, description, tags, language, status, kind, plannedChapters, coverImage, chapters, images, gallery };
+  return { id, title, author, description, genres, tags, language, status, kind, plannedChapters, coverImage, chapters, images, gallery };
 }
 
 export function readSource(source: string): SourceCatalog {

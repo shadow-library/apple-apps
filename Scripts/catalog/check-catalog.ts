@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import type { CatalogTree, ChangeFile, EntryFile, IndexFile, ManifestFile, ShardRef } from './catalog-types';
 import { CATALOG_FORMAT, CATALOG_VERSION, LIMITS } from './catalog-limits';
 import { byteLength, isCanonicalNovelId, isCatalogPath, isClean, isClientIdentifier, isDigest, isLanguageTag, isRevision, parseInstant } from './catalog-text';
+import { GENRES, isGenre } from './vocabulary';
 import { readZip } from './zip';
 
 export interface FileSource {
@@ -214,11 +215,13 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
       if (entry.language !== undefined && (typeof entry.language !== 'string' || !isLanguageTag(entry.language))) {
         fail(shard.path, 'entry.language', `${where}.language must be letters, digits and hyphens, at most ${LIMITS.languageBytes} bytes`);
       }
-      if (entry.tags !== undefined) {
-        const tags = entry.tags;
-        if (!Array.isArray(tags) || tags.length > LIMITS.tags || tags.some((tag) => typeof tag !== 'string' || tag === '' || byteLength(tag) > LIMITS.tagBytes || !isClean(tag))) {
-          fail(shard.path, 'entry.tags', `${where}.tags must be at most ${LIMITS.tags} clean, non-empty tags of at most ${LIMITS.tagBytes} bytes`);
-        }
+      for (const member of ['genres', 'tags'] as const) {
+        const labels = entry[member];
+        if (labels === undefined) continue;
+        const isLabel = (label: unknown): boolean => typeof label === 'string' && label !== '' && byteLength(label) <= LIMITS.tagBytes && isClean(label);
+        if (!Array.isArray(labels) || labels.length > LIMITS[member] || !labels.every(isLabel)) {
+          fail(shard.path, `entry.${member}`, `${where}.${member} must be at most ${LIMITS[member]} clean, non-empty ${member} of at most ${LIMITS.tagBytes} bytes`);
+        } else if (member === 'genres' && !labels.every(isGenre)) fail(shard.path, 'entry.genres', `${where}.genres must come from the fixed list: ${GENRES.join(', ')}`);
       }
       integer(shard.path, `${where}.chapters`, entry.chapters, LIMITS.chaptersPerNovel);
       integer(shard.path, `${where}.plannedChapters`, entry.plannedChapters, LIMITS.chaptersPerNovel, false);

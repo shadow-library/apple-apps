@@ -25,6 +25,7 @@ export interface EntryFile {
   author?: string;
   language?: string;
   kind?: string;
+  genres?: string[];
   tags?: string[];
   description?: string;
   chapters: number;
