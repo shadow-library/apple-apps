@@ -303,6 +303,8 @@ private struct NewTemplateField: View {
     HStack(spacing: Spacing.space2) {
       Image(systemName: "plus").foregroundStyle(ShadowColor.textSecondary).accessibilityHidden(true)
       TextField(text: $name, prompt: Text("Name a new template", tableName: "Database").shadowPrompt()) { Text("Name a new template", tableName: "Database") }
+        .labelsHidden()
+        .multilineTextAlignment(.leading)
         .textFieldStyle(.plain)
         .submitLabel(.done)
         .onSubmit(add)
