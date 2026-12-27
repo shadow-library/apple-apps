@@ -18,11 +18,19 @@
     static let markerName = ".folio-scenario"
 
     let scenario: FolioUITestScenario
+    /// Nil when the launch fixes no instant: the workspace keeps the trusted wall clock.
+    let clock: UITestClock?
+    /// Nil when the launch names no zone: the device's governs.
+    let timeZone: TimeZone?
     let vaultDirectory: @Sendable () throws(VaultOpenError) -> URL?
 
-    init(options: UITestLaunchOptions, isDemoRequested: Bool, vaultDirectory: @escaping @Sendable () throws(VaultOpenError) -> URL?) throws(UITestLaunchError) {
+    init(
+      options: UITestLaunchOptions, isDemoRequested: Bool, vaultDirectory: @escaping @Sendable () throws(VaultOpenError) -> URL?, launchedAt: ContinuousClock.Instant = .now
+    ) throws(UITestLaunchError) {
       if isDemoRequested { throw .invalidValue(flag: DemoDirectory.launchArgument, value: UITestLaunchOptions.flagValue) }
       scenario = try options.scenario.map { name throws(UITestLaunchError) in try Self.scenario(named: name) } ?? .empty
+      clock = if case .fixed = options.clock { UITestClock(options.clock, launchedAt: launchedAt) } else { nil }
+      timeZone = options.timeZone
       self.vaultDirectory = vaultDirectory
     }
 
@@ -56,10 +64,17 @@
 
     func open(wallClock: @escaping @Sendable () -> Date) async throws(VaultOpenError) -> FolioWorkspace {
       let directory = try vaultDirectory()
-      let location = try directory.map { url throws(VaultOpenError) in FolioVaultLocation.vault(try FolioVaultOpener.vault(at: url)) } ?? .temporary
-      let workspace = try await FolioVaultOpener.open(location, wallClock: wallClock)
+      let location = try directory.map { url throws(VaultOpenError) in FolioVaultLocation.vault(try Self.vault(in: url)) } ?? .temporary
+      let now = clock.map { clock in { @Sendable in clock.now() } } ?? wallClock
+      let zone = timeZone.map { zone in { @Sendable in zone } } ?? { @Sendable in .current }
+      let workspace = try await FolioVaultOpener.open(location, wallClock: now, zone: zone)
       try await seed(workspace, marker: directory?.appending(path: Self.markerName, directoryHint: .notDirectory))
       return workspace
+    }
+
+    /// The run's directory is named after the flow, whose dots no vault's name may have.
+    static func vault(in directory: URL) throws(VaultOpenError) -> FolioVault {
+      try FolioVaultOpener.vault(at: directory.appending(path: VaultDirectory.defaultName, directoryHint: .isDirectory))
     }
 
     /// A disk vault records its scenario beside it, so a relaunch keeps what the flow did, and a launch naming another scenario for the same vault stops rather

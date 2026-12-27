@@ -24,14 +24,16 @@ nonisolated enum FolioVaultOpener {
   }
 
   @concurrent
-  static func open(_ location: FolioVaultLocation, wallClock: @escaping @Sendable () -> Date = { Date() }) async throws(VaultOpenError) -> FolioWorkspace {
+  static func open(
+    _ location: FolioVaultLocation, wallClock: @escaping @Sendable () -> Date = { Date() }, zone: @escaping @Sendable () -> TimeZone = { .current }
+  ) async throws(VaultOpenError) -> FolioWorkspace {
     let vault =
       switch location {
       case .vault(let vault): vault
       case .temporary: try temporaryVault()
       }
     do {
-      return FolioWorkspace(try FolioStore.open(vault, wallClock: wallClock), clock: wallClock)
+      return FolioWorkspace(try FolioStore.open(vault, wallClock: wallClock), clock: wallClock, zone: zone)
     } catch {
       throw .openFailed(error.code)
     }
