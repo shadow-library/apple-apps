@@ -21,10 +21,14 @@ Chapter and image paths are content addresses, and shards and manifests are name
 
 ```
 catalog.json                  { "name", "contact", "shardSize"?, "zipThreshold"? }
-<any folder>/novel.json       { "id", "title", "author"?, "description"?, "tags"?, "language"?, "status"?, "kind"?, "plannedChapters"?, "cover"?, "images"?, "gallery"? }
+<any folder>/novel.json       { "id", "title", "author"?, "description"?, "genres"?, "tags"?, "language"?, "status"?, "kind"?, "plannedChapters"?, "cover"?, "images"?, "gallery"? }
 <any folder>/chapters/*.md    ordered by file name, numbers read numerically (2-b before 10-j)
 <any folder>/<image files>    named by "cover" and "images": [{ "file", "role": "cover|character|scene|reference", "chapter"?, "caption"?, "id"? }]
 ```
+
+`genres` holds the few shelves a novel belongs on, up to 16, from a fixed list: Action, Adventure, Comedy, Drama, Eastern Fantasy, Fantasy, Historical, Horror, Mystery, Psychological, Romance, Sci-fi, Slice of Life, Sports, Supernatural, Tragedy. Any other genre stops the publish, and Reader ignores one it does not know. `Wuxia`, `Xianxia` and `Xuanhuan` are published as `Eastern Fantasy`, and `Science Fiction` as `Sci-fi`. A genre says what kind of story it is; a rating (`Mature`), a relationship (`Harem`, `Yuri`) or a setting (`School Life`) is a tag. A novel without `genres` keeps its revision.
+
+`tags` holds everything finer. [`Scripts/catalog/tags.json`](../Scripts/catalog/tags.json) lists the known ones, each with the other names that mean the same; the script publishes the listed name in its spelling (`nobles` becomes `Aristocracy`) and warns. A tag that is not listed is published as written, with a warning in case it is a typing mistake; add it to the file to make it a known one.
 
 A chapter may open with front matter holding `id`, `title` and `number` (one `key: value` per line; a value starting with `"` is JSON). Without `id` the file name is used with its leading digits removed, so renumbering files does not change the chapter's identity. Without `title` the first `# Heading` is used. Without `number` the chapter's position is used. Ids are what readers diff on: set `id` explicitly for anything you might rename.
 
@@ -38,9 +42,9 @@ Chapters are Markdown with the blocks described in [novel-format.md](novel-forma
 ]
 ```
 
-`kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. The description is shown as it stands, so keep secrets out of it. `caption`, `file` and `gallery` are additions to contract v1: older readers ignore them.
+`kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. The description is shown as it stands, so keep secrets out of it. `caption`, `file`, `gallery` and `genres` are additions to contract v1: older readers ignore them.
 
-Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, start with a letter or digit, are at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
+Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, start with a letter or digit, are at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, genres, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
 
 ## Publishing
 
@@ -58,7 +62,7 @@ Options: `--now <instant>` fixes the clock (for tests), `--prune` deletes every 
 ## Republish semantics
 
 - A novel's revision is a hash of its metadata, its chapter and image hashes, its captions and its gallery. The same source gives the same revision, so republishing an unchanged source writes nothing and adds no change.
-- A new, revised, removed or renamed chapter, a metadata edit (description, status, tags, title) and a changed image each give the novel a new revision and one entry in `updates.json`, stamped with the publish time.
+- A new, revised, removed or renamed chapter, a metadata edit (description, genres, status, tags, title) and a changed image each give the novel a new revision and one entry in `updates.json`, stamped with the publish time.
 - `at` only moves forward: a clock behind the previous publish is lifted to one second after the newest instant already published. `updates.json` keeps exactly the newest 500 changes; older ones fall off. A reader whose last check is older than the oldest kept change falls back to fetching the manifests of the novels it follows.
 - A publish that changes nothing writes nothing, even when the zip library of a newer tool would compress a shard differently: an existing zip whose unzipped JSON is identical is kept byte for byte.
 - Removing a novel from the source removes it from the shards. Readers that hold it keep their copy.
@@ -343,6 +347,10 @@ You need the GitHub command line, signed in (`gh auth login`), and a terminal at
 
 Neither suite has been run against a real host. Unverified until someone runs it: that R2, S3 or Google accept the signatures of a `Range` request and a conditional one, and answer `304` and `If-Range` as the fake host does; whether GitHub's contents API answers a conditional request with `304` (the run fails if it does not) and what it does with a `Range` request (only reported, unless it is refused outright); that each provider answers a missing file with not found and a made-up key with a refusal the suite accepts (`catalog.key_rejected`, `catalog.signature_rejected`, `catalog.access_denied` or `catalog.unauthorized` for R2 and S3; `catalog.token_rejected` for GitHub); and that the update engine, not only the client and downloader the suite uses, behaves the same over the real network. Public and Bearer-token catalogs have no live suite, and the suite reads only the first shard, novel and chapter.
 
+## Search and filters
+
+The host never searches: Reader copies the shards to the device and queries that copy, so search works the same on every host and offline, sends nothing, and is as fresh as the last refresh. Text matches parts of words in the title, author, genres, tags and description. Filters take genres and tags (a novel must have every one chosen), status, `kind`, chapter count, language and `updatedAt`; results sort by match, date, title, chapters or words. `words`, `status` and `updatedAt` are optional, and a novel without one is left out by its filter and sorted last.
+
 ## Limits
 
 | What | Limit |
@@ -356,7 +364,7 @@ Neither suite has been run against a real host. Unverified until someone runs it
 | One image | 32 MiB |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |
 | A bundle (`.shadownovel`) a manifest names | 2 GiB, 100 MB on GitHub |
-| Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 64 tags of 64 bytes; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |
+| Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 16 genres and 64 tags of 64 bytes each; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |
 | Access token | 4,096 bytes of RFC 6750 `b64token` characters |
 
 A file over its limit is refused, and a reader refuses a whole manifest with any bad chapter or a duplicate id. Beyond the contract, a library keeps
