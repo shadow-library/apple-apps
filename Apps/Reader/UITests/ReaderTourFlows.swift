@@ -163,13 +163,20 @@ nonisolated final class ReaderBrowseTourFlows: XCTestCase {
           try context.open("browse")
           try context.waitFor(BrowseAccessibilityID.allSection)
         },
-        Step("Filters", expected: "Tag, language and recency filters.") { context in
+        Step("Filters", expected: "Order, genre, status, format, length, language, date and tag filters.") { context in
           try context.tap(BrowseAccessibilityID.filters)
-          try context.waitFor(BrowseAccessibilityID.anyTag)
+          try context.waitFor(BrowseAccessibilityID.filterApply)
+        },
+        Step("Filter by genre", expected: "Only Harbor Lights, the adventure, is listed, with the genre shown as a filter to remove.") { context in
+          try context.tap(BrowseAccessibilityID.genreOption("Adventure"))
+          try context.tap(BrowseAccessibilityID.filterApply)
+          try context.waitForAbsence(BrowseAccessibilityID.filterApply)
+          try context.waitUntil("Harbor Lights to be listed") { context.catalogRow(BrowseAccessibilityID.resultRowBase, novel: ReaderFlows.harborLights).exists }
+          try context.waitUntil("The Glass Stair to be left out") { !context.catalogRow(BrowseAccessibilityID.resultRowBase, novel: ReaderFlows.glassStair).exists }
         },
         Step("A catalog novel", expected: "The Glass Stair's page offers a download and to follow it.") { context in
-          try context.tap(BrowseAccessibilityID.anyTag)
-          try context.waitForAbsence(BrowseAccessibilityID.anyTag)
+          try context.tap(BrowseAccessibilityID.clearFilters)
+          try context.waitFor(BrowseAccessibilityID.allSection)
           try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.glassStair, because: "the catalog lists it")
           try context.waitFor(BrowseAccessibilityID.novelDownload)
         },
