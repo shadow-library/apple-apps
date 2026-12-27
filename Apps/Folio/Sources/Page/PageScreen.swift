@@ -23,7 +23,8 @@ private struct OpenPage: View {
 
   var body: some View {
     content
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
+      // Without a least height, a page that cannot shrink would stretch the window's content instead.
+      .frame(maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
       .shadowScreen(.pushed)
       .task(id: model.attempts) { await model.follow() }
       .onChange(of: undoManager, initial: true) { model.window.steps.manager = undoManager }
