@@ -23,7 +23,7 @@ apps, and a variable left out on the next generation goes back to its developmen
 | `TUIST_BUILD_NUMBER` | one higher than the last upload of that version | App Store Connect refuses a build number it has seen |
 | `TUIST_USES_NON_EXEMPT_ENCRYPTION` | `true` or `false`, from section 3 | Unset, every upload stops to ask the export-compliance question |
 | `TUIST_UNRESTRICTED` | unset | Set to `1` only for a Novel Forge build App Review has accepted with unrestricted writing (section 3) |
-| `TUIST_FOLIO_ONE_DRIVE_CLIENT_ID`, `TUIST_FOLIO_GOOGLE_DRIVE_CLIENT_ID` | the client ids of [`folio-setup.md`](folio-setup.md) | Unset, Shadow Folio shows that drive as not available in this build |
+| `TUIST_FOLIO_ONE_DRIVE_CLIENT_ID`, `TUIST_FOLIO_GOOGLE_DRIVE_CLIENT_ID` | the client ids of [`folio-setup.md`](folio-setup.md) | Unset, Shadow Folio does not offer that drive |
 | `TUIST_ACCRUE_BANK_MESSAGES` | unset | Set to `1` only for the internal bank message pilot of Shadow Accrue (README) |
 
 - [ ] Generate and check the options:
@@ -240,7 +240,7 @@ refused except on the device itself), check it with `mise run catalog:check`, an
   long download on iPhone pauses when the app leaves the screen; the chapter list cannot tell a new chapter from a revised one (one "Updated" tag)
   until a schema version records when a chapter first appeared; "Notify About New Chapters" reads as on from the first launch but notification
   permission is asked only when the owner turns it on, so a new library is silent until then.
-- [ ] Catalog's token goldens: the Reader tokens added to `Design/tokens.json` change `Apps/Catalog/Goldens/macos/Tokens-light.png` and
+- [ ] Catalog's token goldens: the Reader tokens added to ShadowKit's `Design/tokens.json` change `Apps/Catalog/Goldens/macos/Tokens-light.png` and
   `Tokens-dark.png`; run `mise run screenshots -- --golden check`, review, then `--golden accept` and commit them.
 
 ## 6. Shadow Folio
