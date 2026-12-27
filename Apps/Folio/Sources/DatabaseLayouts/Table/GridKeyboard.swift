@@ -16,7 +16,8 @@ struct GridKeyboard: ViewModifier {
       .focused($isFocused)
       .focusEffectDisabled()
       .onKeyPress(phases: [.down, .repeat]) { press in handle(press) }
-      .onChange(of: state.focusRequests) { isFocused = true }
+      // The second click of a double-click opens the cell, whose own field then takes the caret.
+      .onChange(of: state.focusRequests) { if model.editing == nil { isFocused = true } }
       .onChange(of: model.editing) { old, new in if old != nil, new == nil { isFocused = true } }
       #if os(macOS)
         .onCopyCommand { provider(GridEdits(model, state).cells()) }

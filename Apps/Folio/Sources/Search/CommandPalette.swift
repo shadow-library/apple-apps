@@ -125,35 +125,12 @@ private struct CommandPalette: View {
     .accessibilityLabel(Text("Open Quickly", tableName: "Search"))
     .accessibilityIdentifier(SearchAccessibilityID.palette)
     .task { await model.load(from: services.workspace) }
-    .task { await takeCaret() }
+    .takesCaret($isFieldFocused)
     .task(id: model.text) { await model.match(in: services.workspace) }
     .onChange(of: model.text) { model.forgetOwedRun() }
     .onChange(of: model.answered) { runOwed() }
     .onChange(of: model.cursor.selection) { _, selection in announce(selection) }
   }
-
-  /// Asked for while the palette is still coming in, the caret would stay where it is.
-  private func takeCaret() async {
-    for _ in 0..<Self.caretAttempts {
-      isFieldFocused = true
-      try? await Task.sleep(for: .milliseconds(50))
-      if Task.isCancelled || hasCaret { return }
-      isFieldFocused = false
-      await Task.yield()
-    }
-    isFieldFocused = true
-  }
-
-  /// On the Mac the focus state can say so before the window does.
-  private var hasCaret: Bool {
-    #if os(macOS)
-      isFieldFocused && (NSApp.keyWindow?.firstResponder as? NSTextView)?.isFieldEditor == true
-    #else
-      isFieldFocused
-    #endif
-  }
-
-  private static let caretAttempts = 8
 
   private var field: some View {
     HStack(spacing: Spacing.space2) {

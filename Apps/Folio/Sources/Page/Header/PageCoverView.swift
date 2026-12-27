@@ -84,7 +84,7 @@ struct PageCoverView: View {
         }
       }
       .accessibilityIdentifier(PageAccessibilityID.coverMover)
-      .onAppear { isMoverFocused = true }
+      .takesCaret($isMoverFocused)
   }
 
   @ViewBuilder

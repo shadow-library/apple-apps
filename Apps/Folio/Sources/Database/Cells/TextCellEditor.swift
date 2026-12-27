@@ -78,7 +78,7 @@ struct TextCellEditor: View {
         .foregroundStyle(ShadowColor.textSecondary)
       }
     }
-    .onAppear { isFocused = true }
+    .takesCaret($isFocused)
     .onChange(of: draft) { isWrong = false }
     .onChange(of: isFocused) { was, focused in
       if was, !focused, !isExpanded { leave(.done) }
@@ -178,7 +178,7 @@ private struct LongTextEditor: View {
       #if os(macOS)
         .onExitCommand(perform: cancel)
       #endif
-      .onAppear { isFocused = true }
+      .takesCaret($isFocused)
       .accessibilityIdentifier(DatabaseAccessibilityID.cellLongText)
   }
 }
