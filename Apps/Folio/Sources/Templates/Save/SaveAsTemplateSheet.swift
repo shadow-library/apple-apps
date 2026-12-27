@@ -34,11 +34,11 @@ struct SaveAsTemplateSheet: View {
   var body: some View {
     Form {
       Section {
-        TextField(text: $name, prompt: source.map { Text(verbatim: TemplateWords.pageTitle($0.title)) }) { Text("Name", tableName: "Templates") }
+        TextField(text: $name, prompt: source.map { Text(verbatim: TemplateWords.pageTitle($0.title)).shadowPrompt() }) { Text("Name", tableName: "Templates") }
           .focused($isNaming)
           .accessibilityIdentifier(TemplatesAccessibilityID.saveName)
       } footer: {
-        if let source { Text(verbatim: outcome(source)) }
+        if let source { ShadowSectionFooter(Text(verbatim: outcome(source))) }
       }
       if let source, source.hasSubpages || source.hasRows {
         Section {
@@ -118,13 +118,14 @@ struct SaveBlocksSheet: View {
       Section {
         HStack(spacing: Spacing.space3) {
           iconButton
-          TextField(text: $name, prompt: Text("Name", tableName: "Templates")) { Text("Name", tableName: "Templates") }
+          TextField(text: $name, prompt: Text("Name", tableName: "Templates").shadowPrompt()) { Text("Name", tableName: "Templates") }
             .labelsHidden()
             .focused($isNaming)
             .accessibilityIdentifier(TemplatesAccessibilityID.blocksName)
         }
       } footer: {
-        Text("Insert it into any page, as a copy or as the reusable block itself, which changes everywhere at once. The blocks here stay as they are.", tableName: "Templates")
+        ShadowSectionFooter(
+          Text("Insert it into any page, as a copy or as the reusable block itself, which changes everywhere at once. The blocks here stay as they are.", tableName: "Templates"))
       }
       if let failure = saving.failure { Section { ShadowValidationMessage(failure.text, identifier: TemplatesAccessibilityID.blocksFailure) } }
     }

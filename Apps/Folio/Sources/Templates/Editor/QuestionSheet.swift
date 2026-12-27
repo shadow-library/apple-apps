@@ -94,7 +94,7 @@ struct QuestionSheet: View {
 
   private var ask: some View {
     Section {
-      TextField(text: $draft.label, prompt: Text("Who is it with?", tableName: "Templates")) { Text("Question", tableName: "Templates") }
+      TextField(text: $draft.label, prompt: Text("Who is it with?", tableName: "Templates").shadowPrompt()) { Text("Question", tableName: "Templates") }
         .focused($focus, equals: .label)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionLabel)
       Picker(selection: Binding(draft.type, isNewer: draft.isNewer) { draft.type = $0 }) {
@@ -106,7 +106,7 @@ struct QuestionSheet: View {
         Text("Kind of answer", tableName: "Templates")
       }
       .accessibilityIdentifier(TemplatesAccessibilityID.questionType)
-      TextField(text: $draft.help, prompt: Text("Shown under the question", tableName: "Templates")) { Text("Note", tableName: "Templates") }
+      TextField(text: $draft.help, prompt: Text("Shown under the question", tableName: "Templates").shadowPrompt()) { Text("Note", tableName: "Templates") }
         .focused($focus, equals: .help)
         .accessibilityIdentifier(TemplatesAccessibilityID.questionHelp)
       if draft.type != .toggle, !draft.isNewer {
@@ -122,7 +122,7 @@ struct QuestionSheet: View {
       ForEach($draft.choices) { $choice in
         let index = draft.choices.firstIndex { $0.id == choice.id } ?? 0
         HStack(spacing: Spacing.space2) {
-          TextField(text: $choice.text, prompt: Text("Choice \(index + 1)", tableName: "Templates")) { Text("Choice \(index + 1)", tableName: "Templates") }
+          TextField(text: $choice.text, prompt: Text("Choice \(index + 1)", tableName: "Templates").shadowPrompt()) { Text("Choice \(index + 1)", tableName: "Templates") }
             .labelsHidden()
             .focused($focus, equals: .choice(choice.id))
             .onSubmit { addChoice(after: choice.id) }
@@ -132,7 +132,7 @@ struct QuestionSheet: View {
           }
           .foregroundStyle(ShadowColor.textSecondary)
         }
-        .contextMenu { choiceMoves(choice.id) }
+        .contextMenu { choiceMoves(choice.id).shadowMenuContent() }
         .accessibilityActions { choiceMoves(choice.id) }
       }
       #if os(iOS)
@@ -192,7 +192,7 @@ struct QuestionSheet: View {
     } footer: {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         problem(in: problems, among: [.answerNotNumber, .answerNotDate, .answerNotChoice, .recurrenceNeedsDefaults])
-        if let resolved { Text("Now: \(resolved)", tableName: "Templates") }
+        if let resolved { ShadowSectionFooter(Text("Now: \(resolved)", tableName: "Templates")) }
       }
     }
   }
@@ -200,7 +200,7 @@ struct QuestionSheet: View {
   private var standardText: some View {
     HStack(spacing: Spacing.space2) {
       TextField(
-        text: $draft.defaultText, prompt: draft.type == .date ? Text("2026-03-09 or {{today}}", tableName: "Templates") : nil,
+        text: $draft.defaultText, prompt: draft.type == .date ? Text("2026-03-09 or {{today}}", tableName: "Templates").shadowPrompt() : nil,
         axis: draft.type == .longText ? .vertical : .horizontal
       ) {
         Text("Answer to begin with", tableName: "Templates")
@@ -216,6 +216,7 @@ struct QuestionSheet: View {
           }
           .accessibilityIdentifier(TemplatesAccessibilityID.defaultVariable(text))
         }
+        .shadowMenuContent()
       } label: {
         Label(title: { Text("Insert Variable", tableName: "Templates") }, icon: { Image(systemName: "curlybraces") })
           .labelStyle(.iconOnly)
@@ -261,12 +262,12 @@ struct QuestionSheet: View {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         problem(in: problems, among: [.formKeyInvalid, .formKeyReserved, .formKeyTaken])
         if FormKey.normalized(draft.key) == FormKey.title {
-          Text("The answer becomes the title of the page.", tableName: "Templates")
+          ShadowSectionFooter(Text("The answer becomes the title of the page.", tableName: "Templates"))
         } else if !draft.key.isEmpty {
-          Text("Write \(VariableText.variable(draft.key)) where the answer goes.", tableName: "Templates")
+          ShadowSectionFooter(Text("Write \(VariableText.variable(draft.key)) where the answer goes.", tableName: "Templates"))
         }
         if draft.isRenamed, let old = draft.original?.key, used.contains(where: { FormKey.normalized($0) == FormKey.normalized(old) }) {
-          Text("The content still says \(VariableText.variable(old)). Change it there too.", tableName: "Templates").foregroundStyle(ShadowColor.warningText)
+          ShadowSectionFooter(Text("The content still says \(VariableText.variable(old)). Change it there too.", tableName: "Templates")).foregroundStyle(ShadowColor.warningText)
         }
       }
     }

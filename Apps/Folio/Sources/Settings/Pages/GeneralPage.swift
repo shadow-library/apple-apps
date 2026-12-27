@@ -58,7 +58,7 @@ private struct WorkspaceSection: View {
   var body: some View {
     Section {
       LabeledContent {
-        TextField(text: $name.text, prompt: Text(verbatim: PageWords.workspace)) { Text("Workspace Name", tableName: "Settings") }
+        TextField(text: $name.text, prompt: Text(verbatim: PageWords.workspace).shadowPrompt()) { Text("Workspace Name", tableName: "Settings") }
           .labelsHidden()
           .multilineTextAlignment(.trailing)
           .focused($isNaming)
@@ -112,7 +112,7 @@ private struct WorkspaceSection: View {
       }
       .accessibilityIdentifier(SettingsAccessibilityID.generalWeekStart)
     } footer: {
-      Text("These are the same on all your devices.", tableName: "Settings")
+      ShadowSectionFooter(Text("These are the same on all your devices.", tableName: "Settings"))
     }
   }
 
@@ -153,7 +153,7 @@ private struct AppearanceSection: View {
     } header: {
       Text("Appearance", tableName: "Settings")
     } footer: {
-      Text("Only on this device.", tableName: "Settings")
+      ShadowSectionFooter(Text("Only on this device.", tableName: "Settings"))
     }
   }
 }

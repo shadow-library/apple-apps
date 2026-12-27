@@ -82,7 +82,7 @@ private struct SubpageList: View {
           PageRowLabel(page: page)
         }
         .buttonStyle(.plain)
-        .contextMenu { PageActionsMenu(page: page.id) }
+        .contextMenu { PageActionsMenu(page: page.id).shadowMenuContent() }
         .accessibilityIdentifier(PageAccessibilityID.subpage(page.id))
       }
     }

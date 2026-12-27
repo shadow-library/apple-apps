@@ -76,7 +76,7 @@ struct FindBar: View {
   }
 
   private func field(text: Binding<String>, _ title: Text, _ identifier: String) -> some View {
-    TextField(text: text, prompt: title.foregroundStyle(ShadowColor.textPlaceholder)) { title }
+    TextField(text: text, prompt: (title.foregroundStyle(ShadowColor.textPlaceholder)).shadowPrompt()) { title }
       .textFieldStyle(.plain)
       .shadowFont(.body)
       .autocorrectionDisabled()
@@ -91,12 +91,15 @@ struct FindBar: View {
 
   private var options: some View {
     Menu {
-      Toggle(isOn: $find.options.matchesCase) { Text("Match Case", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findMatchCase)
-      Toggle(isOn: $find.options.wholeWords) { Text("Whole Words", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findWholeWords)
-      if find.isEditable {
-        Divider()
-        Toggle(isOn: $showsReplace) { Text("Replace", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findShowReplace)
+      Group {
+        Toggle(isOn: $find.options.matchesCase) { Text("Match Case", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findMatchCase)
+        Toggle(isOn: $find.options.wholeWords) { Text("Whole Words", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findWholeWords)
+        if find.isEditable {
+          Divider()
+          Toggle(isOn: $showsReplace) { Text("Replace", tableName: "Page") }.accessibilityIdentifier(PageAccessibilityID.findShowReplace)
+        }
       }
+      .shadowMenuContent()
     } label: {
       Label {
         Text("Find Options", tableName: "Page")

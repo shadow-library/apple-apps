@@ -72,7 +72,7 @@ struct VersionPreview: View {
 
   private var menu: some View {
     Menu {
-      VersionMenu(version: version, actions: actions, canRestore: canRestore, includesRestore: false)
+      VersionMenu(version: version, actions: actions, canRestore: canRestore, includesRestore: false).shadowMenuContent()
     } label: {
       Label(title: { Text("More", tableName: "History") }, icon: { Image(systemName: "ellipsis") }).labelStyle(.iconOnly)
     }

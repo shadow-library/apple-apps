@@ -135,7 +135,7 @@ struct PageHeaderView: View {
       Spacer(minLength: 0)
       if isEditable {
         Menu {
-          CoverMenuItems(model: model, cover: nil, isNewer: true)
+          CoverMenuItems(model: model, cover: nil, isNewer: true).shadowMenuContent()
         } label: {
           Text("Change Cover", tableName: "Page")
         }
@@ -151,7 +151,7 @@ struct PageHeaderView: View {
 
   private var coverAddition: some View {
     Menu {
-      CoverMenuItems(model: model, cover: nil, isNewer: false)
+      CoverMenuItems(model: model, cover: nil, isNewer: false).shadowMenuContent()
     } label: {
       additionLabel(Text("Add Cover", tableName: "Page"), "photo")
     }
@@ -181,7 +181,7 @@ struct PageHeaderView: View {
     if isEditable {
       TextField(
         text: Binding(get: { model.summary.text }, set: { model.summary.type($0) }),
-        prompt: Text("A line or two about this page", tableName: "Page").foregroundStyle(ShadowColor.textPlaceholder), axis: .vertical
+        prompt: Text("A line or two about this page", tableName: "Page").foregroundStyle(ShadowColor.textPlaceholder).shadowPrompt(), axis: .vertical
       ) {
         Text("Summary", tableName: "Page")
       }

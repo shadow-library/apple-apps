@@ -167,6 +167,7 @@ private struct ConflictListView: View {
             }
             .accessibilityIdentifier(HistoryAccessibilityID.settleAll(group.page, choice))
           }
+          .shadowMenuContent()
         } label: {
           Text("Settle All", tableName: "History")
         }

@@ -32,7 +32,7 @@ struct LinkEditor: View {
     ) {
       VStack(alignment: .leading, spacing: Spacing.space3) {
         field(Text("Address or page", tableName: "TextBlock")) {
-          TextField(text: $address, prompt: Text("Paste an address or search pages", tableName: "TextBlock")) { Text("Address or page", tableName: "TextBlock") }
+          TextField(text: $address, prompt: Text("Paste an address or search pages", tableName: "TextBlock").shadowPrompt()) { Text("Address or page", tableName: "TextBlock") }
             .shadowField(isFocused: focus == .address, identifier: TextBlockAccessibilityID.linkEditorAddress)
             .focused($focus, equals: .address)
             .autocorrectionDisabled()
@@ -46,7 +46,7 @@ struct LinkEditor: View {
         }
         if !search.found.isEmpty { pages }
         field(Text("Title", tableName: "TextBlock")) {
-          TextField(text: $title, prompt: Text("Same as the address", tableName: "TextBlock")) { Text("Title", tableName: "TextBlock") }
+          TextField(text: $title, prompt: Text("Same as the address", tableName: "TextBlock").shadowPrompt()) { Text("Title", tableName: "TextBlock") }
             .shadowField(isFocused: focus == .title, identifier: TextBlockAccessibilityID.linkEditorTitle)
             .focused($focus, equals: .title)
             .onSubmit(finish)

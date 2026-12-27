@@ -85,7 +85,7 @@ struct TableRow: View, Equatable {
 
   private var menu: some View {
     Menu {
-      BlockMenuSections(sections: TableMenu(context: context, table: grid.table).row(index, of: grid))
+      BlockMenuSections(sections: TableMenu(context: context, table: grid.table).row(index, of: grid)).shadowMenuContent()
     } label: {
       Image(systemName: "ellipsis").imageScale(.small).foregroundStyle(ShadowColor.textSecondary).frame(width: frame.menus, height: TableFrame.menuSide).contentShape(
         TableFrame.target)

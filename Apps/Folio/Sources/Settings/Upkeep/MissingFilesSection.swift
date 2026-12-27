@@ -20,7 +20,8 @@ struct MissingFilesSection: View {
       } header: {
         ShadowSectionHeader(Text("Attachments", tableName: "Settings"))
       } footer: {
-        Text("Pictures and files come to this device when a page first shows them. Download them all to have them without a connection.", tableName: "Settings")
+        ShadowSectionFooter(
+          Text("Pictures and files come to this device when a page first shows them. Download them all to have them without a connection.", tableName: "Settings"))
       }
       .task(id: services.sync.status) {
         isLooking = true

@@ -26,7 +26,7 @@ struct DataPage: View {
         }
         .accessibilityIdentifier(SettingsAccessibilityID.dataExport)
       } footer: {
-        Text("Export saves your whole workspace as Markdown, HTML, PDF or a backup.", tableName: "Settings")
+        ShadowSectionFooter(Text("Export saves your whole workspace as Markdown, HTML, PDF or a backup.", tableName: "Settings"))
       }
       if let settings = services.library.settings { TrashSection(days: settings.trashDays) }
       Section {
@@ -35,7 +35,7 @@ struct DataPage: View {
       } header: {
         Text("Older versions", tableName: "Settings")
       } footer: {
-        Text("A page keeps up to 100 of them. Versions you name are kept until you delete them.", tableName: "Settings")
+        ShadowSectionFooter(Text("A page keeps up to 100 of them. Versions you name are kept until you delete them.", tableName: "Settings"))
       }
       UsageSection()
       if deletion?.isOffered == true {
@@ -50,7 +50,7 @@ struct DataPage: View {
           }
           .accessibilityIdentifier(SettingsAccessibilityID.link(SettingsPage.delete.rawValue))
         } footer: {
-          Text("Deletes everything on this device and begins again.", tableName: "Settings")
+          ShadowSectionFooter(Text("Deletes everything on this device and begins again.", tableName: "Settings"))
         }
       }
     }
@@ -82,14 +82,15 @@ private struct TrashSection: View {
       Text("Trash", tableName: "Settings")
     } footer: {
       if days > 0 {
-        Text(
-          "It can take longer, since a device first makes sure of the date and of what your others changed. This is the same on all your devices.", tableName: "Settings")
+        ShadowSectionFooter(
+          Text(
+            "It can take longer, since a device first makes sure of the date and of what your others changed. This is the same on all your devices.", tableName: "Settings"))
       } else {
-        Text("This is the same on all your devices.", tableName: "Settings")
+        ShadowSectionFooter(Text("This is the same on all your devices.", tableName: "Settings"))
       }
     }
-    .confirmationDialog(
-      Text("Delete pages from the trash sooner?", tableName: "Settings"), isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }), titleVisibility: .visible,
+    .shadowAlert(
+      Text("Delete pages from the trash sooner?", tableName: "Settings"), isPresented: Binding(get: { change != nil }, set: { if !$0 { change = nil } }),
       presenting: change
     ) { change in
       Button(role: .destructive) {
@@ -164,7 +165,7 @@ private struct UsageSection: View {
     } header: {
       Text("What it holds", tableName: "Settings")
     } footer: {
-      Text("An attachment counts once, however many pages show it.", tableName: "Settings")
+      ShadowSectionFooter(Text("An attachment counts once, however many pages show it.", tableName: "Settings"))
     }
     .task(id: attempt) {
       let workspace = services.workspace

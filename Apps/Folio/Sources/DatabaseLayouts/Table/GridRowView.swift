@@ -81,7 +81,7 @@ struct GridRowHandle: View {
     } else {
       HStack(spacing: 0) {
         Menu {
-          LayoutRowMenu(row: row.id, group: group, model: model, insertsBeside: true)
+          LayoutRowMenu(row: row.id, group: group, model: model, insertsBeside: true).shadowMenuContent()
         } label: {
           Label(title: { Text("Row Actions", tableName: "DatabaseLayouts") }, icon: { Image(systemName: "ellipsis") }).labelStyle(.iconOnly)
         }
@@ -160,7 +160,7 @@ struct GridCellView: View {
           .background(isInBlock ? ShadowColor.accentSoft : .clear)
           .contentShape(Rectangle())
           .modifier(GridCellGestures(row: row, place: place, model: model, state: state, opens: isTitle, toggles: toggles))
-          .contextMenu { GridCellMenu(place: place, model: model, state: state) }
+          .contextMenu { GridCellMenu(place: place, model: model, state: state).shadowMenuContent() }
       }
     }
     .overlay(alignment: .trailing) { ShadowColor.borderSubtle.frame(width: 1) }

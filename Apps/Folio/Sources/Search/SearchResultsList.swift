@@ -84,7 +84,7 @@ struct SearchHitView: View {
 
   var body: some View {
     VStack(alignment: .leading, spacing: 0) {
-      page.contextMenu { menu }
+      page.contextMenu { menu.shadowMenuContent() }
       ForEach(hit.matches) { match in
         let target = SearchTarget(page: hit.id, place: match.place)
         SearchResultButton(isSelected: selection == target.id, identifier: SearchAccessibilityID.match(target)) {
@@ -93,7 +93,7 @@ struct SearchHitView: View {
           line(match).padding(.leading, Spacing.space6 + Spacing.space2)
         }
         .id(target.id)
-        .contextMenu { menu }
+        .contextMenu { menu.shadowMenuContent() }
       }
     }
     .padding(.vertical, Spacing.space1)

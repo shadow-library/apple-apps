@@ -105,9 +105,12 @@ private struct TemplatesList: View {
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
       Menu {
-        newButton(.page, Text("New Page Template", tableName: "Templates"), TemplatesAccessibilityID.listNewPage)
-        newButton(.database, Text("New Database Template", tableName: "Templates"), TemplatesAccessibilityID.listNewDatabase)
-        newButton(.block, Text("New Reusable Block", tableName: "Templates"), TemplatesAccessibilityID.listNewBlock)
+        Group {
+          newButton(.page, Text("New Page Template", tableName: "Templates"), TemplatesAccessibilityID.listNewPage)
+          newButton(.database, Text("New Database Template", tableName: "Templates"), TemplatesAccessibilityID.listNewDatabase)
+          newButton(.block, Text("New Reusable Block", tableName: "Templates"), TemplatesAccessibilityID.listNewBlock)
+        }
+        .shadowMenuContent()
       } label: {
         Label(title: { Text("New Template", tableName: "Templates") }, icon: { Image(systemName: "plus") })
       }
@@ -123,6 +126,7 @@ private struct TemplatesList: View {
             Label(title: { Text("Recently Deleted…", tableName: "Templates") }, icon: { Image(systemName: "trash") })
           }
           .accessibilityIdentifier(TemplatesAccessibilityID.listDeleted)
+          .shadowMenuContent()
         } label: {
           Label(title: { Text("More", tableName: "Templates") }, icon: { Image(systemName: "ellipsis") })
         }
@@ -200,9 +204,9 @@ private struct RepeatingGalleryDialog: ViewModifier {
   @Bindable var model: TemplatesModel
 
   func body(content: Content) -> some View {
-    content.confirmationDialog(
+    content.shadowAlert(
       Text("Add a template that repeats?", tableName: "Templates"), isPresented: Binding(get: { model.isAdding != nil }, set: { if !$0 { model.isAdding = nil } }),
-      titleVisibility: .visible, presenting: model.isAdding
+      presenting: model.isAdding
     ) { template in
       Button {
         model.add(template, isConfirmed: true)

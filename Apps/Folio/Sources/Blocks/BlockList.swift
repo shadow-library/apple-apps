@@ -285,7 +285,7 @@ struct ObjectSelection: ViewModifier {
       #if os(macOS)
         .simultaneousGesture(TapGesture(count: 2).onEnded { if opens { open() } })
       #endif
-      .contextMenu { BlockMenuContent(context: context, id: id) }
+      .contextMenu { BlockMenuContent(context: context, id: id).shadowMenuContent() }
   }
 
   private func open() { context.surface.open(id, in: context.model, view: context.view) }

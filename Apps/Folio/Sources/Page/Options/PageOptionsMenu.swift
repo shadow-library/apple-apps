@@ -15,22 +15,25 @@ struct PageOptionsMenu: View {
 
   var body: some View {
     Menu {
-      #if !os(macOS)
-        if header.isEditable || header.page.variant == .database && !header.standing.isTrashed { history }
-      #endif
-      if isPage { looks }
-      if header.isEditable { decorations }
-      Section {
-        if isPage {
-          item(Text("Find in Page…", tableName: "Page"), "magnifyingglass", PageAccessibilityID.optionsFind) { model.showFind() }
-          if let showOutline { item(Text("Outline", tableName: "Page"), "list.bullet.indent", PageAccessibilityID.optionsOutline, showOutline) }
+      Group {
+        #if !os(macOS)
+          if header.isEditable || header.page.variant == .database && !header.standing.isTrashed { history }
+        #endif
+        if isPage { looks }
+        if header.isEditable { decorations }
+        Section {
+          if isPage {
+            item(Text("Find in Page…", tableName: "Page"), "magnifyingglass", PageAccessibilityID.optionsFind) { model.showFind() }
+            if let showOutline { item(Text("Outline", tableName: "Page"), "list.bullet.indent", PageAccessibilityID.optionsOutline, showOutline) }
+          }
+          item(Text("Page Info", tableName: "Page"), "info.circle", PageAccessibilityID.optionsInfo, showInfo)
+          item(Text("Copy Link", tableName: "Page"), "link", PageAccessibilityID.optionsCopyLink) { model.copyLink() }
+          if isPage { item(Text("Copy Page", tableName: "Page"), "doc.on.doc", PageAccessibilityID.optionsCopyPage) { model.copyPage() } }
         }
-        item(Text("Page Info", tableName: "Page"), "info.circle", PageAccessibilityID.optionsInfo, showInfo)
-        item(Text("Copy Link", tableName: "Page"), "link", PageAccessibilityID.optionsCopyLink) { model.copyLink() }
-        if isPage { item(Text("Copy Page", tableName: "Page"), "doc.on.doc", PageAccessibilityID.optionsCopyPage) { model.copyPage() } }
+        // What is in the trash is restored or deleted from its banner, and a template's page is no page of the workspace.
+        if header.standing == .live { PageActionsMenu(page: model.page) }
       }
-      // What is in the trash is restored or deleted from its banner, and a template's page is no page of the workspace.
-      if header.standing == .live { PageActionsMenu(page: model.page) }
+      .shadowMenuContent()
     } label: {
       Label {
         Text("More Options", tableName: "Page")

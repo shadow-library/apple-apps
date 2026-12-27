@@ -141,7 +141,7 @@ private struct TagEditingModifier: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .alert(Text("Rename tag", tableName: "Workspace"), isPresented: isPresented(\.renaming), presenting: editing.renaming) { tag in
+      .shadowAlert(Text("Rename tag", tableName: "Workspace"), isPresented: isPresented(\.renaming), presenting: editing.renaming) { tag in
         TextField(text: $editing.name) { Text("Name", tableName: "Workspace") }.accessibilityIdentifier(LibraryAccessibilityID.renameTagName)
         Button {
           editing.rename(tag)
@@ -155,7 +155,7 @@ private struct TagEditingModifier: ViewModifier {
         }
         .accessibilityIdentifier(LibraryAccessibilityID.renameTagCancel)
       }
-      .confirmationDialog(Text("Merge the two tags?", tableName: "Workspace"), isPresented: isPresented(\.taken), titleVisibility: .visible, presenting: editing.taken) { taken in
+      .shadowAlert(Text("Merge the two tags?", tableName: "Workspace"), isPresented: isPresented(\.taken), presenting: editing.taken) { taken in
         Button(role: .destructive) {
           editing.merge(taken.tag, into: taken.other)
         } label: {
@@ -172,7 +172,7 @@ private struct TagEditingModifier: ViewModifier {
       } message: { taken in
         Text("There is already a tag named “\(taken.other.name)”. It goes on every page tagged “\(taken.tag.name)”, which is then deleted.", tableName: "Workspace")
       }
-      .confirmationDialog(Text("Delete this tag?", tableName: "Workspace"), isPresented: isPresented(\.deleting), titleVisibility: .visible, presenting: editing.deleting) { tag in
+      .shadowAlert(Text("Delete this tag?", tableName: "Workspace"), isPresented: isPresented(\.deleting), presenting: editing.deleting) { tag in
         Button(role: .destructive) {
           editing.delete(tag)
         } label: {

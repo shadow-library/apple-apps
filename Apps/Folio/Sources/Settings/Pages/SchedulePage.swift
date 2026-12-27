@@ -34,7 +34,7 @@ struct SchedulePage: View {
         Section {
           ForEach(recurring.items) { item in row(item, today: today) }
         } footer: {
-          Text("Pages are made when Shadow Folio is open. After days it was closed, each template makes the last page that was due.", tableName: "Settings")
+          ShadowSectionFooter(Text("Pages are made when Shadow Folio is open. After days it was closed, each template makes the last page that was due.", tableName: "Settings"))
         }
       }
       UpkeepSection(status: services.upkeep.status) { services.upkeep.runIfDue() }
@@ -94,7 +94,9 @@ private struct UpkeepSection: View {
     } header: {
       Text("Done by itself", tableName: "Settings")
     } footer: {
-      Text("Each hour while it is open, Shadow Folio makes the pages that are due, deletes what has been in the trash too long and thins out old versions.", tableName: "Settings")
+      ShadowSectionFooter(
+        Text(
+          "Each hour while it is open, Shadow Folio makes the pages that are due, deletes what has been in the trash too long and thins out old versions.", tableName: "Settings"))
     }
   }
 }

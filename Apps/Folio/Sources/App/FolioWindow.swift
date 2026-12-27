@@ -164,7 +164,7 @@ private struct WindowPresentation: ViewModifier {
       .sheet(item: Bindable(navigator).sheet, onDismiss: onDismiss) { sheet in
         FolioSheetView(sheet: sheet).environment(services).environment(model).environment(navigator).shadowTheme()
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
       ) { _ in
         Button(role: .cancel) {

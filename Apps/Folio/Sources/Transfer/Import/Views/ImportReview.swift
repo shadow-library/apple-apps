@@ -162,13 +162,13 @@ struct ImportReview: View {
       }
       .accessibilityIdentifier(ImportAccessibilityID.folder)
       if model.isInFolder {
-        TextField(text: $model.folderTitle, prompt: Text(verbatim: model.folderName)) { Text("Name", tableName: "Import") }
+        TextField(text: $model.folderTitle, prompt: Text(verbatim: model.folderName).shadowPrompt()) { Text("Name", tableName: "Import") }
           .accessibilityIdentifier(ImportAccessibilityID.folderTitle)
       }
     } header: {
       ShadowSectionHeader(Text("Where it goes", tableName: "Import"))
     } footer: {
-      if !holdsFolders, draft.totals.folders > 0 { Text("Folders can’t be inside a page, so they become pages there.", tableName: "Import") }
+      if !holdsFolders, draft.totals.folders > 0 { ShadowSectionFooter(Text("Folders can’t be inside a page, so they become pages there.", tableName: "Import")) }
     }
   }
 

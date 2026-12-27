@@ -104,7 +104,7 @@ private struct AddressField: View {
   @Binding var address: String
 
   var body: some View {
-    TextField(text: $address, prompt: Text(verbatim: "https://example.com")) { Text("Address", tableName: "Blocks") }
+    TextField(text: $address, prompt: Text(verbatim: "https://example.com").shadowPrompt()) { Text("Address", tableName: "Blocks") }
       .autocorrectionDisabled()
       .submitLabel(.next)
       #if os(iOS)

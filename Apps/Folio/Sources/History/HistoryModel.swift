@@ -2,6 +2,7 @@ import FolioCore
 import Foundation
 import Observation
 import ShadowAppShell
+import ShadowDesignSystem
 import ShadowSync
 import SwiftUI
 
@@ -289,7 +290,7 @@ private struct HistoryFailure: ViewModifier {
   @Environment(FolioWindowModel.self) private var window
 
   func body(content: Content) -> some View {
-    content.alert(
+    content.shadowAlert(
       Text(verbatim: work.failure?.headline ?? ""), isPresented: Binding(get: { work.failure != nil }, set: { if !$0 { work.failure = nil } }), presenting: work.failure
     ) { _ in
       Button(role: .cancel) {

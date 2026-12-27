@@ -147,27 +147,30 @@ private struct RowPanelItem: View {
     .contentShape(Rectangle())
     if case .property(let property) = field.key, !detail.database.isLocked {
       Menu {
-        Button {
-          request = .field(field.key)
-        } label: {
-          Label(title: { Text("Edit Property…", tableName: "Database") }, icon: { Image(systemName: "slider.horizontal.3") })
-        }
-        .accessibilityIdentifier(DatabaseAccessibilityID.rowPanelEdit)
-        if canEdit, item.value != .empty {
+        Group {
           Button {
-            changes.apply(LocalizedStringResource("Edit Value", table: "Database")) { [row, key = field.key] writes in try await writes.set(nil, of: key, in: [row]) }
+            request = .field(field.key)
           } label: {
-            Label(title: { Text("Clear Value", tableName: "Database") }, icon: { Image(systemName: "xmark.circle") })
+            Label(title: { Text("Edit Property…", tableName: "Database") }, icon: { Image(systemName: "slider.horizontal.3") })
           }
-          .accessibilityIdentifier(DatabaseAccessibilityID.rowPanelClear)
+          .accessibilityIdentifier(DatabaseAccessibilityID.rowPanelEdit)
+          if canEdit, item.value != .empty {
+            Button {
+              changes.apply(LocalizedStringResource("Edit Value", table: "Database")) { [row, key = field.key] writes in try await writes.set(nil, of: key, in: [row]) }
+            } label: {
+              Label(title: { Text("Clear Value", tableName: "Database") }, icon: { Image(systemName: "xmark.circle") })
+            }
+            .accessibilityIdentifier(DatabaseAccessibilityID.rowPanelClear)
+          }
+          MoveMenuItems(
+            canMoveUp: siblings.first != field.key, canMoveDown: siblings.last(where: { if case .property = $0 { true } else { false } }) != field.key,
+            upIdentifier: DatabaseAccessibilityID.rowPanelUp, downIdentifier: DatabaseAccessibilityID.rowPanelDown
+          ) { step in
+            let ids = siblings.compactMap { if case .property(let id) = $0 { id } else { nil } }
+            if let spot = ListStep.spot(of: property, by: step, in: ids) { move(property, to: spot) }
+          }
         }
-        MoveMenuItems(
-          canMoveUp: siblings.first != field.key, canMoveDown: siblings.last(where: { if case .property = $0 { true } else { false } }) != field.key,
-          upIdentifier: DatabaseAccessibilityID.rowPanelUp, downIdentifier: DatabaseAccessibilityID.rowPanelDown
-        ) { step in
-          let ids = siblings.compactMap { if case .property(let id) = $0 { id } else { nil } }
-          if let spot = ListStep.spot(of: property, by: step, in: ids) { move(property, to: spot) }
-        }
+        .shadowMenuContent()
       } label: {
         words
       }

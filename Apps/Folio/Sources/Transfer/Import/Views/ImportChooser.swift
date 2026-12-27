@@ -70,7 +70,7 @@ struct ImportChooser: View {
     } header: {
       ShadowSectionHeader(Text("What you can import", tableName: "Import"))
     } footer: {
-      Text("Nothing is added before you have seen what it is.", tableName: "Import")
+      ShadowSectionFooter(Text("Nothing is added before you have seen what it is.", tableName: "Import"))
     }
   }
 

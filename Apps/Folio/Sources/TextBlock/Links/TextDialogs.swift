@@ -23,7 +23,7 @@ struct TextDialogs: ViewModifier {
         .shadowTheme()
         .onDisappear { controller.dialogClosed() }
       }
-      .confirmationDialog(Text("Open this link?", tableName: "TextBlock"), isPresented: isOpening, titleVisibility: .visible, presenting: controller.dialog?.url) { url in
+      .shadowAlert(Text("Open this link?", tableName: "TextBlock"), isPresented: isOpening, presenting: controller.dialog?.url) { url in
         Button {
           openURL(url)
         } label: {

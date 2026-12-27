@@ -35,8 +35,11 @@ struct OutlineRow: View {
       .onDrop(of: [PageDrag.type], delegate: OutlineDropDelegate(place: place, size: size))
     #endif
     .contextMenu {
-      PageActionsMenu(page: line.id, known: line.page)
-      OutlineStepItems(page: line.id, outline: outline)
+      Group {
+        PageActionsMenu(page: line.id, known: line.page)
+        OutlineStepItems(page: line.id, outline: outline)
+      }
+      .shadowMenuContent()
     }
     #if os(iOS)
       .itemProvider { PageDrag.begin(line.page) }

@@ -17,7 +17,7 @@ struct MergeTagSheet: View {
           TagRowLabel(tag: item.tag, pageCount: item.pageCount).tag(item.id).accessibilityIdentifier(LibraryAccessibilityID.mergeTagRow(item.id))
         }
       } footer: {
-        Text("The pages tagged “\(tag.name)” get the tag you choose, and “\(tag.name)” is deleted.", tableName: "Workspace")
+        ShadowSectionFooter(Text("The pages tagged “\(tag.name)” get the tag you choose, and “\(tag.name)” is deleted.", tableName: "Workspace"))
       }
     }
     .shadowListStyle(.grouped)

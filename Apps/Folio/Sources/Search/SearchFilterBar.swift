@@ -44,32 +44,35 @@ struct SearchFilterBar: View {
 
   private var scope: some View {
     Menu {
-      ShadowMenuChoice(isSelected: choices.inside == nil, identifier: SearchAccessibilityID.scopeWorkspace) {
-        choices.inside = nil
-      } title: {
-        Text("Whole Workspace", tableName: "Search")
-      }
-      if !offered.isEmpty {
-        Section {
-          ForEach(offered) { page in
-            ShadowMenuChoice(isSelected: choices.inside?.id == page.id, identifier: SearchAccessibilityID.scope(page.id)) {
-              choices.inside = page
-            } title: {
-              Text(verbatim: SearchWords.title(of: page))
+      Group {
+        ShadowMenuChoice(isSelected: choices.inside == nil, identifier: SearchAccessibilityID.scopeWorkspace) {
+          choices.inside = nil
+        } title: {
+          Text("Whole Workspace", tableName: "Search")
+        }
+        if !offered.isEmpty {
+          Section {
+            ForEach(offered) { page in
+              ShadowMenuChoice(isSelected: choices.inside?.id == page.id, identifier: SearchAccessibilityID.scope(page.id)) {
+                choices.inside = page
+              } title: {
+                Text(verbatim: SearchWords.title(of: page))
+              }
             }
+          } header: {
+            Text("Inside a page", tableName: "Search")
           }
-        } header: {
-          Text("Inside a page", tableName: "Search")
+        }
+        Section {
+          Button {
+            isChoosingPage = true
+          } label: {
+            Text("Choose a Page…", tableName: "Search")
+          }
+          .accessibilityIdentifier(SearchAccessibilityID.scopeChoose)
         }
       }
-      Section {
-        Button {
-          isChoosingPage = true
-        } label: {
-          Text("Choose a Page…", tableName: "Search")
-        }
-        .accessibilityIdentifier(SearchAccessibilityID.scopeChoose)
-      }
+      .shadowMenuContent()
     } label: {
       FilterChip(
         title: choices.inside.map { Text(verbatim: SearchWords.title(of: $0)) } ?? Text("Whole Workspace", tableName: "Search"), systemImage: "scope",
@@ -90,19 +93,22 @@ struct SearchFilterBar: View {
 
   private var kinds: some View {
     Menu {
-      ShadowMenuChoice(isSelected: choices.types.isEmpty, identifier: SearchAccessibilityID.kindAny) {
-        choices.types = []
-      } title: {
-        Text("Any Kind", tableName: "Search")
-      }
-      Divider()
-      ForEach(SearchType.allCases, id: \.self) { type in
-        ShadowMenuChoice(isSelected: choices.types.contains(type), identifier: SearchAccessibilityID.kind(type.rawValue)) {
-          choices.toggle(type)
+      Group {
+        ShadowMenuChoice(isSelected: choices.types.isEmpty, identifier: SearchAccessibilityID.kindAny) {
+          choices.types = []
         } title: {
-          Text(type.plural)
+          Text("Any Kind", tableName: "Search")
+        }
+        Divider()
+        ForEach(SearchType.allCases, id: \.self) { type in
+          ShadowMenuChoice(isSelected: choices.types.contains(type), identifier: SearchAccessibilityID.kind(type.rawValue)) {
+            choices.toggle(type)
+          } title: {
+            Text(type.plural)
+          }
         }
       }
+      .shadowMenuContent()
     } label: {
       FilterChip(title: kindsTitle, isActive: !choices.types.isEmpty)
     }
@@ -145,6 +151,7 @@ struct SearchFilterBar: View {
           Text(age.title)
         }
       }
+      .shadowMenuContent()
     } label: {
       FilterChip(title: Text(choices.age.title), isActive: choices.age != .any)
     }
@@ -157,22 +164,25 @@ struct SearchFilterBar: View {
   private var moreFilters: some View {
     let isActive = choices.favoritesOnly || choices.includesTrash || choices.includesTemplates
     return Menu {
-      ShadowMenuChoice(isSelected: choices.favoritesOnly, identifier: SearchAccessibilityID.favorites) {
-        choices.favoritesOnly.toggle()
-      } title: {
-        Text("Favorites Only", tableName: "Search")
+      Group {
+        ShadowMenuChoice(isSelected: choices.favoritesOnly, identifier: SearchAccessibilityID.favorites) {
+          choices.favoritesOnly.toggle()
+        } title: {
+          Text("Favorites Only", tableName: "Search")
+        }
+        Divider()
+        ShadowMenuChoice(isSelected: choices.includesTrash, identifier: SearchAccessibilityID.trash) {
+          choices.includesTrash.toggle()
+        } title: {
+          Text("Include Trash", tableName: "Search")
+        }
+        ShadowMenuChoice(isSelected: choices.includesTemplates, identifier: SearchAccessibilityID.templates) {
+          choices.includesTemplates.toggle()
+        } title: {
+          Text("Include Templates", tableName: "Search")
+        }
       }
-      Divider()
-      ShadowMenuChoice(isSelected: choices.includesTrash, identifier: SearchAccessibilityID.trash) {
-        choices.includesTrash.toggle()
-      } title: {
-        Text("Include Trash", tableName: "Search")
-      }
-      ShadowMenuChoice(isSelected: choices.includesTemplates, identifier: SearchAccessibilityID.templates) {
-        choices.includesTemplates.toggle()
-      } title: {
-        Text("Include Templates", tableName: "Search")
-      }
+      .shadowMenuContent()
     } label: {
       FilterChip(title: Text("More", tableName: "Search"), isActive: isActive)
     }

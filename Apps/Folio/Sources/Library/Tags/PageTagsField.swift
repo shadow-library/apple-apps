@@ -149,32 +149,35 @@ private struct PageTagsEditor: View {
   private func chip(_ tag: TagRecord) -> some View {
     let isMarked = model.isLastMarked && tag.id == model.tags.last?.id
     return Menu {
-      Button {
-        model.window.navigator.sheet = nil
-        model.window.navigator.push(.tag(tag.id))
-      } label: {
-        Label(title: { Text("Show Pages with This Tag", tableName: "Workspace") }, icon: { Image(systemName: "tag") })
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.chipOpen)
-      Menu {
-        if tag.hasUnknownColor { NewerMenuChoice() }
-        ForEach(FolioColor.allCases, id: \.self) { color in
-          ShadowMenuChoice(isSelected: tag.color == color && !tag.hasUnknownColor, identifier: LibraryAccessibilityID.chipColor(color.rawValue)) {
-            model.setColor(color, of: tag)
-          } title: {
-            Text(FolioPalette.name(color))
-          }
+      Group {
+        Button {
+          model.window.navigator.sheet = nil
+          model.window.navigator.push(.tag(tag.id))
+        } label: {
+          Label(title: { Text("Show Pages with This Tag", tableName: "Workspace") }, icon: { Image(systemName: "tag") })
         }
-      } label: {
-        Label(title: { Text("Color", tableName: "Workspace") }, icon: { Image(systemName: "paintpalette") })
+        .accessibilityIdentifier(LibraryAccessibilityID.chipOpen)
+        Menu {
+          if tag.hasUnknownColor { NewerMenuChoice() }
+          ForEach(FolioColor.allCases, id: \.self) { color in
+            ShadowMenuChoice(isSelected: tag.color == color && !tag.hasUnknownColor, identifier: LibraryAccessibilityID.chipColor(color.rawValue)) {
+              model.setColor(color, of: tag)
+            } title: {
+              Text(FolioPalette.name(color))
+            }
+          }
+        } label: {
+          Label(title: { Text("Color", tableName: "Workspace") }, icon: { Image(systemName: "paintpalette") })
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.chipColors)
+        Button(role: .destructive) {
+          model.remove(tag)
+        } label: {
+          Label(title: { Text("Remove Tag", tableName: "Workspace") }, icon: { Image(systemName: "tag.slash") })
+        }
+        .accessibilityIdentifier(LibraryAccessibilityID.chipRemove)
       }
-      .accessibilityIdentifier(LibraryAccessibilityID.chipColors)
-      Button(role: .destructive) {
-        model.remove(tag)
-      } label: {
-        Label(title: { Text("Remove Tag", tableName: "Workspace") }, icon: { Image(systemName: "tag.slash") })
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.chipRemove)
+      .shadowMenuContent()
     } label: {
       ColorChip(title: tag.name, color: tag.color)
         .overlay {

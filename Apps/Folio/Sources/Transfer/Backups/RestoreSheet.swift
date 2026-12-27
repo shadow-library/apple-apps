@@ -316,7 +316,7 @@ private struct RestoredView: View {
           LeftOutNames(
             Text("\(missing.count) attachments could not be brought back", tableName: "Transfer"), names: missing.map(\.name), identifier: TransferAccessibilityID.restoreMissing)
         } footer: {
-          Text("Their places in the pages are kept, and show the file as unavailable.", tableName: "Transfer")
+          ShadowSectionFooter(Text("Their places in the pages are kept, and show the file as unavailable.", tableName: "Transfer"))
         }
       }
       if let leftOut, leftOut.versions + leftOut.trashed + leftOut.conflicts > 0 {
@@ -327,7 +327,7 @@ private struct RestoredView: View {
         } header: {
           Text("Stayed in the backup", tableName: "Transfer")
         } footer: {
-          Text("The file still holds them. Only an empty workspace takes them back.", tableName: "Transfer")
+          ShadowSectionFooter(Text("The file still holds them. Only an empty workspace takes them back.", tableName: "Transfer"))
         }
       }
     }

@@ -33,7 +33,7 @@ struct BookmarkLine: View {
       BookmarkCard(attributes: attributes)
     }
     .buttonStyle(.plain)
-    .contextMenu { BlockMenuContent(context: context, id: block.id) }
+    .contextMenu { BlockMenuContent(context: context, id: block.id).shadowMenuContent() }
     .accessibilityHint(Text("Opens in the browser", tableName: "Blocks"))
     .accessibilityIdentifier(BlocksAccessibilityID.part(.open, block.id))
   }
@@ -92,7 +92,7 @@ struct PageLinkLine: View {
     }
     .buttonStyle(.plain)
     .disabled(page == nil || reference?.standing == .absent)
-    .contextMenu { BlockMenuContent(context: context, id: block.id) }
+    .contextMenu { BlockMenuContent(context: context, id: block.id).shadowMenuContent() }
     .accessibilityIdentifier(BlocksAccessibilityID.part(.open, block.id))
   }
 }

@@ -65,9 +65,10 @@ private struct BackupsContent: View {
     } header: {
       Text("A backup to keep", tableName: "Transfer")
     } footer: {
-      Text(
-        "One file with everything in your workspace: pages, attachments, versions and the trash. Keep it on another disk or in the cloud. It is not encrypted, so anyone who has the file can read it.",
-        tableName: "Transfer")
+      ShadowSectionFooter(
+        Text(
+          "One file with everything in your workspace: pages, attachments, versions and the trash. Keep it on another disk or in the cloud. It is not encrypted, so anyone who has the file can read it.",
+          tableName: "Transfer"))
     }
   }
 
@@ -120,7 +121,7 @@ private struct BackupsContent: View {
       }
       .accessibilityIdentifier(TransferAccessibilityID.backupsRestore)
     } footer: {
-      Text("You see what a backup holds before anything is restored.", tableName: "Transfer")
+      ShadowSectionFooter(Text("You see what a backup holds before anything is restored.", tableName: "Transfer"))
     }
   }
 
@@ -141,9 +142,10 @@ private struct BackupsContent: View {
     } header: {
       Text("Automatic backups", tableName: "Transfer")
     } footer: {
-      Text(
-        "This device keeps the last \(SafetyBackups.days) daily backups, one for each of the \(SafetyBackups.weeks) weeks before, and the last \(SafetyBackups.requested) made before a restore and before a large import. They hold every page, but only name the attachments, so one comes back only while your workspace still holds it. They are lost if you lose this device. For real safety, also keep a backup you saved yourself.",
-        tableName: "Transfer")
+      ShadowSectionFooter(
+        Text(
+          "This device keeps the last \(SafetyBackups.days) daily backups, one for each of the \(SafetyBackups.weeks) weeks before, and the last \(SafetyBackups.requested) made before a restore and before a large import. They hold every page, but only name the attachments, so one comes back only while your workspace still holds it. They are lost if you lose this device. For real safety, also keep a backup you saved yourself.",
+          tableName: "Transfer"))
     }
   }
 
@@ -210,7 +212,7 @@ private struct BackupRow: View {
       .accessibilityIdentifier(TransferAccessibilityID.backup(entry.id))
       Spacer(minLength: Spacing.space2)
       Menu {
-        actions
+        actions.shadowMenuContent()
       } label: {
         Label(title: { Text("Backup Actions", tableName: "Transfer") }, icon: { Image(systemName: "ellipsis") })
           .labelStyle(.iconOnly)
@@ -222,10 +224,12 @@ private struct BackupRow: View {
       .fixedSize()
       .accessibilityIdentifier(TransferAccessibilityID.backupMenu(entry.id))
     }
-    .contextMenu { actions }
+    .contextMenu { actions.shadowMenuContent() }
     #if os(iOS)
       .swipeActions(allowsFullSwipe: false) {
-        Button(role: .destructive, action: delete) { Text("Delete", tableName: "Transfer") }
+        // Without the destructive role, which would take the row away before the question is answered.
+        Button(action: delete) { Text("Delete", tableName: "Transfer") }
+        .tint(ShadowColor.dangerSolid)
         .accessibilityIdentifier(TransferAccessibilityID.backupSwipeDelete(entry.id))
       }
     #endif
@@ -260,8 +264,8 @@ private struct BackupDialogs: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .confirmationDialog(
-        Text("Delete this backup?", tableName: "Transfer"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }), titleVisibility: .visible,
+      .shadowAlert(
+        Text("Delete this backup?", tableName: "Transfer"), isPresented: Binding(get: { deleting != nil }, set: { if !$0 { deleting = nil } }),
         presenting: deleting
       ) { entry in
         Button(role: .destructive) {
@@ -280,7 +284,7 @@ private struct BackupDialogs: ViewModifier {
       } message: { _ in
         Text("Your workspace stays as it is. The backup can’t be brought back.", tableName: "Transfer")
       }
-      .alert(
+      .shadowAlert(
         Text(verbatim: model.failure?.headline ?? ""), isPresented: Binding(get: { model.failure != nil }, set: { if !$0 { model.failure = nil } }), presenting: model.failure
       ) { _ in
         Button(role: .cancel) {

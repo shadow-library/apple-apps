@@ -99,7 +99,7 @@ struct TableLine: View {
     HStack(spacing: 0) {
       ForEach(Array(grid.columns.enumerated()), id: \.element.id) { index, column in
         Menu {
-          BlockMenuSections(sections: TableMenu(context: context, table: block.id).column(index, of: grid))
+          BlockMenuSections(sections: TableMenu(context: context, table: block.id).column(index, of: grid)).shadowMenuContent()
         } label: {
           Image(systemName: "ellipsis").imageScale(.small).foregroundStyle(ShadowColor.textSecondary)
             .frame(width: min(frame.widths[index], 44), height: TableFrame.strip)

@@ -165,7 +165,7 @@ private struct MentionGroup: View {
         PageRowLabel(page: group.page, detail: path)
       }
       .buttonStyle(.plain)
-      .contextMenu { PageActionsMenu(page: group.page.id) }
+      .contextMenu { PageActionsMenu(page: group.page.id).shadowMenuContent() }
       .accessibilityIdentifier(PageAccessibilityID.mentionPage(group.page.id))
       ForEach(group.links) { mention in
         if mention.snippet != nil || mention.isCell { row(mention) }

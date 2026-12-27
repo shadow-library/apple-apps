@@ -58,7 +58,7 @@ private struct TaggedPagesList: View {
           ToolbarItem { sortMenu.shadowBarItem() }
           ToolbarItem {
             Menu {
-              TagActionsMenu(tag: record, editing: editing)
+              TagActionsMenu(tag: record, editing: editing).shadowMenuContent()
             } label: {
               Label(title: { Text("Tag Actions", tableName: "Workspace") }, icon: { Image(systemName: "ellipsis") })
             }
@@ -107,8 +107,11 @@ private struct TaggedPagesList: View {
           ForEach((PageSort(rawValue: sort) ?? .newest).sorted(pages)) { page in
             PageListRow(page: page, identifier: LibraryAccessibilityID.taggedPage(page.id)) { window.navigator.push(.page(page.id)) }
               .contextMenu {
-                PageActionsMenu(page: page.id, known: page.page)
-                Section { removeButton(tag, page.id) }
+                Group {
+                  PageActionsMenu(page: page.id, known: page.page)
+                  Section { removeButton(tag, page.id) }
+                }
+                .shadowMenuContent()
               }
               .swipeActions { removeButton(tag, page.id) }
           }
@@ -150,6 +153,7 @@ private struct TaggedPagesList: View {
       } header: {
         Text("Sort by", tableName: "Workspace")
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Sort by", tableName: "Workspace") }, icon: { Image(systemName: "arrow.up.arrow.down") })
     }

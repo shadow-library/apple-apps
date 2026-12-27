@@ -131,20 +131,23 @@ private struct TemplateEditor: View {
 
   private func more(_ shown: TemplateModel.Shown) -> some View {
     Menu {
-      if shown.template.variant.known != nil {
-        Button {
-          model.duplicate(shown.template)
-        } label: {
-          Label(title: { Text("Duplicate Template", tableName: "Templates") }, icon: { Image(systemName: "plus.square.on.square") })
+      Group {
+        if shown.template.variant.known != nil {
+          Button {
+            model.duplicate(shown.template)
+          } label: {
+            Label(title: { Text("Duplicate Template", tableName: "Templates") }, icon: { Image(systemName: "plus.square.on.square") })
+          }
+          .accessibilityIdentifier(TemplatesAccessibilityID.editorDuplicate)
         }
-        .accessibilityIdentifier(TemplatesAccessibilityID.editorDuplicate)
+        Button(role: .destructive) {
+          delete(shown.template)
+        } label: {
+          Label(title: { Text("Delete Template", tableName: "Templates") }, icon: { Image(systemName: "trash") })
+        }
+        .accessibilityIdentifier(TemplatesAccessibilityID.editorDelete)
       }
-      Button(role: .destructive) {
-        delete(shown.template)
-      } label: {
-        Label(title: { Text("Delete Template", tableName: "Templates") }, icon: { Image(systemName: "trash") })
-      }
-      .accessibilityIdentifier(TemplatesAccessibilityID.editorDelete)
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("More", tableName: "Templates") }, icon: { Image(systemName: "ellipsis") })
     }

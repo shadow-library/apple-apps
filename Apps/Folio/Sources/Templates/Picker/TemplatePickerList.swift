@@ -44,7 +44,7 @@ struct TemplatePickerList: View {
   }
 
   private func search(_ text: Binding<String>) -> some View {
-    TextField(text: text, prompt: Text("Search templates", tableName: "Templates")) { Text("Search templates", tableName: "Templates") }
+    TextField(text: text, prompt: Text("Search templates", tableName: "Templates").shadowPrompt()) { Text("Search templates", tableName: "Templates") }
       .labelsHidden()
       .focused(focus, equals: Self.searchFocus)
       .autocorrectionDisabled()

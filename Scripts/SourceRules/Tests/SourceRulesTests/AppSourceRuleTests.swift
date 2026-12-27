@@ -6,7 +6,7 @@ import Testing
 struct AppSourceRuleTests {
   private static let repository = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../../../..").standardizedFileURL
   /// Catalog shows raw materials and colours on purpose, and Reader draws its page from the reader's own palette.
-  private static let tokenApps = ["Accrue", "NovelForge"]
+  private static let tokenApps = ["Accrue", "Folio", "NovelForge"]
   private static let apps = tokenApps + ["Catalog", "Reader"]
 
   private static func sources(of apps: [String]) throws -> [RuleSource] {

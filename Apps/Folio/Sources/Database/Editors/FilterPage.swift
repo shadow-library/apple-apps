@@ -118,24 +118,27 @@ struct FilterGroupView: View {
 
   private var adding: some View {
     Menu {
-      ForEach(snapshot.filterFields) { field in
-        Button {
-          let condition = FilterDraft.newCondition(for: field)
-          editing.edit(scope) { $0.add(condition, to: id) }
-        } label: {
-          Label(title: { Text(verbatim: DatabaseWords.name(of: field)) }, icon: { Image(systemName: DatabaseWords.symbol(of: field.form)) })
+      Group {
+        ForEach(snapshot.filterFields) { field in
+          Button {
+            let condition = FilterDraft.newCondition(for: field)
+            editing.edit(scope) { $0.add(condition, to: id) }
+          } label: {
+            Label(title: { Text(verbatim: DatabaseWords.name(of: field)) }, icon: { Image(systemName: DatabaseWords.symbol(of: field.form)) })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.filterField(RowKey.make(field.key.text)))
         }
-        .accessibilityIdentifier(DatabaseAccessibilityID.filterField(RowKey.make(field.key.text)))
-      }
-      if depth < FilterNode.maximumDepth - 1, let first = snapshot.filterFields.first {
-        Divider()
-        Button {
-          editing.edit(scope) { $0.addGroup(with: FilterDraft.newCondition(for: first), to: id) }
-        } label: {
-          Label(title: { Text("Group of Conditions", tableName: "Database") }, icon: { Image(systemName: "curlybraces") })
+        if depth < FilterNode.maximumDepth - 1, let first = snapshot.filterFields.first {
+          Divider()
+          Button {
+            editing.edit(scope) { $0.addGroup(with: FilterDraft.newCondition(for: first), to: id) }
+          } label: {
+            Label(title: { Text("Group of Conditions", tableName: "Database") }, icon: { Image(systemName: "curlybraces") })
+          }
+          .accessibilityIdentifier(DatabaseAccessibilityID.filterAddGroup)
         }
-        .accessibilityIdentifier(DatabaseAccessibilityID.filterAddGroup)
       }
+      .shadowMenuContent()
     } label: {
       Label(title: { Text("Add Condition", tableName: "Database") }, icon: { Image(systemName: "plus") })
         .foregroundStyle(ShadowColor.accentText)
@@ -199,6 +202,7 @@ struct FilterConditionView: View {
           Text(verbatim: DatabaseWords.name(of: choice))
         }
       }
+      .shadowMenuContent()
     } label: {
       MenuValue(title: field.map { Text(verbatim: DatabaseWords.name(of: $0)) } ?? Text("Deleted property", tableName: "Database"), isStrong: true)
     }
@@ -208,15 +212,18 @@ struct FilterConditionView: View {
 
   private var comparisonMenu: some View {
     Menu {
-      if let field {
-        ForEach(FilterOperator.offered(for: field), id: \.self) { choice in
-          ShadowMenuChoice(isSelected: choice == condition.comparison, identifier: DatabaseAccessibilityID.filterComparison(choice.rawValue)) {
-            editing.edit(scope) { draft in draft.update(item) { ConditionChange.setComparison(choice, shape: field.shape, of: &$0) } }
-          } title: {
-            Text(FilterWords.name(of: choice, for: field.shape))
+      Group {
+        if let field {
+          ForEach(FilterOperator.offered(for: field), id: \.self) { choice in
+            ShadowMenuChoice(isSelected: choice == condition.comparison, identifier: DatabaseAccessibilityID.filterComparison(choice.rawValue)) {
+              editing.edit(scope) { draft in draft.update(item) { ConditionChange.setComparison(choice, shape: field.shape, of: &$0) } }
+            } title: {
+              Text(FilterWords.name(of: choice, for: field.shape))
+            }
           }
         }
       }
+      .shadowMenuContent()
     } label: {
       MenuValue(title: Text(FilterWords.name(of: condition.comparison, for: field?.shape ?? .unknown)))
     }
@@ -226,22 +233,25 @@ struct FilterConditionView: View {
 
   private var more: some View {
     Menu {
-      MoveMenuItems(
-        canMoveUp: position.index > 0, canMoveDown: position.index < position.count - 1, upIdentifier: DatabaseAccessibilityID.filterUp,
-        downIdentifier: DatabaseAccessibilityID.filterDown
-      ) { step in editing.edit(scope) { $0.move(item, by: step) } }
-      Button {
-        editing.edit(scope) { $0.duplicate(item) }
-      } label: {
-        Label(title: { Text("Duplicate", tableName: "Database") }, icon: { Image(systemName: "plus.square.on.square") })
+      Group {
+        MoveMenuItems(
+          canMoveUp: position.index > 0, canMoveDown: position.index < position.count - 1, upIdentifier: DatabaseAccessibilityID.filterUp,
+          downIdentifier: DatabaseAccessibilityID.filterDown
+        ) { step in editing.edit(scope) { $0.move(item, by: step) } }
+        Button {
+          editing.edit(scope) { $0.duplicate(item) }
+        } label: {
+          Label(title: { Text("Duplicate", tableName: "Database") }, icon: { Image(systemName: "plus.square.on.square") })
+        }
+        .accessibilityIdentifier(DatabaseAccessibilityID.filterDuplicate)
+        Button(role: .destructive) {
+          editing.edit(scope) { $0.remove(item) }
+        } label: {
+          Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
+        }
+        .accessibilityIdentifier(DatabaseAccessibilityID.filterRemove)
       }
-      .accessibilityIdentifier(DatabaseAccessibilityID.filterDuplicate)
-      Button(role: .destructive) {
-        editing.edit(scope) { $0.remove(item) }
-      } label: {
-        Label(title: { Text("Remove", tableName: "Database") }, icon: { Image(systemName: "minus.circle") })
-      }
-      .accessibilityIdentifier(DatabaseAccessibilityID.filterRemove)
+      .shadowMenuContent()
     } label: {
       DatabaseMoreLabel(title: Text("Condition Options", tableName: "Database"))
     }
@@ -334,19 +344,22 @@ struct FilterOperandView: View {
   private var day: some View {
     HStack(spacing: Spacing.space2) {
       Menu {
-        ForEach(RelativeDay.allCases, id: \.self) { choice in
-          ShadowMenuChoice(isSelected: condition.operand == .relativeDay(choice), identifier: DatabaseAccessibilityID.filterDay(choice.rawValue)) {
-            editing.set(.relativeDay(choice), of: item)
+        Group {
+          ForEach(RelativeDay.allCases, id: \.self) { choice in
+            ShadowMenuChoice(isSelected: condition.operand == .relativeDay(choice), identifier: DatabaseAccessibilityID.filterDay(choice.rawValue)) {
+              editing.set(.relativeDay(choice), of: item)
+            } title: {
+              Text(FilterWords.name(of: choice))
+            }
+          }
+          Divider()
+          ShadowMenuChoice(isSelected: condition.operand.day != nil, identifier: DatabaseAccessibilityID.filterExactDay) {
+            editing.set(.day(condition.operand.day ?? today), of: item)
           } title: {
-            Text(FilterWords.name(of: choice))
+            Text("Exact Date", tableName: "Database")
           }
         }
-        Divider()
-        ShadowMenuChoice(isSelected: condition.operand.day != nil, identifier: DatabaseAccessibilityID.filterExactDay) {
-          editing.set(.day(condition.operand.day ?? today), of: item)
-        } title: {
-          Text("Exact Date", tableName: "Database")
-        }
+        .shadowMenuContent()
       } label: {
         MenuValue(title: relativeDay.map { Text(FilterWords.name(of: $0)) } ?? Text("Exact Date", tableName: "Database"))
       }
@@ -378,6 +391,7 @@ struct FilterOperandView: View {
             Text(FilterWords.name(of: choice))
           }
         }
+        .shadowMenuContent()
       } label: {
         MenuValue(title: chosen.map { Text(FilterWords.name(of: $0)) } ?? Text("Choose…", tableName: "Database"))
       }
@@ -415,7 +429,7 @@ private struct FilterTextField: View {
   }
 
   var body: some View {
-    TextField(text: $typed, prompt: prompt) { prompt }
+    TextField(text: $typed, prompt: prompt.shadowPrompt()) { prompt }
       .focused($isFocused)
       .autocorrectionDisabled()
       #if os(iOS)

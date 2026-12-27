@@ -39,7 +39,7 @@ struct DatabaseBar: View {
     } action: {
       width = $0
     }
-    .alert(Text("Rename View", tableName: "Database"), isPresented: isRenaming, presenting: renaming) { view in
+    .shadowAlert(Text("Rename View", tableName: "Database"), isPresented: isRenaming, presenting: renaming) { view in
       TextField(text: $newName) { Text("Name", tableName: "Database") }
         .accessibilityIdentifier(DatabaseAccessibilityID.renameField)
       Button {
@@ -178,7 +178,10 @@ private struct ViewTab: View {
     .onHover { isHovering = $0 }
     .accessibilityAddTraits(isCurrent ? .isSelected : [])
     .accessibilityIdentifier(DatabaseAccessibilityID.view(RowKey.make(view.id.uuid)))
-    .contextMenu { if !model.isLocked { menu } }
+    .contextMenu {
+      Group { if !model.isLocked { menu } }
+        .shadowMenuContent()
+    }
     .viewReordering(!model.isLocked, model: model, view: view.id, isTargeted: $isTargeted)
   }
 
@@ -271,7 +274,7 @@ private struct SearchLine: View {
 
   var body: some View {
     HStack(spacing: Spacing.space2) {
-      TextField(text: $typed, prompt: Text("Find in this view", tableName: "Database")) { Text("Find in this view", tableName: "Database") }
+      TextField(text: $typed, prompt: Text("Find in this view", tableName: "Database").shadowPrompt()) { Text("Find in this view", tableName: "Database") }
         .focused($isFocused)
         .autocorrectionDisabled()
         .submitLabel(.search)
@@ -322,7 +325,7 @@ struct NewRowButton: View {
       if isCompact {
         // One button for both: a tap adds a row, a long press lists the templates.
         Menu {
-          choices
+          choices.shadowMenuContent()
         } label: {
           Label(title: { Text("New Row", tableName: "Database") }, icon: { Image(systemName: "plus") }).labelStyle(.iconOnly)
         } primaryAction: {
@@ -341,7 +344,7 @@ struct NewRowButton: View {
         .buttonStyle(.shadowFilled)
         .accessibilityIdentifier(DatabaseAccessibilityID.newRow)
         Menu {
-          choices
+          choices.shadowMenuContent()
         } label: {
           DatabaseMenuArrow(title: Text("New from Template", tableName: "Database"))
         }

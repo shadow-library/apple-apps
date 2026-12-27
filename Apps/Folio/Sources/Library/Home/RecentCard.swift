@@ -40,7 +40,7 @@ struct RecentCard: View {
     .accessibilityElement(children: .combine)
     .accessibilityAddTraits(.isButton)
     .accessibilityIdentifier(identifier)
-    .contextMenu { PageActionsMenu(page: page.id, known: page.page) }
+    .contextMenu { PageActionsMenu(page: page.id, known: page.page).shadowMenuContent() }
     .onDrag { PageDrag.begin(page.page) }
   }
 

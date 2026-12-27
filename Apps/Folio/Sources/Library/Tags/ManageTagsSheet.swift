@@ -87,7 +87,7 @@ private struct ManageTagsList: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier(LibraryAccessibilityID.manageTagsRow(item.id))
       Menu {
-        TagActionsMenu(tag: item.tag, editing: editing)
+        TagActionsMenu(tag: item.tag, editing: editing).shadowMenuContent()
       } label: {
         Label(title: { Text("More", tableName: "Workspace") }, icon: { Image(systemName: "ellipsis") })
           .labelStyle(.iconOnly)
@@ -100,7 +100,7 @@ private struct ManageTagsList: View {
       .fixedSize()
       .accessibilityIdentifier(LibraryAccessibilityID.manageTagsMore(item.id))
     }
-    .contextMenu { TagActionsMenu(tag: item.tag, editing: editing) }
+    .contextMenu { TagActionsMenu(tag: item.tag, editing: editing).shadowMenuContent() }
   }
 
   private func create() {

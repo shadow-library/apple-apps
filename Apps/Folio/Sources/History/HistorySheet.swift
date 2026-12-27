@@ -220,8 +220,8 @@ private struct HistoryDialogs: ViewModifier {
 
   func body(content: Content) -> some View {
     content
-      .confirmationDialog(
-        Text("Restore this version?", tableName: "History"), isPresented: isPresented(\.restoring), titleVisibility: .visible, presenting: questions.restoring
+      .shadowAlert(
+        Text("Restore this version?", tableName: "History"), isPresented: isPresented(\.restoring), presenting: questions.restoring
       ) { version in
         Button {
           restore(version)
@@ -233,8 +233,8 @@ private struct HistoryDialogs: ViewModifier {
       } message: { _ in
         Text("The page as it is now is kept as a version first, so nothing is lost.", tableName: "History")
       }
-      .confirmationDialog(
-        Text("Delete this version?", tableName: "History"), isPresented: isPresented(\.deleting), titleVisibility: .visible, presenting: questions.deleting
+      .shadowAlert(
+        Text("Delete this version?", tableName: "History"), isPresented: isPresented(\.deleting), presenting: questions.deleting
       ) { version in
         Button(role: .destructive) {
           delete(version)
@@ -247,7 +247,7 @@ private struct HistoryDialogs: ViewModifier {
       } message: { _ in
         Text("It goes on every device and can’t be brought back. The page itself stays as it is.", tableName: "History")
       }
-      .alert(Text("Name this version", tableName: "History"), isPresented: isPresented(\.naming), presenting: questions.naming) { naming in
+      .shadowAlert(Text("Name this version", tableName: "History"), isPresented: isPresented(\.naming), presenting: questions.naming) { naming in
         TextField(text: $questions.name) { Text("Name", tableName: "History") }.accessibilityIdentifier(HistoryAccessibilityID.nameField)
         Button {
           saveName(naming, questions.name)

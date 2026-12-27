@@ -38,7 +38,7 @@ struct TemplateRepeatSection: View {
       Text("Repeat", tableName: "Templates").setupHeader()
     } footer: {
       if rule == nil {
-        Text("The page is made when you open Shadow Folio on its day, or the next time after.", tableName: "Templates")
+        ShadowSectionFooter(Text("The page is made when you open Shadow Folio on its day, or the next time after.", tableName: "Templates"))
       }
     }
   }
