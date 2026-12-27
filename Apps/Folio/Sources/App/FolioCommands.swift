@@ -132,7 +132,6 @@ struct FolioCommands: Commands {
       .keyboardShortcut("f", modifiers: [.command, .shift])
       .disabled(navigator == nil)
     }
-    CommandGroup(replacing: .textFormatting) {}
     FormatCommands(editor: editor)
     #if os(macOS)
       SidebarCommands()
@@ -225,7 +224,8 @@ private struct FormatCommands: Commands {
   let editor: EditorCommandTarget?
 
   var body: some Commands {
-    CommandMenu(Text("Format", tableName: "App")) {
+    // The system has a Format menu for this group, so a menu of our own would stand beside it.
+    CommandGroup(replacing: .textFormatting) {
       item(.bold, Text("Bold", tableName: "App"), "b")
       item(.italic, Text("Italic", tableName: "App"), "i")
       item(.underline, Text("Underline", tableName: "App"), "u")
