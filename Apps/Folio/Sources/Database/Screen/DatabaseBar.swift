@@ -297,7 +297,7 @@ private struct SearchLine: View {
       .accessibilityIdentifier(DatabaseAccessibilityID.searchDone)
     }
     .padding(.bottom, Spacing.space2)
-    .onAppear { isFocused = true }
+    .takesCaret($isFocused)
     .onChange(of: model.query.search) { _, search in if search.isEmpty, !isFocused { typed = "" } }
     .task(id: typed) {
       guard typed != model.query.search else { return }

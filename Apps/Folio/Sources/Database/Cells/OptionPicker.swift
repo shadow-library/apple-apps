@@ -64,7 +64,7 @@ struct ChoiceList<ID: Hashable, RowLabel: View>: View {
       .frame(maxHeight: isInPopover ? 280 : .infinity)
     }
     .shadowFont(.body)
-    .onAppear { isFocused = true }
+    .takesCaret($isFocused)
     .onChange(of: search) { highlighted = nil }
   }
 

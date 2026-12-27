@@ -214,7 +214,7 @@ private struct PageTagsEditor: View {
       .shadowFont(.body)
       .foregroundStyle(ShadowColor.textPrimary)
       .focused($isFocused)
-      .onAppear { isFocused = true }
+      .takesCaret($isFocused)
       .autocorrectionDisabled()
       #if os(iOS)
         .textInputAutocapitalization(.never)
