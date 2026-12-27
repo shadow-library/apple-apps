@@ -13,7 +13,8 @@ import UniformTypeIdentifiers
     /// Words and addresses from other apps go to the text under the pointer where there is one.
     let takesWords: Bool
 
-    var body: some View { if context.isEditable { DropCatcher(place: line, takesWords: takesWords) } }
+    // Accessibility finds nothing under a view of AppKit, even one that lets clicks through.
+    var body: some View { if context.isEditable { DropCatcher(place: line, takesWords: takesWords).accessibilityHidden(true) } }
   }
 
   struct DropCatcher: NSViewRepresentable {
