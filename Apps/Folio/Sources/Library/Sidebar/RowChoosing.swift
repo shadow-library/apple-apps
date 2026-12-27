@@ -18,7 +18,7 @@ private struct RowClick: ViewModifier {
   func body(content: Content) -> some View {
     #if os(macOS)
       // A gesture in a row would keep the press that a drag of it begins with from the list.
-      content.background { ClickReader(onClick: action) }.accessibilityAction(.default, action)
+      content.background { ClickReader(onClick: action).accessibilityHidden(true) }.accessibilityAction(.default, action)
     #else
       content.simultaneousGesture(TapGesture().onEnded(action))
     #endif

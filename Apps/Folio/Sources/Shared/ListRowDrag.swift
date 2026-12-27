@@ -23,6 +23,8 @@
           renderer.scale = scale
           return renderer.nsImage
         }
+        // Accessibility finds nothing under a view of AppKit, even one that lets clicks through.
+        .accessibilityHidden(true)
       }
     }
   }
