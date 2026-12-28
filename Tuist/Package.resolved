@@ -1,5 +1,5 @@
 {
-  "originHash" : "b8d36603a3860a63cc5310c823bffc147a8b2ec6849f8662abbb9f9a5680631b",
+  "originHash" : "9b721ae7b523562ee92db369dfaf2676c52b5286db0a6cedd8d7fad5ff4e4f5f",
   "pins" : [
     {
       "identity" : "grdb.swift",
@@ -15,8 +15,8 @@
       "kind" : "remoteSourceControl",
       "location" : "https://github.com/shadow-library/shadow-kit.git",
       "state" : {
-        "revision" : "51d64387f02c67a5919e7621c519ff233d579556",
-        "version" : "0.1.0"
+        "revision" : "8ce50685d57cc3786ca6173f7fa87210ef1eb7b3",
+        "version" : "0.2.4"
       }
     }
   ],

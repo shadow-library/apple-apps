@@ -17,7 +17,7 @@ let package = Package(
     .executable(name: "nf-eval", targets: ["NovelForgeEval"]),
   ],
   dependencies: [
-    .package(url: "https://github.com/shadow-library/shadow-kit.git", exact: "0.1.0"),
+    .package(url: "https://github.com/shadow-library/shadow-kit.git", exact: "0.2.4"),
     .package(url: "https://github.com/groue/GRDB.swift.git", exact: "7.11.1"),
   ],
   targets: [
