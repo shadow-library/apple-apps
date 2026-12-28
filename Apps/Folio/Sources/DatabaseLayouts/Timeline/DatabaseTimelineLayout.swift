@@ -200,7 +200,10 @@ private struct TimelineView: View {
     ScrollView([.horizontal, .vertical]) {
       LazyVStack(alignment: .leading, spacing: 0, pinnedViews: .sectionHeaders) {
         Section {
-          ForEach(data.lines) { line($0).frame(width: geometry.width, height: height, alignment: .leading) }
+          // A lazy stack guesses the height of what it has not loaded from the average of what it has, which the taller header would spoil beside the lines.
+          LazyVStack(alignment: .leading, spacing: 0) {
+            ForEach(data.lines) { line($0).frame(width: geometry.width, height: height, alignment: .leading) }
+          }
         } header: {
           TimelineAxis(data: data, geometry: geometry, state: state, today: model.today, firstWeekday: state.week.start, height: head)
         }
