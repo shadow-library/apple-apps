@@ -97,6 +97,32 @@ struct GridTests {
     #expect(GridInsertion(on: map.items[adder], isLowerHalf: true, arranges: true)?.spot == .last)
   }
 
+  @Test("should expect a new row below the rows before it, not where the line it pushed down still was")
+  @MainActor
+  func shouldPlaceNewRows() async throws {
+    let bench = try await LayoutBench(.table)
+    for title in ["One", "Two", "Three"] { _ = try await bench.add(title) }
+    let state = GridState()
+    let height = state.rowHeight
+    let before = state.map(try await bench.snapshot(), [])
+    for line in [0, 1, 3] { state.frames.set(CGRect(x: 0, y: height * CGFloat(line + 1), width: 100, height: height), for: before.items[line].id) }
+    let row = GridLine.ID.row(RowPlace(row: try await bench.add("Four"), group: nil))
+    let after = state.map(try await bench.snapshot(), [])
+    #expect(after.line(of: row) == 3 && state.frame(of: row, 3).minY == height * 4)
+  }
+
+  @Test("should expect a row above all that is loaded as far up as there are lines between")
+  @MainActor
+  func shouldPlaceRowsAbove() async throws {
+    let bench = try await LayoutBench(.table)
+    for title in ["One", "Two", "Three"] { _ = try await bench.add(title) }
+    let state = GridState()
+    let map = state.map(try await bench.snapshot(), [])
+    state.frames.set(CGRect(x: 0, y: 400, width: 100, height: 60), for: map.items[2].id)
+    state.frames.set(CGRect(x: 0, y: 460, width: 100, height: 60), for: map.items[3].id)
+    #expect(state.frame(of: map.items[0].id, 0).minY == 400 - 2 * state.rowHeight)
+  }
+
   @Test("should step with the arrows the way the owner reads")
   func shouldStep() {
     #expect(GridStep(.rightArrow, isCommand: false, isReversed: false, page: 9)?.columns == 1 && GridStep(.rightArrow, isCommand: false, isReversed: true, page: 9)?.columns == -1)

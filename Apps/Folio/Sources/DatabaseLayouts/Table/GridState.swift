@@ -169,10 +169,11 @@ final class GridState {
     scroll.reveal(CGRect(x: column.start, y: scroll.place.offset.y, width: column.width, height: 1), covered: EdgeInsets(top: 0, leading: columns.pinned, bottom: 0, trailing: 0))
   }
 
-  /// Lines that are not loaded have no frame yet. They are as far from a loaded one as there are lines between.
-  private func frame(of id: GridLine.ID, _ line: Int) -> CGRect {
+  /// A line that is not loaded has no frame yet. The nearest one above tells where it is, since those below have not been told yet that a new row pushed them down.
+  func frame(of id: GridLine.ID, _ line: Int) -> CGRect {
     if let frame = frames[id] { return frame }
-    let near = frames.frames.lazy.compactMap { [map] entry in map.line(of: entry.key).map { (line: $0, frame: entry.value) } }.min { abs($0.line - line) < abs($1.line - line) }
+    let loaded = frames.frames.compactMap { entry in map.line(of: entry.key).map { (line: $0, frame: entry.value) } }
+    let near = loaded.filter { $0.line < line }.max { $0.line < $1.line } ?? loaded.min { $0.line < $1.line }
     let (known, top) = near.map { ($0.line, $0.frame.minY) } ?? (0, rowHeight)
     return CGRect(x: 0, y: top + CGFloat(line - known) * rowHeight, width: 1, height: rowHeight)
   }
