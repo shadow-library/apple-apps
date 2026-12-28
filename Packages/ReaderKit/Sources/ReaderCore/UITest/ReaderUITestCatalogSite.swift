@@ -1,6 +1,7 @@
 import CryptoKit
 import Foundation
 import ShadowNetworking
+import ShadowReading
 import Synchronization
 
 public struct ReaderUITestChapter: Sendable {
@@ -13,6 +14,13 @@ public struct ReaderUITestChapter: Sendable {
   var words: Int { text.split(whereSeparator: \.isWhitespace).count }
 }
 
+struct ReaderUITestListing: Sendable {
+  let status: ReadingStatus
+  let plannedChapters: Int
+  let words: Int
+  let description: String
+}
+
 /// The novels UI tests read, built from literals so a run never touches a file or the network.
 public struct ReaderUITestNovel: Sendable {
   public let id: String
@@ -22,6 +30,7 @@ public struct ReaderUITestNovel: Sendable {
   public let tags: [String]
   public let revision: String
   public let chapters: [ReaderUITestChapter]
+  var listing: ReaderUITestListing?
 
   var folder: String { "novels/\(id)" }
   var manifestPath: String { "\(folder)/novel.json" }
@@ -38,7 +47,8 @@ public struct ReaderUITestNovel: Sendable {
 
   public func entry() throws(ReaderUITestSeedError) -> ShardEntry {
     ShardEntry(
-      id: try ReaderUITestCatalogSite.novelID(id), revision: revision, title: title, author: author, language: "en", genres: genres, tags: tags, chapters: chapters.count,
+      id: try ReaderUITestCatalogSite.novelID(id), revision: revision, status: listing?.status, title: title, author: author, language: "en", genres: genres, tags: tags,
+      description: listing?.description, chapters: chapters.count, plannedChapters: listing?.plannedChapters, words: listing?.words,
       updatedAtMillis: ReaderUITestCatalogSite.firstChange, novel: try ReaderUITestCatalogSite.path(manifestPath))
   }
 
@@ -57,7 +67,7 @@ public struct ReaderUITestNovel: Sendable {
   }
 
   func revised(_ revision: String, adding chapter: ReaderUITestChapter) -> ReaderUITestNovel {
-    ReaderUITestNovel(id: id, title: title, author: author, genres: genres, tags: tags, revision: revision, chapters: chapters + [chapter])
+    ReaderUITestNovel(id: id, title: title, author: author, genres: genres, tags: tags, revision: revision, chapters: chapters + [chapter], listing: listing)
   }
 }
 
@@ -85,21 +95,41 @@ public enum ReaderUITestNovels {
       ReaderUITestChapter(id: "c1", number: 1, title: "Wick", text: "Every lantern on the pier had a keeper, and Ivo kept the last one."),
       ReaderUITestChapter(id: "c2", number: 2, title: "Flame", text: "When the wind took the flame he relit it with his hands cupped close."),
     ])
+
+  public static let tideArchive = ReaderUITestNovel(
+    id: "the-tide-archive", title: "The Last Archivist of the Drowned City (Revised Edition)", author: "Ada Vale", genres: [.fantasy, .adventure, .mystery],
+    tags: ["lost civilization", "slow burn", "found family", "calm protagonist", "secret identity", "sea monsters", "libraries"], revision: "rev-1",
+    chapters: [
+      ReaderUITestChapter(id: "c1", number: 1, title: "Ebb", text: "The tide drew back from the archive steps, and for one hour the city was dry again."),
+      ReaderUITestChapter(id: "c2", number: 2, title: "Slack Water", text: "Nothing moved in the reading room but the ink, which had started to run uphill."),
+    ],
+    listing: ReaderUITestListing(
+      status: .ongoing, plannedChapters: 40, words: 128_400,
+      description:
+        "Twice a day the sea gives the drowned city back, and Wren has one hour to carry out what she can. The archive she is sworn to has no other keeper, no roof and no list of what it holds. Then a book comes up dry, in her own handwriting, dated next spring."
+    ))
 }
 
 /// The sample catalog, answered in the process at an address no network serves. It has published The Glass Stair's first revision and then its second,
-/// so a library that downloaded the first finds an update, and Harbor Lights. The private catalogs hold Harbor Lights alone.
+/// so a library that downloaded the first finds an update, and Harbor Lights. The private catalogs hold Harbor Lights alone. The held catalog's one novel
+/// never finishes downloading: its last chapter is asked for and never answered.
 public final class ReaderUITestCatalogSite: HTTPStreamingTransport, DownloadTransport {
   public static let base = "https://catalog.example.org/reader-uitest/"
   public static let name = "Sample Catalog"
+  static let heldBase = "https://catalog.example.org/reader-uitest-held/"
   static let firstChange: Int64 = 1_796_000_000_000
   public static let shared = ReaderUITestCatalogSite()
 
   private let files: Mutex<[String: Data]>
   private let privateFiles: [String: [String: Data]]
+  private let heldFiles: [String: Data]
+  private let heldURL: String
 
   init() {
     do {
+      let held = ReaderUITestNovels.tideArchive
+      heldFiles = try Self.publish([[held]])
+      heldURL = Self.heldBase + (try held.chapterPath(held.chapters[held.chapters.count - 1]).text)
       let (first, revised, harbor) = (ReaderUITestNovels.glassStair, ReaderUITestNovels.glassStairRevised, ReaderUITestNovels.harborLights)
       files = Mutex(try Self.publish([[first, harbor], [revised, harbor]]))
       privateFiles = Dictionary(uniqueKeysWithValues: try ReaderUITestPrivateCatalogs.all.map { ($0.base, try Self.publish([[harbor]], as: $0.name)) })
@@ -119,11 +149,13 @@ public final class ReaderUITestCatalogSite: HTTPStreamingTransport, DownloadTran
   }
 
   public func download(_ request: URLRequest) async throws -> HTTPStreamingResponse {
-    try await stream(request)
+    if request.url?.absoluteString == heldURL { try await Task.sleep(for: .seconds(3600)) }
+    return try await stream(request)
   }
 
   private func answer(to request: URLRequest, at url: String) throws -> (status: Int, body: Data) {
     if url.hasPrefix(Self.base) { return Self.found(files.withLock { $0[String(url.dropFirst(Self.base.count))] }) }
+    if url.hasPrefix(Self.heldBase) { return Self.found(heldFiles[String(url.dropFirst(Self.heldBase.count))]) }
     for catalog in ReaderUITestPrivateCatalogs.all {
       guard let path = catalog.path(of: url) else { continue }
       guard catalog.admits(request) else { return (catalog.refusal.status, Data(catalog.refusal.body.utf8)) }

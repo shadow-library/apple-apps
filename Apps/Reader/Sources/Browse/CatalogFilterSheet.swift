@@ -112,20 +112,21 @@ private struct CatalogLabelChooser: View {
           .focused($isSearching)
           .shadowField(isFocused: isSearching, identifier: field)
       }
-      CatalogLabelTags(labels: shown, selection: $selection, option: option)
+      CatalogLabelTags(labels: shown, symbol: BrowseText.tagSymbol, selection: $selection, option: option)
     }
   }
 }
 
 private struct CatalogLabelTags: View {
   let labels: [CatalogLabelCount]
+  var symbol: String?
   @Binding var selection: [String]
   let option: (String) -> String
 
   var body: some View {
     ShadowFlowLayout {
       ForEach(labels, id: \.label) { item in
-        ShadowTag(BrowseText.label(item), identifier: option(item.label), isSelected: isSelected(item.label))
+        ShadowTag(BrowseText.label(item), systemImage: symbol, identifier: option(item.label), isSelected: isSelected(item.label))
       }
     }
   }

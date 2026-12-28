@@ -78,6 +78,7 @@ struct SearchView: View {
           }
           .buttonStyle(.shadowPlain)
           .accessibilityIdentifier(SearchAccessibilityID.clearRecent)
+          .plainButtonAligned(to: .trailing)
         }
         ShadowGroupedSection {
           ForEach(model.recent, id: \.self) { search in
@@ -111,14 +112,12 @@ struct SearchView: View {
   private var indexSection: some View {
     ShadowGroupedSection {
       VStack(alignment: .leading, spacing: Spacing.space3) {
-        if let progress = model.rebuilding {
-          ProgressView(value: Double(progress.indexedChapters), total: Double(max(progress.storedChapters, 1))) {
-            Text("Indexing \(progress.indexedChapters) of \(progress.storedChapters) chapters…", tableName: "Search")
-              .shadowFont(.caption)
-              .foregroundStyle(ShadowColor.textSecondary)
+        if model.isRebuilding {
+          CancelableProgress(
+            cancelTitle: Text("Stop Rebuilding", tableName: "Search"), cancelIdentifier: SearchAccessibilityID.rebuildStop, cancel: model.cancelRebuild
+          ) {
+            rebuildProgress
           }
-          .progressViewStyle(.shadowLinear)
-          .accessibilityIdentifier(SearchAccessibilityID.rebuildProgress)
         } else if let status = model.indexStatus {
           SearchText.status(status)
             .shadowFont(.subheadline)
@@ -128,13 +127,15 @@ struct SearchView: View {
         if let failure = model.rebuildFailure {
           failure.text.shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText).accessibilityIdentifier(SearchAccessibilityID.rebuildFailure)
         }
-        Button {
-          if model.isRebuilding { model.cancelRebuild() } else { model.startRebuild() }
-        } label: {
-          model.isRebuilding ? Text("Stop Rebuilding", tableName: "Search") : Text("Rebuild Index", tableName: "Search")
+        if !model.isRebuilding {
+          Button {
+            model.startRebuild()
+          } label: {
+            Text("Rebuild Index", tableName: "Search")
+          }
+          .buttonStyle(.shadowBordered)
+          .accessibilityIdentifier(SearchAccessibilityID.rebuild)
         }
-        .buttonStyle(.shadowBordered)
-        .accessibilityIdentifier(SearchAccessibilityID.rebuild)
       }
       .padding(Spacing.space4)
     } header: {
@@ -142,6 +143,22 @@ struct SearchView: View {
     } footer: {
       Text("Rebuilding reads every downloaded chapter again. Use it if search misses text you know is there.", tableName: "Search")
     }
+  }
+
+  private var rebuildProgress: some View {
+    Group {
+      if let progress = model.rebuilding {
+        ProgressView(value: Double(progress.indexedChapters), total: Double(max(progress.storedChapters, 1))) {
+          Text("Indexing \(progress.indexedChapters) of \(progress.storedChapters) chapters…", tableName: "Search")
+            .shadowFont(.caption)
+            .foregroundStyle(ShadowColor.textSecondary)
+        }
+      } else {
+        ProgressView().accessibilityLabel(Text("Search index", tableName: "Search"))
+      }
+    }
+    .progressViewStyle(.shadowLinear)
+    .accessibilityIdentifier(SearchAccessibilityID.rebuildProgress)
   }
 
   @ViewBuilder

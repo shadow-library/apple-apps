@@ -160,6 +160,8 @@ private struct GalleryPictureView: View {
       }
   }
 
+  private var isPortrait: Bool { bitmap.map { $0.height > $0.width } ?? false }
+
   @ViewBuilder
   private var picture: some View {
     if isWhole, let bitmap {
@@ -167,7 +169,7 @@ private struct GalleryPictureView: View {
     } else {
       Color.clear
         .aspectRatio(1, contentMode: .fit)
-        .overlay {
+        .overlay(alignment: isPortrait ? .top : .center) {
           if let bitmap {
             Image(decorative: bitmap, scale: displayScale).resizable().scaledToFill()
           } else {

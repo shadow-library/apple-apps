@@ -18,6 +18,11 @@ nonisolated struct CatalogContentFetcher: ContentFetcher {
     _ = try await download(novel, from: source) { _ in }
   }
 
+  func genres(of novel: NovelID) async -> [NovelGenre] {
+    guard let source = try? await linkedSource(of: novel) else { return [] }
+    return (try? await service.entry(novel, source: source))?.genres ?? []
+  }
+
   /// True when this call put the novel in the library. `follow` is the one write that creates a catalog novel's record, so a novel that wasn't followed
   /// (read here, never from a screen's possibly stale copy) is unfollowed again.
   @discardableResult

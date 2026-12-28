@@ -232,6 +232,7 @@ struct TapZoneHint: View {
   var body: some View {
     zones
       .padding(Spacing.space2)
+      .background(palette.surface.color.opacity(0.94))
       .contentShape(Rectangle())
       .onTapGesture(perform: dismiss)
       .accessibilityElement(children: .ignore)

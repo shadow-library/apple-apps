@@ -100,6 +100,46 @@
     }
 
     @MainActor
+    func testShouldCancelADownloadFromItsOwnRow() throws {
+      try Flow(
+        id: "reader.catalog.cancel", title: "A download under way is canceled beside its progress bar", app: ReaderFlows.app, tags: ["catalog", "browse"],
+        launch: ReaderFlows.heldDownload, devices: [.phone],
+        steps: [
+          Step("Open a novel with a long title, genres and tags", expected: "Its page offers a download, and lists its genres and its tags as two headed groups.") { context in
+            try context.open("browse")
+            try context.waitFor(BrowseAccessibilityID.allSection)
+            try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.tideArchive, because: "the catalog lists it")
+            try context.waitFor(BrowseAccessibilityID.novelDownload)
+          } assertions: { context in
+            let genre = try context.waitFor(BrowseAccessibilityID.novelGenre("Fantasy"))
+            let tag = try context.waitFor(BrowseAccessibilityID.novelTag("slow burn"))
+            guard genre.frame.maxY < tag.frame.minY else { throw FlowExpectationFailure("The tags don't follow the genres", file: #filePath, line: #line) }
+          },
+          Step("Start a download that never finishes", expected: "The progress and its Cancel button share a row, and Cancel is large enough to tap.") { context in
+            try context.tap(BrowseAccessibilityID.novelDownload)
+            try context.waitFor(BrowseAccessibilityID.novelCancel)
+          } assertions: { context in
+            let progress = try context.waitFor(BrowseAccessibilityID.novelProgress).frame
+            let cancel = try context.waitFor(BrowseAccessibilityID.novelCancel).frame
+            guard cancel.minX >= progress.maxX, cancel.minY < progress.maxY, cancel.maxY > progress.maxY else {
+              throw FlowExpectationFailure("Cancel at \(cancel) is not beside the progress bar at \(progress)", file: #filePath, line: #line)
+            }
+            guard cancel.width >= 44, cancel.height >= 44 else {
+              throw FlowExpectationFailure("Cancel is \(cancel.size), under 44 points", file: #filePath, line: #line)
+            }
+          },
+          Step("Cancel it", expected: "The page offers the download again.") { context in
+            try context.tap(BrowseAccessibilityID.novelCancel)
+            try context.waitFor(BrowseAccessibilityID.novelDownload)
+          } assertions: { context in
+            try context.requireAbsent(BrowseAccessibilityID.novelProgress, because: "the download was canceled")
+            try context.requireAbsent(BrowseAccessibilityID.novelFailure, because: "canceling is not a failure")
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
     func testShouldDownloadAnAvailableUpdate() throws {
       try Flow(
         id: "reader.updates.apply", title: "A new chapter is found and downloaded from Updates", app: ReaderFlows.app, tags: ["catalog", "updates"],

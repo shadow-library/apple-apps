@@ -124,13 +124,11 @@ struct LibraryWelcomeView: View {
           .opacity(isAvailable ? 1 : ShadowOpacity.disabled)
           .accessibilityHidden(true)
       }
-      .padding(Spacing.space4)
-      .frame(maxWidth: .infinity, alignment: .leading)
+      .shadowCard()
       .contentShape(Rectangle())
     }
     .buttonStyle(LocationOptionStyle())
     .disabled(!isAvailable)
-    .shadowCard()
     .accessibilityAddTraits(selection == location ? .isSelected : [])
     .accessibilityIdentifier(identifier)
   }

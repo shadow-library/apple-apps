@@ -17,7 +17,7 @@ struct CoversTests {
     let near = CoverPixels(points: 94, scale: 2)
 
     #expect(small == near)
-    #expect(small.height == small.width * 4 / 3)
+    #expect(small.height == small.width * 3 / 2)
     #expect(CoverPixels(points: 200, scale: 2).width > small.width)
   }
 

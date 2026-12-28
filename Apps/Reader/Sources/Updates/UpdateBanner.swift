@@ -21,7 +21,7 @@ struct UpdateBanner: View {
             }
           }
           Spacer(minLength: 0)
-          if case .available = item.state, !model.isQueued(novel), model.activity(of: item) == nil {
+          if case .available = item.state, model.failures[novel] == nil, !model.isQueued(novel), model.activity(of: item) == nil {
             Button {
               model.update(item)
             } label: {

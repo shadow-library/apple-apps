@@ -12,11 +12,13 @@ enum ReaderFlows {
   static let importReview = UITestLaunch(scenario: "import-review")
   static let movedCatalogs = UITestLaunch(scenario: "moved-catalogs")
   static let richContent = UITestLaunch(scenario: "rich-content")
+  static let heldDownload = UITestLaunch(scenario: "held-download")
 
   static let glassStair = "the-glass-stair"
   static let harborLights = "harbor-lights"
   static let lanternKeeper = "the-lantern-keeper"
   static let emberLedger = "the-ember-ledger"
+  static let tideArchive = "the-tide-archive"
 
   /// The text view carries the id, but iOS exposes each paragraph of the novel as a bare text view beside it, outside its subtree.
   static let chapterText: [CoverageExemption] = [.role(.textView)]

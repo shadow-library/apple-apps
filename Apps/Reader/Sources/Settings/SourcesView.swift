@@ -20,6 +20,7 @@ struct SourcesView: View {
         .accessibilityIdentifier(SettingsAccessibilityID.sourcesPrivacy)
       }
       .padding(.horizontal, Spacing.space4)
+      .padding(.top, Spacing.space4)
       .padding(.bottom, Spacing.space6)
       .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
       .frame(maxWidth: .infinity)

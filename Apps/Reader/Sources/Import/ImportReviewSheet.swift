@@ -133,7 +133,7 @@ private struct ImportCoverPreview: View {
       if let image {
         Color.clear
           .aspectRatio(CoverAspect.ratio, contentMode: .fit)
-          .overlay { Image(decorative: image, scale: displayScale).resizable().scaledToFill() }
+          .overlay { CoverImage(image: image, scale: displayScale) }
           .clipShape(RoundedRectangle(cornerRadius: Radius.lg, style: .continuous))
           .accessibilityHidden(true)
       } else {

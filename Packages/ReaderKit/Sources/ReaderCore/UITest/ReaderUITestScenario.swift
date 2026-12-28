@@ -48,6 +48,8 @@ public enum ReaderUITestScenario: String, CaseIterable, Sendable {
   case movedCatalogs = "moved-catalogs"
   /// One downloaded novel with tables, panels, footnotes, placed scenes and a gallery.
   case richContent = "rich-content"
+  /// An empty library with a catalog whose one novel, listed with every detail, never finishes downloading.
+  case heldDownload = "held-download"
 
   static let idDomain = "com.shadow.library.readercore.uitest"
 
@@ -90,6 +92,8 @@ public struct ReaderUITestSeed: Sendable {
       try await add(try ReaderUITestRichNovel.package(), clock: clock)
     case .catalog:
       _ = try await addSampleCatalog(scenario, clock: clock)
+    case .heldDownload:
+      _ = try await addCatalog(scenario.sourceID, named: ReaderUITestCatalogSite.name, at: ReaderUITestCatalogSite.heldBase, clock: clock)
     case .movedCatalogs:
       for catalog in ReaderUITestPrivateCatalogs.all {
         _ = try await addCatalog(scenario.sourceID(of: catalog), named: catalog.name, at: catalog.address, clock: clock)

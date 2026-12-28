@@ -6,6 +6,7 @@ import SwiftUI
 struct NovelPageView: View {
   let hooks: LibraryHooks
   @State private var model: NovelPageModel
+  @State private var isTitleShown = true
   @Environment(\.dismiss) private var dismiss
 
   init(novel: NovelID, context: LibraryContext, hooks: LibraryHooks) {
@@ -28,12 +29,14 @@ struct NovelPageView: View {
       }
     }
     .navigationTitle(Text(verbatim: model.item?.work.title ?? ""))
+    .hidesBarTitle(while: isTitleShown)
     #if os(iOS)
       .navigationBarTitleDisplayMode(.inline)
     #endif
     .shadowScreen(.pushed)
     .task { await model.observe() }
     .task(id: model.contentKey) { await model.loadOffers() }
+    .task(id: model.item?.work.source) { await model.loadGenres() }
     .toolbar { toolbar }
     .removesFromLibrary($model.removing) { _ in
       await model.remove()
@@ -86,7 +89,7 @@ struct NovelPageView: View {
   private func page(_ item: LibraryEntry) -> some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
-        NovelHeader(item: item, resume: model.resume, open: hooks.openReader)
+        NovelHeader(item: item, resume: model.resume, open: hooks.openReader, isTitleShown: $isTitleShown)
         if let banner = hooks.updateBanner { banner(item.work.novel) }
         if !item.isOnDevice { NovelGhost(model: model) }
         Picker(selection: $model.section) {
@@ -165,6 +168,7 @@ private struct NovelHeader: View {
   let item: LibraryEntry
   let resume: NovelResume?
   let open: (NovelID, ReadingAnchor?) -> Void
+  @Binding var isTitleShown: Bool
   @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   var body: some View {
@@ -180,19 +184,12 @@ private struct NovelHeader: View {
             .foregroundStyle(ShadowColor.textPrimary)
             .fixedSize(horizontal: false, vertical: true)
             .accessibilityAddTraits(.isHeader)
+            .tracksPageTitle($isTitleShown)
           if let author = item.work.author {
             Text(verbatim: author).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
           }
           pills
         }
-      }
-      if !item.work.tags.isEmpty {
-        ScrollView(.horizontal) {
-          HStack(spacing: Spacing.space2) {
-            ForEach(item.work.tags, id: \.self) { tag in ShadowTag(Text(verbatim: tag)) }
-          }
-        }
-        .scrollIndicators(.hidden)
       }
       continueButton
     }
@@ -201,7 +198,7 @@ private struct NovelHeader: View {
 
   @ViewBuilder
   private var pills: some View {
-    HStack(spacing: Spacing.space2) {
+    ShadowFlowLayout {
       if let publication = item.work.publicationStatus?.known {
         ShadowBadge(LibraryText.publication(publication), intent: publication == .completed ? .success : .neutral)
           .accessibilityIdentifier(LibraryAccessibilityID.novelPublication)
@@ -407,6 +404,7 @@ private struct NovelDetails: View {
           ShadowSectionHeader(Text("Shelves", tableName: "Library"))
         }
       }
+      NovelLabels(genres: model.genres, tags: item.work.tags)
       ShadowGroupedSection {
         ShadowListRow(title: Text("Chapters", tableName: "Library"), value: Text(item.work.chapterCount, format: .number))
         if let planned = item.work.plannedChapters {

@@ -56,6 +56,7 @@ final class NovelPageModel {
   let chapters = ReadObserver<NovelChapters>()
   private(set) var loadedOffers: [ContentOffer]?
   private(set) var fetching: ContentOffer?
+  private(set) var genres: [NovelGenre] = []
   @ObservationIgnored let context: LibraryContext
 
   init(novel: NovelID, context: LibraryContext) {
@@ -117,6 +118,11 @@ final class NovelPageModel {
       return
     }
     loadedOffers = await context.fetcher.offers(for: novel)
+  }
+
+  /// A library record keeps tags but no genres, so they come from the linked catalog's list on this device.
+  func loadGenres() async {
+    genres = await context.fetcher.genres(of: novel)
   }
 
   func anchor(for mark: ChapterMark) -> ReadingAnchor {

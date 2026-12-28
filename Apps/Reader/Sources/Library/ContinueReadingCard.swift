@@ -37,7 +37,6 @@ struct ContinueReadingCard: View {
         resume
       }
     }
-    .padding(Spacing.space4)
     .shadowCard()
     .task(id: ChapterLookup(novel: item.work.novel, chapter: entry.anchor.chapter, isOnDevice: item.isOnDevice)) { await lookUpChapter() }
   }

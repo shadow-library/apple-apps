@@ -3,7 +3,7 @@ import ShadowDesignSystem
 import SwiftUI
 
 struct GeneratedCover: View {
-  nonisolated static let drawingVersion = 1
+  nonisolated static let drawingVersion = 2
 
   let spec: GenericCoverSpec
 
@@ -210,7 +210,7 @@ private struct PlateLayout: View {
     let height = width * CoverAspect.heightPerWidth
     ZStack {
       VStack(spacing: width * 0.12) {
-        ForEach(0..<6, id: \.self) { row in
+        ForEach(0..<7, id: \.self) { row in
           HStack(spacing: width * 0.14) {
             ForEach(0..<4, id: \.self) { _ in CoverOrnamentMark(ornament: spec.ornament, size: width * 0.07, color: palette.accent.opacity(0.35)) }
           }

@@ -24,6 +24,7 @@ struct UpdateSettingsView: View {
         followed
       }
       .padding(.horizontal, Spacing.space4)
+      .padding(.top, Spacing.space4)
       .padding(.bottom, Spacing.space6)
       .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
       .frame(maxWidth: .infinity)

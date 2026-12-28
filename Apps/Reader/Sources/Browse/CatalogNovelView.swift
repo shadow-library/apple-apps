@@ -7,7 +7,9 @@ import SwiftUI
 struct CatalogNovelView: View {
   let hooks: BrowseHooks
   @State private var model: CatalogNovelModel
+  @State private var isTitleShown = true
   @Environment(\.openURL) private var openURL
+  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(source: UUID, novel: NovelID, context: BrowseContext, hooks: BrowseHooks) {
     self.hooks = hooks
@@ -37,6 +39,7 @@ struct CatalogNovelView: View {
       .frame(maxWidth: .infinity)
     }
     .navigationTitle(Text(verbatim: model.entry.value??.title ?? ""))
+    .hidesBarTitle(while: isTitleShown)
     .shadowScreen(.pushed)
     .task { await model.observe() }
     .task {
@@ -89,10 +92,10 @@ struct CatalogNovelView: View {
 
   private func page(_ entry: ShardEntry) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space5) {
-      HStack(alignment: .top, spacing: Spacing.space4) {
+      headerLayout {
         if let request = model.coverRequest { CoverView(request: request).frame(width: 112) }
         VStack(alignment: .leading, spacing: Spacing.space1) {
-          Text(verbatim: entry.title).shadowFont(.title2).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader)
+          Text(verbatim: entry.title).shadowFont(.title2).foregroundStyle(ShadowColor.textPrimary).accessibilityAddTraits(.isHeader).tracksPageTitle($isTitleShown)
           if let author = entry.author { Text(verbatim: author).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary) }
           chapterLine(entry).shadowFont(.subheadline).foregroundStyle(ShadowColor.textSecondary)
           if let status = BrowseText.status(entry.status) { status.shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary) }
@@ -102,22 +105,10 @@ struct CatalogNovelView: View {
         }
       }
       actions(entry)
-      report
-      if !entry.genres.isEmpty {
-        ShadowFlowLayout {
-          ForEach(entry.genres, id: \.self) { genre in ShadowTag(Text(verbatim: genre.rawValue), identifier: BrowseAccessibilityID.novelGenre(genre.rawValue)) }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityLabel(Text("Genres", tableName: "Browse"))
-      }
-      if !entry.tags.isEmpty {
-        ShadowFlowLayout {
-          ForEach(entry.tags, id: \.self) { tag in ShadowTag(Text(verbatim: tag), identifier: BrowseAccessibilityID.novelTag(tag)) }
-        }
-      }
       if let description = entry.description, !description.isEmpty {
         Text(verbatim: description).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).textSelection(.enabled)
       }
+      NovelLabels(genres: entry.genres, tags: entry.tags, genreIdentifier: BrowseAccessibilityID.novelGenre, tagIdentifier: BrowseAccessibilityID.novelTag)
       ShadowGroupedSection {
         if let summary = model.summary {
           ShadowListRow(title: Text("Catalog", tableName: "Browse"), value: Text(verbatim: summary.name))
@@ -142,8 +133,14 @@ struct CatalogNovelView: View {
       } header: {
         ShadowSectionHeader(Text("Details", tableName: "Browse"))
       }
+      report
     }
     .padding(.top, Spacing.space4)
+  }
+
+  private var headerLayout: AnyLayout {
+    dynamicTypeSize.isAccessibilitySize
+      ? AnyLayout(VStackLayout(alignment: .leading, spacing: Spacing.space4)) : AnyLayout(HStackLayout(alignment: .top, spacing: Spacing.space4))
   }
 
   private func chapterLine(_ entry: ShardEntry) -> Text {
@@ -176,43 +173,21 @@ struct CatalogNovelView: View {
         }
         if let openReader = hooks.openReader { readFirstChapter(openReader) }
       } else if let activity = model.activity {
-        UpdateProgressBar(activity: activity, identifier: BrowseAccessibilityID.novelProgress)
-        Button(role: .cancel) {
-          model.cancelDownload()
-        } label: {
-          Text("Cancel Download", tableName: "Browse")
+        CancelableProgress(
+          cancelTitle: Text("Cancel Download", tableName: "Browse"), cancelIdentifier: BrowseAccessibilityID.novelCancel, cancel: model.cancelDownload
+        ) {
+          UpdateProgressBar(activity: activity, identifier: BrowseAccessibilityID.novelProgress)
         }
-        .buttonStyle(.shadowBordered)
-        .accessibilityIdentifier(BrowseAccessibilityID.novelCancel)
       } else {
         Button {
           model.startDownload()
         } label: {
-          downloadLabel.frame(maxWidth: .infinity)
+          (model.downloadFailure == nil ? downloadLabel : Text("Try Again", tableName: "Browse")).frame(maxWidth: .infinity)
         }
         .buttonStyle(.shadowFilled)
-        .accessibilityIdentifier(BrowseAccessibilityID.novelDownload)
+        .accessibilityIdentifier(model.downloadFailure == nil ? BrowseAccessibilityID.novelDownload : BrowseAccessibilityID.novelRetry)
+        failure(entry)
         if let openReader = hooks.openReader { readFirstChapter(openReader) }
-      }
-      if let failure = model.downloadFailure {
-        if model.addedButNotDownloaded {
-          Text("“\(entry.title)” was added to your library but not downloaded.", tableName: "Browse")
-            .shadowFont(.footnote)
-            .foregroundStyle(ShadowColor.textSecondary)
-            .accessibilityIdentifier(BrowseAccessibilityID.novelAddedNotDownloaded)
-        }
-        HStack(alignment: .firstTextBaseline, spacing: Spacing.space2) {
-          failure.text.shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText).accessibilityIdentifier(BrowseAccessibilityID.novelFailure)
-          Spacer(minLength: 0)
-          Button {
-            model.startDownload()
-          } label: {
-            Text("Try Again", tableName: "Browse")
-          }
-          .buttonStyle(.shadowBordered)
-          .controlSize(.small)
-          .accessibilityIdentifier(BrowseAccessibilityID.novelRetry)
-        }
       }
       Button {
         Task { await model.toggleFollow() }
@@ -224,12 +199,25 @@ struct CatalogNovelView: View {
         }
         .frame(maxWidth: .infinity)
       }
-      .buttonStyle(.shadowTinted)
+      .buttonStyle(.shadowBordered)
       .disabled(model.isFollowing)
       .accessibilityIdentifier(BrowseAccessibilityID.novelFollow)
       Text("Following checks this novel for new chapters. Downloading keeps it on this device to read offline.", tableName: "Browse")
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
+    }
+  }
+
+  @ViewBuilder
+  private func failure(_ entry: ShardEntry) -> some View {
+    if let failure = model.downloadFailure {
+      if model.addedButNotDownloaded {
+        Text("“\(entry.title)” was added to your library but not downloaded.", tableName: "Browse")
+          .shadowFont(.footnote)
+          .foregroundStyle(ShadowColor.textSecondary)
+          .accessibilityIdentifier(BrowseAccessibilityID.novelAddedNotDownloaded)
+      }
+      failure.text.shadowFont(.footnote).foregroundStyle(ShadowColor.dangerText).accessibilityIdentifier(BrowseAccessibilityID.novelFailure)
     }
   }
 
@@ -247,7 +235,7 @@ struct CatalogNovelView: View {
   @ViewBuilder
   private var report: some View {
     if let link = model.reportLink {
-      Button(role: .destructive) {
+      Button {
         model.reporting = link
       } label: {
         Label {
@@ -257,6 +245,7 @@ struct CatalogNovelView: View {
         }
       }
       .buttonStyle(.shadowPlain)
+      .plainButtonAligned(to: .leading)
       .accessibilityIdentifier(BrowseAccessibilityID.novelReport)
     } else if let contact = model.contact, !contact.isEmpty {
       VStack(alignment: .leading, spacing: Spacing.space1) {

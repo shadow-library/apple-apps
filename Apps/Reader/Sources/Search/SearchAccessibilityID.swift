@@ -15,6 +15,7 @@ nonisolated enum SearchAccessibilityID {
   static let indexStatus = "reader.search.home.index-status"
   static let indexComplete = "reader.search.home.index-complete"
   static let rebuild = "reader.search.home.rebuild"
+  static let rebuildStop = "reader.search.home.rebuild-stop"
   static let rebuildProgress = "reader.search.home.rebuild-progress"
   static let rebuildFailure = "reader.search.home.rebuild-failure"
 
@@ -45,6 +46,7 @@ nonisolated enum SearchAccessibilityID {
     indexStatus,
     indexComplete,
     rebuild,
+    rebuildStop,
     rebuildProgress,
     rebuildFailure,
   ]

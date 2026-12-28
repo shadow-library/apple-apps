@@ -22,8 +22,8 @@ nonisolated struct CoverPixels: Hashable, Sendable {
 }
 
 nonisolated enum CoverAspect {
-  static let ratio: CGFloat = 3.0 / 4.0
-  static let heightPerWidth: CGFloat = 4.0 / 3.0
+  static let ratio: CGFloat = 2.0 / 3.0
+  static let heightPerWidth: CGFloat = 3.0 / 2.0
 }
 
 nonisolated struct CoverCacheKey: Hashable, Sendable {

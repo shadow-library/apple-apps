@@ -21,6 +21,7 @@ struct UpdatesView: View {
         .accessibilityIdentifier(UpdatesAccessibilityID.footnote)
       }
       .padding(.horizontal, Spacing.space4)
+      .padding(.top, Spacing.space4)
       .padding(.bottom, Spacing.space6)
       .frame(maxWidth: ShadowMetrics.readableWidth, alignment: .leading)
       .frame(maxWidth: .infinity)
@@ -193,6 +194,7 @@ struct UpdatesView: View {
         }
       }
       .keyboardShortcut("r", modifiers: .command)
+      .shadowBarItem()
       .disabled(model.isChecking)
       .accessibilityIdentifier(UpdatesAccessibilityID.checkNow)
     }
@@ -305,6 +307,8 @@ private struct UpdatesRow: View {
       }
     } else {
       switch UpdateRowAction(item.state) {
+      case .update where model.failures[item.novel] != nil || item.failure != nil:
+        EmptyView()
       case .update:
         rowButton(Text("Update", tableName: "Updates"), identifier: UpdatesAccessibilityID.update(novel: item.novel.text)) { model.update(item) }
       case .download:

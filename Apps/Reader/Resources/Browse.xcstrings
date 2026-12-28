@@ -877,6 +877,16 @@
         }
       }
     },
+    "Tag: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag: %@"
+          }
+        }
+      }
+    },
     "Tags": {
       "localizations": {
         "en": {

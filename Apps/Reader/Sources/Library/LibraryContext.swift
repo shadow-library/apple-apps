@@ -57,6 +57,11 @@ nonisolated struct ContentOffer: Hashable, Sendable, Identifiable {
 nonisolated protocol ContentFetcher: Sendable {
   func offers(for novel: NovelID) async -> [ContentOffer]
   func fetch(_ offer: ContentOffer, for novel: NovelID) async throws
+  func genres(of novel: NovelID) async -> [NovelGenre]
+}
+
+extension ContentFetcher {
+  nonisolated func genres(of novel: NovelID) async -> [NovelGenre] { [] }
 }
 
 nonisolated struct NoContentFetcher: ContentFetcher {

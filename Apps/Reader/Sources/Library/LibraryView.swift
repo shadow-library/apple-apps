@@ -271,5 +271,6 @@ private struct ShelfChips: View {
       }
     }
     .scrollIndicators(.hidden)
+    .scrollsToPageEdges()
   }
 }

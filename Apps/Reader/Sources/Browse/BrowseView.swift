@@ -76,6 +76,7 @@ struct BrowseView: View {
       }
     }
     .scrollIndicators(.hidden)
+    .scrollsToPageEdges()
   }
 
   @ViewBuilder
@@ -106,6 +107,10 @@ struct BrowseView: View {
         }
       }
     }
+  }
+
+  @ViewBuilder
+  private var refreshStatus: some View {
     if model.isRefreshing {
       HStack(spacing: Spacing.space2) {
         ProgressView().controlSize(.small)
@@ -206,7 +211,8 @@ struct BrowseView: View {
         }
         if !home.facets.tags.isEmpty {
           labels(
-            Text("Tags", tableName: "Browse"), home.facets.tags, section: BrowseAccessibilityID.tagsSection, row: BrowseAccessibilityID.tag, select: model.select(tag:))
+            Text("Tags", tableName: "Browse"), home.facets.tags, symbol: BrowseText.tagSymbol, section: BrowseAccessibilityID.tagsSection,
+            row: BrowseAccessibilityID.tag, select: model.select(tag:))
         }
         allNovels
       }
@@ -244,18 +250,8 @@ struct BrowseView: View {
               VStack(alignment: .leading, spacing: Spacing.space1) {
                 CoverView(request: hit.coverRequest, badges: CoverBadges(newChapters: nil, isOnDevice: true))
                   .frame(width: recentWidth)
-                  .overlay(alignment: .topLeading) {
-                    Text("Ch. \(hit.entry.chapters)", tableName: "Browse")
-                      .shadowFont(.caption2)
-                      .fontWeight(.semibold)
-                      .foregroundStyle(ShadowColor.onAccent)
-                      .padding(.horizontal, Spacing.space2)
-                      .padding(.vertical, Spacing.space05)
-                      .background(ShadowColor.accent, in: Capsule())
-                      .padding(Spacing.space1)
-                      .dynamicTypeSize(...DynamicTypeSize.xxLarge)
-                  }
                 Text(verbatim: hit.entry.title).shadowFont(.footnote).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
+                Text("Ch. \(hit.entry.chapters)", tableName: "Browse").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
                 if let updated = hit.updatedAt {
                   Text(updated, format: .relative(presentation: .named)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
                 }
@@ -269,19 +265,20 @@ struct BrowseView: View {
         }
       }
       .scrollIndicators(.hidden)
+      .scrollsToPageEdges()
     }
     .accessibilityElement(children: .contain)
     .accessibilityIdentifier(BrowseAccessibilityID.recentSection)
   }
 
   private func labels(
-    _ title: Text, _ labels: [CatalogLabelCount], section: String, row: @escaping (String) -> String, select: @escaping (String) -> Void
+    _ title: Text, _ labels: [CatalogLabelCount], symbol: String? = nil, section: String, row: @escaping (String) -> String, select: @escaping (String) -> Void
   ) -> some View {
     VStack(alignment: .leading, spacing: Spacing.space2) {
       ShadowSectionHeader(title)
       ShadowFlowLayout {
         ForEach(labels.prefix(BrowseModel.labelLimit), id: \.label) { item in
-          ShadowTag(BrowseText.label(item), identifier: row(item.label)) { select(item.label) }
+          ShadowTag(BrowseText.label(item), systemImage: symbol, identifier: row(item.label)) { select(item.label) }
         }
       }
     }
@@ -290,7 +287,10 @@ struct BrowseView: View {
   }
 
   private var filterBar: some View {
-    CatalogFilterBar(filters: $model.filters, facets: model.home.value?.facets ?? .empty)
+    VStack(alignment: .leading, spacing: 0) {
+      refreshStatus
+      CatalogFilterBar(filters: $model.filters, facets: model.home.value?.facets ?? .empty)
+    }
   }
 
   @ToolbarContentBuilder
@@ -373,6 +373,9 @@ private struct BrowseRow: View {
 }
 
 enum BrowseText {
+  /// Sets a tag apart from a genre of the same name wherever the two can meet.
+  static let tagSymbol = "number"
+
   static func byline(_ entry: ShardEntry, sourceName: String?) -> Text {
     var parts = [String]()
     if let author = entry.author { parts.append(author) }

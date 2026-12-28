@@ -26,7 +26,7 @@ struct CoverView: View {
       }
       .clipShape(shape)
       .overlay { shape.strokeBorder(ShadowColor.borderSubtle, lineWidth: 0.5) }
-      .overlay(alignment: .topTrailing) { CoverBadgeStack(badges: badges).padding(Spacing.space1) }
+      .overlay(alignment: .bottomTrailing) { CoverBadgeStack(badges: badges).padding(Spacing.space1) }
       .accessibilityHidden(true)
   }
 }
@@ -48,7 +48,7 @@ private struct CoverArt: View {
   var body: some View {
     ZStack {
       if let bitmap {
-        Image(decorative: bitmap.image, scale: scale).resizable().scaledToFill()
+        CoverImage(image: bitmap.image, scale: scale)
       } else {
         GeneratedCover(spec: request.spec)
       }

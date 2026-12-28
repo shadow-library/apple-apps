@@ -33,6 +33,24 @@ struct CatalogContentFetcherTests {
     await #expect(throws: BrowseError.unknownOffer) { try await fetcher.fetch(ContentOffer(id: "not-a-source", name: "", detail: nil), for: novel) }
   }
 
+  @Test("should read a library novel's genres from its linked catalog's list, and none before it is linked")
+  func shouldReadTheLinkedCatalogsGenres() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let stair = Self.stair.with { $0.genres = [.fantasy, .mystery] }
+    try harness.site.publish([stair])
+    let source = try await harness.addSource()
+    let engine = harness.engine()
+    let service = harness.service(updates: engine)
+    let fetcher = CatalogContentFetcher(service: service, updates: engine)
+    let novel = try LibraryHarness.novel(stair.id)
+    _ = try await service.refresh(try await harness.summary(source))
+    #expect(await fetcher.genres(of: novel).isEmpty)
+
+    try await engine.follow(try harness.site.entry(stair), from: source)
+    #expect(await fetcher.genres(of: novel) == [.fantasy, .mystery])
+  }
+
   @Test("should add the novel and keep it unfollowed when the owner did not follow it, even when the download fails")
   func shouldKeepTheFollowChoice() async throws {
     let harness = try CatalogHarness()
