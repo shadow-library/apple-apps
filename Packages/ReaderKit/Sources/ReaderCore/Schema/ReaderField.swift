@@ -95,6 +95,7 @@ public enum BookField: String, ReaderField {
   case plannedChapters = "planned_chapters"
   case chapters
   case gallery
+  case wiki
 }
 
 public enum ChapterField: String, ReaderField {

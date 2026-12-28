@@ -44,6 +44,17 @@ Chapters are Markdown with the blocks described in [novel-format.md](novel-forma
 
 `kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. The description is shown as it stands, so keep secrets out of it. `caption`, `file`, `gallery` and `genres` are additions to contract v1: older readers ignore them.
 
+A published `novel.json` may also name a wiki, `"wiki": { "path", "bytes", "sha256" }`, another addition to contract v1. The scripts here write none, and the checker verifies the file. It holds what a reader may look up, every value with the number of the chapter that reveals it:
+
+```json
+{ "format": 1, "entries": [
+  { "id": "keeper", "kind": "character", "name": "The Keeper", "names": [{ "from": 3, "is": "Mara" }], "about": [{ "from": 1, "is": "She keeps the lamp." }],
+    "facts": [{ "name": "Age", "values": [{ "from": 1, "is": "22" }, { "from": 3, "is": "23" }] }], "images": [{ "sha256": "<of a listed image>", "from": 1 }] }
+] }
+```
+
+A value shows once its chapter is finished, the first chapter's from the start; the newest one shown replaces those before it, and one without `is` takes the fact away. An entry stays hidden until its first `about`. The novel's revision has to change with its wiki, and a novel with a wiki is downloaded file by file even when it offers a bundle.
+
 Ids (novel and chapter) are restricted to `A-Z a-z 0-9 . _ ~ -`, start with a letter or digit, are at most 128 bytes, and a UUID suffix must be lower case. The script fails on any id that would otherwise change; it never rewrites one. Text fields (title, author, description, genres, tags) are cleaned of control, zero-width and bidirectional characters and composed to NFC, and the script prints a warning for each field it changed. A title over 1,024 bytes or a description over 20,000 fails rather than being cut.
 
 ## Publishing
@@ -362,6 +373,7 @@ The host never searches: Reader copies the shards to the device and queries that
 | `novel.json` | 8 MiB, 20,000 chapters, 5,000 images, 5,000 images named by the gallery |
 | One chapter | 16 MiB |
 | One image | 32 MiB |
+| A wiki | 1 MiB, 5,000 entries |
 | Paths | `A-Z a-z 0-9 . _ ~ - /` only, 512 bytes, no empty, `.` or `..` segment |
 | A bundle (`.shadownovel`) a manifest names | 2 GiB, 100 MB on GitHub |
 | Text | title, author and chapter titles 1,024 bytes; description 20,000 bytes; at most 16 genres and 64 tags of 64 bytes each; revision 128 bytes of visible ASCII; language 35 bytes of `A-Z a-z 0-9 -` |

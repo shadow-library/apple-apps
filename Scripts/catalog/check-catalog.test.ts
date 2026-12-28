@@ -59,6 +59,21 @@ describe('checkCatalog', () => {
     expect(await rules()).toEqual(['gallery.chapter', 'gallery.image']);
   });
 
+  test('should verify the wiki a novel names', async () => {
+    const name = (text: string): void => {
+      write(out, 'novels/wiki.json', text);
+      rewrite(manifestPath('alpha'), (manifest) => {
+        manifest.wiki = { path: 'novels/wiki.json', bytes: Buffer.byteLength(text), sha256: createHash('sha256').update(text).digest('hex') };
+      });
+    };
+    name('{"format":1,"entries":[]}');
+    expect(await rules()).toEqual([]);
+    name('{"format":2,"entries":[]}');
+    expect(await rules()).toEqual(['wiki.format']);
+    rewrite(manifestPath('alpha'), (manifest) => (manifest.wiki = {}));
+    expect(await rules()).toContain('manifest.wiki');
+  });
+
   test('should report a missing index', async () => {
     rmSync(join(out, 'index.json'));
     expect(await rules()).toEqual(['file.missing']);

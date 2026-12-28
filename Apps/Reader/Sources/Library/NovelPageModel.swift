@@ -7,6 +7,7 @@ enum NovelSection: String, CaseIterable, Identifiable {
   case chapters
   case details
   case gallery
+  case wiki
   case notes
 
   var id: Self { self }
@@ -86,6 +87,15 @@ final class NovelPageModel {
   var gallery: NovelGalleryContent? {
     guard let listing = content.value??.listing else { return nil }
     return NovelGalleryContent(listing: listing, furthest: item?.progress?.furthest.chapter, showsLater: showsLaterPictures)
+  }
+
+  var sections: [NovelSection] { NovelSection.allCases.filter { $0 != .wiki || wikiPlace != nil } }
+
+  var wikiPlace: WikiPlace? {
+    guard let listing = content.value??.listing, listing.book?.wiki != nil, let first = listing.chapters.map(\.record.number).min() else { return nil }
+    let furthest = item?.progress?.furthest
+    let number = furthest.flatMap { place in listing.chapters.first { $0.record.chapter == place.chapter }?.record.number }
+    return WikiPlace(chapter: number ?? first, isFinished: number != nil && furthest?.fraction == .end, first: first)
   }
 
   var resume: NovelResume? { item.map { NovelResume(item: $0, content: content.value ?? nil) } }

@@ -11,6 +11,9 @@ nonisolated enum GalleryGroup: Int, CaseIterable, Identifiable {
   case concepts
   case others
 
+  /// The world and its powers are what a reader forgets first.
+  static let wikiOrder: [GalleryGroup] = [.concepts, .powers, .characters, .groups, .places, .items, .creatures, .others]
+
   var id: Self { self }
 
   init(_ kind: ReaderChoice<GalleryKind>) {

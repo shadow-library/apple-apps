@@ -207,6 +207,38 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     }
   }
 
+  public struct Wiki: Codable, Equatable, Sendable {
+    public let path: CatalogPath
+    public let bytes: Int
+    public let sha256: ContentDigest
+
+    public init(path: CatalogPath, bytes: Int, sha256: ContentDigest) {
+      self.path = path
+      self.bytes = bytes
+      self.sha256 = sha256
+    }
+
+    private enum CodingKeys: String, CodingKey {
+      case path, bytes, sha256
+    }
+
+    public init(from decoder: any Decoder) throws {
+      let container = try decoder.container(keyedBy: CodingKeys.self)
+      path = try container.decode(CatalogPath.self, forKey: .path)
+      bytes = try container.count(.bytes, maximum: CatalogLimits.wikiBytes)
+      sha256 = try container.digest(.sha256)
+    }
+
+    public func encode(to encoder: any Encoder) throws {
+      var container = encoder.container(keyedBy: CodingKeys.self)
+      try container.encode(path, forKey: .path)
+      try container.encode(bytes, forKey: .bytes)
+      try container.encode(sha256.hex, forKey: .sha256)
+    }
+
+    public var file: CatalogFile { CatalogFile(path: path, bytes: bytes, sha256: sha256) }
+  }
+
   public let id: NovelID
   public let revision: String
   public let status: ReadingStatus?
@@ -214,9 +246,11 @@ public struct NovelManifest: Codable, Equatable, Sendable {
   public let chapters: [Chapter]
   public let images: [Image]
   public let gallery: [GalleryEntry]
+  public let wiki: Wiki?
 
   public init(
-    id: NovelID, revision: String, status: ReadingStatus? = nil, bundle: Bundle? = nil, chapters: [Chapter], images: [Image] = [], gallery: [GalleryEntry] = []
+    id: NovelID, revision: String, status: ReadingStatus? = nil, bundle: Bundle? = nil, chapters: [Chapter], images: [Image] = [], gallery: [GalleryEntry] = [],
+    wiki: Wiki? = nil
   ) {
     self.id = id
     self.revision = revision
@@ -225,10 +259,11 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     self.chapters = chapters
     self.images = images
     self.gallery = gallery
+    self.wiki = wiki
   }
 
   private enum CodingKeys: String, CodingKey {
-    case id, revision, status, bundle, chapters, images, gallery
+    case id, revision, status, bundle, chapters, images, gallery, wiki
   }
 
   public init(from decoder: any Decoder) throws {
@@ -246,6 +281,7 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     guard gallery.count <= CatalogLimits.imagesPerNovel, gallery.reduce(0, { $0 + $1.images.count }) <= CatalogLimits.imagesPerNovel else {
       throw ContractViolation(reason: "its gallery names more than \(CatalogLimits.imagesPerNovel) images")
     }
+    wiki = try container.decodeIfPresent(Wiki.self, forKey: .wiki)
   }
 
   public func encode(to encoder: any Encoder) throws {
@@ -257,6 +293,7 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     try container.encode(chapters, forKey: .chapters)
     try container.encode(images, forKey: .images)
     if !gallery.isEmpty { try container.encode(gallery, forKey: .gallery) }
+    try container.encodeIfPresent(wiki, forKey: .wiki)
   }
 
   public static func decode(_ data: Data, expecting novel: NovelID? = nil) throws(CatalogError) -> NovelManifest {

@@ -19,11 +19,13 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
   public var plannedChapters: Int?
   public var chapters: [ChapterID]
   public var gallery: [GalleryEntry]
+  /// The catalog's wiki file as it came, so its digest still says whether a newer one is published.
+  public var wiki: String?
 
   public init(
     novel: NovelID, title: String, author: String? = nil, language: String? = nil, contentKind: ReaderChoice<WorkKind> = .known(.text),
     direction: ReaderChoice<TextDirection>? = nil, publicationStatus: ReaderChoice<PublicationStatus>? = nil, revision: String? = nil, plannedChapters: Int? = nil,
-    chapters: [ChapterID], gallery: [GalleryEntry] = []
+    chapters: [ChapterID], gallery: [GalleryEntry] = [], wiki: String? = nil
   ) {
     self.novel = novel
     self.title = title
@@ -36,6 +38,7 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
     self.plannedChapters = plannedChapters
     self.chapters = chapters
     self.gallery = gallery
+    self.wiki = wiki
   }
 
   public init(key: ReaderKey, reading reader: ReaderMemberReader<BookField>) throws(ReaderUnreadable) {
@@ -46,7 +49,7 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
       novel: novel, title: try reader.required(.title), author: try reader.optional(.author), language: try reader.optional(.language),
       contentKind: try reader.required(.kind), direction: try reader.optional(.direction), publicationStatus: try reader.optional(.publicationStatus),
       revision: try reader.optional(.revision), plannedChapters: try reader.optional(.plannedChapters, within: Counts.natural), chapters: chapters,
-      gallery: try reader.optional(.gallery) ?? [])
+      gallery: try reader.optional(.gallery) ?? [], wiki: try reader.optional(.wiki))
   }
 
   public var key: ReaderKey { .book(novel) }
@@ -63,6 +66,7 @@ public struct BookRecord: KeyedReaderRecord, RemovableReaderRecord {
     members.put(.plannedChapters, plannedChapters)
     members.put(.chapters, chapters)
     members.put(.gallery, gallery.isEmpty ? nil : gallery)
+    members.put(.wiki, wiki)
     return members
   }
 }

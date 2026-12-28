@@ -284,6 +284,7 @@ struct ReaderScreen: View {
     case .appearance: AppearanceSheet(model: model) { palette(for: $0) }
     case .contents: ContentsSheet(model: model)
     case .bookmarks: BookmarksSheet(model: model)
+    case .wiki: WikiSheet(model: model)
     }
   }
 

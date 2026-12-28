@@ -67,6 +67,8 @@ nonisolated enum LibraryAccessibilityID {
   static let galleryShowLater = "reader.library.gallery.show-later"
   static let galleryDescription = "reader.library.gallery.description"
   static let galleryClose = "reader.library.gallery.close"
+  static let wikiSearch = "reader.library.wiki.search"
+  static let wikiEmpty = "reader.library.wiki.empty"
 
   static let removeBookmarkConfirm = "reader.library.remove-bookmark.confirm"
   static let removeBookmarkCancel = "reader.library.remove-bookmark.cancel"
@@ -89,6 +91,7 @@ nonisolated enum LibraryAccessibilityID {
   static let novelShelfBase = "reader.library.novel.shelf"
   static let imageRowBase = "reader.library.novel.image"
   static let galleryRowBase = "reader.library.gallery.entry"
+  static let wikiRowBase = "reader.library.wiki.entry"
   static let galleryPictureBase = "reader.library.gallery.picture"
   static let bookmarkRowBase = "reader.library.novel.bookmark"
   static let offerRowBase = "reader.library.ghost.offer"
@@ -108,6 +111,7 @@ nonisolated enum LibraryAccessibilityID {
   static func novelShelf(_ shelf: UUID) -> String { "\(novelShelfBase).row.\(RowKey.make(shelf))" }
   static func imageRow(_ key: String) -> String { "\(imageRowBase).row.\(RowKey.make(key))" }
   static func galleryRow(_ entry: Int) -> String { "\(galleryRowBase).row.\(entry)" }
+  static func wikiRow(_ entry: String) -> String { "\(wikiRowBase).row.\(entry)" }
   static func galleryPictureRow(_ index: Int) -> String { "\(galleryPictureBase).row.\(index)" }
   static func bookmarkRow(_ bookmark: UUID) -> String { "\(bookmarkRowBase).row.\(RowKey.make(bookmark))" }
   static func removeBookmarkRow(_ bookmark: UUID) -> String { "\(removeBookmarkBase).row.\(RowKey.make(bookmark))" }
@@ -174,6 +178,8 @@ nonisolated enum LibraryAccessibilityID {
     galleryShowLater,
     galleryDescription,
     galleryClose,
+    wikiSearch,
+    wikiEmpty,
     removeBookmarkConfirm,
     removeBookmarkCancel,
     ghostDownloadHeading,

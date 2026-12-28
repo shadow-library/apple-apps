@@ -243,6 +243,16 @@
         }
       }
     },
+    "Before: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before: %@"
+          }
+        }
+      }
+    },
     "Bookmarks and notes you add while reading show up here.": {
       "localizations": {
         "en": {
@@ -349,6 +359,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close"
+          }
+        }
+      }
+    },
+    "Closed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed"
           }
         }
       }
@@ -923,6 +943,36 @@
         }
       }
     },
+    "Nothing to show yet": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to show yet"
+          }
+        }
+      }
+    },
+    "Nothing you have read about matches.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing you have read about matches."
+          }
+        }
+      }
+    },
+    "Open": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
     "Others": {
       "localizations": {
         "en": {
@@ -973,6 +1023,16 @@
         }
       }
     },
+    "Search the wiki": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search the wiki"
+          }
+        }
+      }
+    },
     "Show Later Chapters": {
       "localizations": {
         "en": {
@@ -983,12 +1043,62 @@
         }
       }
     },
+    "The wiki fills up as you read.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wiki fills up as you read."
+          }
+        }
+      }
+    },
+    "The World": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The World"
+          }
+        }
+      }
+    },
     "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This removes the downloaded text and images of “%@”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again."
+          }
+        }
+      }
+    },
+    "This wiki can’t be shown": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This wiki can’t be shown"
+          }
+        }
+      }
+    },
+    "Update Shadow Reader to see it.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Shadow Reader to see it."
+          }
+        }
+      }
+    },
+    "Wiki": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wiki"
           }
         }
       }

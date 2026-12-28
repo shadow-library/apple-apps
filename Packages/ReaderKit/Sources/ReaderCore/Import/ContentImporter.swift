@@ -148,7 +148,7 @@ public struct ContentImporter: Sendable {
         let book = BookRecord(
           novel: novel, title: package.title, author: package.author, language: package.language, contentKind: package.contentKind, direction: package.direction,
           publicationStatus: package.publicationStatus, revision: package.revision, plannedChapters: package.plannedChapters, chapters: preview.chapters.map(\.chapter),
-          gallery: package.gallery)
+          gallery: package.gallery, wiki: package.wiki)
         try book.save(in: &transaction)
         if preview.basis.book?.isRemoved == true { try BookRecord.restore(book.ref, in: &transaction) }
       }

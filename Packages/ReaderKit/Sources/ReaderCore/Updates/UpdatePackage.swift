@@ -62,8 +62,19 @@ enum UpdatePackage {
     let package = ReadingPackage(
       novel: manifest.id, revision: manifest.revision, title: metadata.title, author: metadata.author, language: metadata.language, tags: metadata.tags,
       contentKind: metadata.contentKind, direction: metadata.direction, publicationStatus: metadata.publicationStatus, plannedChapters: metadata.plannedChapters,
-      chapters: chapters, images: images, gallery: gallery(of: manifest, planner: planner))
+      chapters: chapters, images: images, gallery: gallery(of: manifest, planner: planner), wiki: try wiki(of: blueprint, in: files))
     return Built(package: package, skipped: skipped)
+  }
+
+  /// One this version cannot read is kept all the same: a later version may.
+  private static func wiki(of blueprint: UpdateBlueprint, in files: [ContentDigest: URL]) throws(UpdateError) -> String? {
+    switch blueprint.wiki {
+    case nil: return nil
+    case .kept(let text): return text
+    case .fetched(let listed):
+      guard let data = try? Data(contentsOf: try url(of: listed.sha256, in: files)), let text = String(validating: data, as: UTF8.self) else { throw .downloadUnreadable }
+      return text
+    }
   }
 
   private static func caption(_ listed: NovelManifest.Image, _ planner: UpdatePlanner) -> String? {

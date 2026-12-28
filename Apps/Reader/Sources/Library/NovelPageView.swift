@@ -93,7 +93,7 @@ struct NovelPageView: View {
         if let banner = hooks.updateBanner { banner(item.work.novel) }
         if !item.isOnDevice { NovelGhost(model: model) }
         Picker(selection: $model.section) {
-          ForEach(NovelSection.allCases) { section in NovelPageText.section(section).tag(section) }
+          ForEach(model.sections) { section in NovelPageText.section(section).tag(section) }
         } label: {
           Text("Section", tableName: "Library")
         }
@@ -116,6 +116,8 @@ struct NovelPageView: View {
     case .chapters: NovelChapters(model: model, open: hooks.openReader)
     case .details: NovelDetails(model: model, item: item)
     case .gallery: NovelGalleryView(model: model)
+    case .wiki:
+      if let listing = model.content.value??.listing, let place = model.wikiPlace { NovelWikiView(listing: listing, place: place, content: model.context.content) }
     case .notes: NovelNotes(model: model, open: hooks.openReader)
     }
   }
@@ -127,6 +129,7 @@ enum NovelPageText {
     case .chapters: Text("Chapters", tableName: "Library")
     case .details: Text("Details", tableName: "Library")
     case .gallery: Text("Gallery", tableName: "Library")
+    case .wiki: Text("Wiki", tableName: "Library")
     case .notes: Text("Notes", tableName: "Library")
     }
   }

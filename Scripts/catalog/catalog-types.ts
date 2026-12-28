@@ -80,6 +80,7 @@ export interface ManifestFile {
   chapters: ChapterFile[];
   images: ImageFile[];
   gallery?: GalleryFile[];
+  wiki?: { path: string; bytes: number; sha256: string };
 }
 
 export interface CatalogTree {

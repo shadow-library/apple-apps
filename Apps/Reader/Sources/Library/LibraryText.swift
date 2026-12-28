@@ -16,6 +16,10 @@ enum LibraryText {
     }
   }
 
+  static func wiki(_ group: GalleryGroup) -> Text {
+    group == .concepts ? Text("The World", tableName: "Library") : gallery(group)
+  }
+
   static func filter(_ filter: LibraryFilter) -> Text {
     switch filter {
     case .reading: Text("Reading", tableName: "Library")

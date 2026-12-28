@@ -23,6 +23,21 @@ struct PlannedImage: Sendable {
   let chapterNumber: Int?
 }
 
+enum PlannedWiki: Sendable {
+  case kept(String)
+  case fetched(NovelManifest.Wiki)
+
+  init?(_ listed: NovelManifest.Wiki?, stored: String?) {
+    guard let listed else { return nil }
+    if let stored, ContentDigest.of(Data(stored.utf8)) == listed.sha256 { self = .kept(stored) } else { self = .fetched(listed) }
+  }
+
+  var bytes: Int {
+    guard case .fetched(let listed) = self else { return 0 }
+    return listed.bytes
+  }
+}
+
 struct PackageMetadata: Sendable {
   let title: String
   let author: String?
@@ -48,6 +63,7 @@ struct UpdateBlueprint: Sendable {
   let update: AvailableUpdate
   let chapters: [PlannedChapter]
   private(set) var images: [PlannedImage]
+  let wiki: PlannedWiki?
   let metadata: PackageMetadata
   let revised: Set<ChapterID>
   let usesBundle: Bool
@@ -61,6 +77,7 @@ struct UpdateBlueprint: Sendable {
       guard case .fetched(let listed) = image.source else { continue }
       files.append(CatalogFile(path: listed.path, bytes: listed.bytes, sha256: listed.sha256, maximumBytes: min(limits.imageBytes, CatalogLimits.imageBytes)))
     }
+    if case .fetched(let listed) = wiki { files.append(listed.file) }
     return files
   }
 
@@ -165,14 +182,16 @@ struct UpdatePlanner: Sendable {
       guard case .fetched(let listed) = image.source else { return nil }
       return listed
     }
+    let wiki = PlannedWiki(manifest.wiki, stored: book?.wiki)
     let isFirstDownload = live.isEmpty
     let unpacked = manifest.chapters.reduce(0) { $0 + $1.bytes } + manifest.images.reduce(0) { $0 + ($1.bytes ?? 0) }
-    let bundle = isFirstDownload ? plan.bundle.flatMap { $0.bytes <= limits.archiveBytes && unpacked <= limits.totalBytes ? $0 : nil } : nil
+    // A bundle carries no wiki.
+    let bundle = isFirstDownload && wiki == nil ? plan.bundle.flatMap { $0.bytes <= limits.archiveBytes && unpacked <= limits.totalBytes ? $0 : nil } : nil
     let chapterBytes = chapters.reduce(0) { sum, planned in
       guard case .fetched(let listed) = planned else { return sum }
       return sum + listed.bytes
     }
-    let bytes = bundle?.bytes ?? (chapterBytes + fetchedImages.reduce(0) { $0 + ($1.bytes ?? 0) })
+    let bytes = bundle?.bytes ?? (chapterBytes + fetchedImages.reduce(0) { $0 + ($1.bytes ?? 0) } + (wiki?.bytes ?? 0))
     let metadata = packageMetadata(manifest, entry: entry, work: basis.work, book: book)
     let settled = basis.work.map { $0.revision == manifest.revision } ?? false
     let update = AvailableUpdate(
@@ -185,7 +204,7 @@ struct UpdatePlanner: Sendable {
       limitExceeded: exceeded(manifest, chapters: chapters, images: images, bytes: bytes, usesBundle: bundle != nil), manifest: manifest, entry: entry,
       spaceNeeded: bundle.map { $0.bytes + unpacked } ?? bytes * 2)
     return UpdateBlueprint(
-      update: update, chapters: chapters, images: images, metadata: metadata, revised: revised, usesBundle: bundle != nil, limits: limits)
+      update: update, chapters: chapters, images: images, wiki: wiki, metadata: metadata, revised: revised, usesBundle: bundle != nil, limits: limits)
   }
 
   private func exceeded(_ manifest: NovelManifest, chapters: [PlannedChapter], images: [PlannedImage], bytes: Int, usesBundle: Bool) -> UpdateLimit? {

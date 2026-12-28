@@ -143,7 +143,7 @@ private struct GalleryEntrySheet: View {
   }
 }
 
-private struct GalleryPictureView: View {
+struct GalleryPictureView: View {
   let image: BookImageRecord
   let content: ContentReads
   var isWhole = false

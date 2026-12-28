@@ -35,6 +35,7 @@ struct SiteNovel {
   ]
   var images: [SiteImage] = []
   var gallery: [NovelManifest.GalleryEntry] = []
+  var wiki: String?
   var offersBundle = false
 
   var folder: String { "\(directory)/\(id)" }
@@ -90,9 +91,13 @@ final class UpdateSite: Sendable {
       let data = try novel.bundleFixture.data()
       bundle = NovelManifest.Bundle(path: try CatalogFixtures.path("\(novel.folder)/\(novel.revision).novel"), bytes: data.count, sha256: try CatalogFixtures.digest(of: data))
     }
+    let wiki = try novel.wiki.map { text in
+      let digest = try CatalogFixtures.digest(of: Data(text.utf8))
+      return NovelManifest.Wiki(path: try CatalogFixtures.path("\(novel.folder)/wiki/\(digest.hex).json"), bytes: text.utf8.count, sha256: digest)
+    }
     return NovelManifest(
       id: try ReaderStoreFixture.novel(novel.id), revision: novel.revision, status: .ongoing, bundle: bundle, chapters: chapters, images: images,
-      gallery: novel.gallery)
+      gallery: novel.gallery, wiki: wiki)
   }
 
   /// Serves every file of `novels`, a shard to each `shardSize` of them; a novel whose revision differs from the one served before gets a change in the feed at the next instant.
@@ -102,6 +107,7 @@ final class UpdateSite: Sendable {
       let manifest = try manifest(novel)
       for (chapter, listed) in zip(novel.chapters, manifest.chapters) { server.serve(listed.path.text, Data(chapter.text.utf8)) }
       for (image, listed) in zip(novel.images, manifest.images) { server.serve(listed.path.text, image.data) }
+      if let wiki = manifest.wiki, let text = novel.wiki { server.serve(wiki.path.text, Data(text.utf8)) }
       if let bundle = manifest.bundle { server.serve(bundle.path.text, try novel.bundleFixture.data()) }
       server.serve(novel.manifestPath, try CatalogFixtures.json(manifest), etag: "\"\(novel.revision)\"")
       entries.append(try entry(novel))

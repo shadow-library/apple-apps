@@ -168,6 +168,12 @@ final class ReaderModel {
     }
   }
 
+  /// It follows the chapter on the page, also when an earlier one is read again. Nil for a novel without a wiki.
+  var wikiPlace: WikiPlace? {
+    guard let listing, listing.book?.wiki != nil, let chapter = currentChapter, let first = listing.chapters.map(\.record.number).min() else { return nil }
+    return WikiPlace(chapter: chapter.number, isFinished: reachedChapterEnd, first: first)
+  }
+
   var currentChapter: ReaderChapterInfo? { position.flatMap { book?.info($0.chapter) } }
   var nextChapter: ReaderChapterInfo? { position.flatMap { book?.neighbour(of: $0.chapter, by: 1) } }
   var previousChapter: ReaderChapterInfo? { position.flatMap { book?.neighbour(of: $0.chapter, by: -1) } }

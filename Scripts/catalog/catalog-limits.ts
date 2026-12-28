@@ -6,6 +6,8 @@ export const LIMITS = {
   manifestBytes: 8 << 20,
   chapterBytes: 16 << 20,
   imageBytes: 32 << 20,
+  wikiBytes: 1 << 20,
+  wikiEntries: 5_000,
   shards: 1_000,
   catalogShardBytes: 64 << 20,
   catalogEntries: 200_000,

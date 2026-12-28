@@ -70,6 +70,15 @@ public enum ReaderUITestRichNovel {
 
   static let secondChapter = "Morning came in gray over the quay, and the twelfth line was blank again.\n\nShe signed it anyway."
 
+  private static let wiki = """
+    {"format":1,"entries":[
+      {"id":"mara","kind":"character","name":"Mara","about":[{"from":1,"is":"The keeper who signs the ledger every night."}],
+       "facts":[{"name":"Names signed","values":[{"from":1,"is":"Eleven"},{"from":2,"is":"Twelve"}]}],"images":[{"sha256":"\(ContentDigest.of(portrait).hex)","from":1}]},
+      {"id":"tide-debt","kind":"concept","name":"The tide debt","about":[{"from":1,"is":"Minutes borrowed from the sea, repaid at the tide bell."}]},
+      {"id":"blank-line","kind":"item","name":"The blank line","about":[{"from":2,"is":"The twelfth line empties itself each morning."}]}
+    ]}
+    """
+
   public static func package() throws(ReaderUITestSeedError) -> ReadingPackage {
     ReadingPackage(
       novel: try ReaderUITestCatalogSite.novelID(id), revision: "rev-1", title: "The Ember Ledger", author: "Ada Vale", tags: ["fantasy"],
@@ -88,7 +97,7 @@ public enum ReaderUITestRichNovel {
           kind: .known(.location), name: "The Harbor Tower", description: "Ninety-one steps to the lamp.", firstChapter: 1, pictures: [GalleryPicture(sha256: .of(tower))]),
         GalleryEntry(kind: .known(.item), name: "The Ember Ledger", description: "It writes back.", firstChapter: 1, pictures: [GalleryPicture(sha256: .of(ledger))]),
         GalleryEntry(kind: .known(.item), name: "The Twelfth Pen", firstChapter: 2, pictures: [GalleryPicture(sha256: .of(ledger), caption: "Still warm")]),
-      ])
+      ], wiki: wiki)
   }
 
   private static func chapter(_ id: String, _ number: Int, _ title: String, _ text: String) throws(ReaderUITestSeedError) -> PackageChapter {

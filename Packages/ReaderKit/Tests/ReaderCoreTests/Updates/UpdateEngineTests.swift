@@ -75,6 +75,37 @@ struct UpdateEngineTests {
     }
   }
 
+  @Test func shouldFetchAWikiOnceAndDropItWithTheNovelsNextRevision() async throws {
+    try await UpdateHarness.run { harness in
+      let wiki = #"{"format":1,"entries":[{"id":"tide","kind":"concept","name":"The tide","about":[{"from":1,"is":"\#(String(repeating: "It takes. ", count: 40_000))"}]}]}"#
+      let novel = Self.first.with {
+        $0.wiki = wiki
+        $0.offersBundle = true
+      }
+      try harness.site.publish([novel])
+      #expect(try await harness.followAndDownload(novel).requestedFiles == 3)
+      #expect(try await harness.book(novel)?.wiki == wiki)
+
+      let engine = harness.engine()
+      let longer = novel.with {
+        $0.revision = "rev-2"
+        $0.chapters.append(Self.third)
+      }
+      try harness.site.publish([longer])
+      #expect(try await engine.apply(try #require(try await engine.check().available.first)).requestedFiles == 1)
+      #expect(try await harness.book(novel)?.wiki == wiki)
+
+      try harness.site.publish([
+        longer.with {
+          $0.revision = "rev-3"
+          $0.wiki = nil
+        }
+      ])
+      #expect(try await engine.apply(try #require(try await engine.check().available.first)).requestedFiles == 0)
+      #expect(try await harness.book(novel)?.wiki == nil)
+    }
+  }
+
   @Test func shouldKeepARevisedChapterIdentityAndReportHowPlacesMove() async throws {
     try await UpdateHarness.run { harness in
       try harness.site.publish([Self.first])

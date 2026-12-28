@@ -6,6 +6,8 @@ public enum CatalogLimits {
   public static let manifestBytes = 8 << 20
   public static let chapterBytes = 16 << 20
   public static let imageBytes = 32 << 20
+  public static let wikiBytes = 1 << 20
+  public static let wikiEntries = 5_000
   public static let bundleBytes = 2 << 30
   public static let shards = 1_000
   public static let catalogShardBytes = 64 << 20

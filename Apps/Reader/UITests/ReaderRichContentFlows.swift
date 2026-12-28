@@ -38,6 +38,41 @@
     }
 
     @MainActor
+    func testShouldShowTheWiki() throws {
+      try Flow(
+        id: "reader.rich.wiki", title: "The wiki knows what the chapters read so far have told", app: ReaderFlows.app, tags: ["library", "reading", "wiki"],
+        launch: ReaderFlows.richContent, devices: [.phone],
+        steps: [
+          Step("Open the wiki", expected: "The world comes first, then Mara with her picture; the blank line of chapter 2 is missing.") { context in
+            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.emberLedger))
+            try context.chooseSegment(3, of: LibraryAccessibilityID.novelSection)
+            try context.waitFor(LibraryAccessibilityID.wikiRow("mara"))
+            try context.requirePresent(LibraryAccessibilityID.wikiSearch, because: "a long wiki is searched")
+          },
+          Step("Open Mara", expected: "Eleven names signed, and nothing of the twelfth.") { context in
+            try context.tap(LibraryAccessibilityID.wikiRow("mara"))
+          },
+          Step("Start reading", expected: "The first chapter, with a wiki button among the controls.", coverageExemptions: ReaderFlows.chapterText) { context in
+            try context.tap(LibraryAccessibilityID.novelStart)
+            try context.waitFor(ReaderAccessibilityID.screen)
+            if context.exists(ReaderAccessibilityID.tapZoneHint) { try context.tap(ReaderAccessibilityID.tapZoneHint) }
+            try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
+            try context.showReaderControls()
+          },
+          Step("Open the wiki over the page", expected: "The same entries in a sheet.") { context in
+            try context.tap(ReaderAccessibilityID.wiki)
+            try context.waitFor(LibraryAccessibilityID.wikiRow("mara"))
+            try context.tap(LibraryAccessibilityID.wikiRow("mara"))
+          },
+          Step("Close it", expected: "The page is where it was.", coverageExemptions: ReaderFlows.chapterText) { context in
+            try context.confirmSheet(ReaderAccessibilityID.wikiDone)
+            try context.waitFor(ReaderAccessibilityID.screen)
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
     func testShouldReadTablesAndPanels() throws {
       try Flow(
         id: "reader.rich.chapter", title: "A chapter's tables, panels, letters, chats and scenes render in both modes", app: ReaderFlows.app, tags: ["reading", "rich"],

@@ -244,6 +244,15 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
     for (const chapter of manifest.chapters) await checkFile(entry.novel, chapter.path, chapter.bytes, chapter.sha256, LIMITS.chapterBytes);
     for (const image of manifest.images) await checkFile(entry.novel, image.path, image.bytes, image.sha256, LIMITS.imageBytes);
     if (manifest.bundle) await checkFile(entry.novel, manifest.bundle.path, manifest.bundle.bytes, manifest.bundle.sha256, 2 ** 31);
+    if (manifest.wiki) await checkWiki(entry.novel, manifest.wiki);
+  }
+
+  async function checkWiki(owner: string, wiki: NonNullable<ManifestFile['wiki']>): Promise<void> {
+    await checkFile(owner, wiki.path, wiki.bytes, wiki.sha256, LIMITS.wikiBytes);
+    const raw = await readJSON(wiki.path, LIMITS.wikiBytes);
+    if (raw === undefined) return;
+    if (!isRecord(raw) || raw.format !== 1 || !Array.isArray(raw.entries)) return fail(wiki.path, 'wiki.format', 'the wiki needs format 1 and a list of entries');
+    if (raw.entries.length > LIMITS.wikiEntries) fail(wiki.path, 'wiki.limits', `it has more than ${LIMITS.wikiEntries} entries`);
   }
 
   async function checkFile(owner: string, path: string, bytes: number | undefined, digest: string, maximumBytes: number): Promise<void> {
@@ -318,6 +327,15 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
       if (!valid) {
         fail(entry.novel, 'manifest.bundle', 'bundle needs a path, bytes and sha256');
       }
+    }
+    if (raw.wiki !== undefined) {
+      const wiki = raw.wiki;
+      const valid =
+        isRecord(wiki) &&
+        pathMember(entry.novel, 'wiki.path', wiki.path) &&
+        integer(entry.novel, 'wiki.bytes', wiki.bytes, LIMITS.wikiBytes) &&
+        digestMember(entry.novel, 'wiki.sha256', wiki.sha256);
+      if (!valid) fail(entry.novel, 'manifest.wiki', 'wiki needs a path, bytes and sha256');
     }
     if (entry.cover !== undefined && !images.some((image) => isRecord(image) && image.path === entry.cover)) {
       fail(entry.novel, 'manifest.cover', `the shard cover ${entry.cover} is not listed among the images`);

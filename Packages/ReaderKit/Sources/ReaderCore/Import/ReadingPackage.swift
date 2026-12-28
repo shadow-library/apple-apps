@@ -160,12 +160,14 @@ public struct ReadingPackage: Sendable, Equatable {
   public let chapters: [PackageChapter]
   public let images: [PackageImage]
   public let gallery: [GalleryEntry]
+  public let wiki: String?
   public let warnings: [ImportWarning]
 
   public init(
     novel: NovelID, revision: String, title: String, author: String? = nil, language: String? = nil, summary: String? = nil, tags: [String] = [],
     contentKind: ReaderChoice<WorkKind> = .known(.text), direction: ReaderChoice<TextDirection>? = nil, publicationStatus: ReaderChoice<PublicationStatus>? = nil,
-    plannedChapters: Int? = nil, chapters: [PackageChapter], images: [PackageImage] = [], gallery: [GalleryEntry] = [], warnings: [ImportWarning] = []
+    plannedChapters: Int? = nil, chapters: [PackageChapter], images: [PackageImage] = [], gallery: [GalleryEntry] = [], wiki: String? = nil,
+    warnings: [ImportWarning] = []
   ) {
     self.novel = novel
     self.revision = revision
@@ -181,6 +183,7 @@ public struct ReadingPackage: Sendable, Equatable {
     self.chapters = chapters.sorted { $0.number < $1.number }
     self.images = images
     self.gallery = gallery
+    self.wiki = wiki
     self.warnings = warnings
   }
 
@@ -196,6 +199,7 @@ public struct ReadingPackage: Sendable, Equatable {
     guard gallery.count <= limits.images else { throw .invalidPackage("the package lists more reference images than a reading copy may") }
     texts += gallery.flatMap { entry in [(entry.name, .galleryName), (entry.description, .galleryDescription)] + entry.pictures.map { ($0.caption, .caption) } }
     for (text, field) in texts where (text?.count ?? 0) > limits.characters(of: field) { throw .invalidPackage("a text is longer than a library keeps") }
+    guard (wiki?.utf8.count ?? 0) <= CatalogLimits.wikiBytes else { throw .invalidPackage("the wiki is larger than a library keeps") }
     var numbers = Set<Int>()
     var ids = Set<ChapterID>()
     for chapter in chapters {

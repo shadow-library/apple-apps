@@ -88,6 +88,11 @@ struct ReaderTopBar: View {
       ChromeButton(title: Text("Bookmarks", tableName: "Reader"), systemImage: "bookmark", identifier: ReaderAccessibilityID.bookmarks) {
         model.chrome.present(.bookmarks)
       }
+      if model.wikiPlace != nil {
+        ChromeButton(title: Text("Wiki", tableName: "Reader"), systemImage: "character.book.closed", identifier: ReaderAccessibilityID.wiki) {
+          model.chrome.present(.wiki)
+        }
+      }
       ModeMenu(model: model)
       ChromeButton(title: Text("Appearance", tableName: "Reader"), systemImage: "textformat.size", identifier: ReaderAccessibilityID.appearance) {
         model.chrome.present(.appearance)

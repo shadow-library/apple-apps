@@ -7,6 +7,7 @@ nonisolated enum ReaderSheet: String, Identifiable, Sendable {
   case appearance
   case contents
   case bookmarks
+  case wiki
 
   var id: Self { self }
 }

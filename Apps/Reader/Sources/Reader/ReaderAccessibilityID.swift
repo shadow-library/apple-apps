@@ -23,6 +23,7 @@ nonisolated enum ReaderAccessibilityID {
   static let title = "reader.reader.chrome.title"
   static let contents = "reader.reader.chrome.contents"
   static let bookmarks = "reader.reader.chrome.bookmarks"
+  static let wiki = "reader.reader.chrome.wiki"
   static let appearance = "reader.reader.chrome.appearance"
   static let previousChapter = "reader.reader.chrome.previous-chapter"
   static let nextChapter = "reader.reader.chrome.next-chapter"
@@ -54,6 +55,7 @@ nonisolated enum ReaderAccessibilityID {
   static let footnoteText = "reader.reader.footnote.text"
   static let footnoteClose = "reader.reader.footnote.close"
 
+  static let wikiDone = "reader.reader.wiki.done"
   static let bookmarksDone = "reader.reader.bookmarks.done"
   static let bookmarksAdd = "reader.reader.bookmarks.add"
   static let bookmarksEmpty = "reader.reader.bookmarks.empty"
@@ -107,6 +109,7 @@ nonisolated enum ReaderAccessibilityID {
     title,
     contents,
     bookmarks,
+    wiki,
     appearance,
     previousChapter,
     nextChapter,
@@ -135,6 +138,7 @@ nonisolated enum ReaderAccessibilityID {
     zoomClose,
     footnoteText,
     footnoteClose,
+    wikiDone,
     bookmarksDone,
     bookmarksAdd,
     bookmarksEmpty,
