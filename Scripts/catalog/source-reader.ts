@@ -4,7 +4,7 @@ import { basename, extname, join, relative, resolve, sep } from 'node:path';
 
 import { CatalogToolError } from './catalog-error';
 import type { GalleryFile } from './catalog-types';
-import { GALLERY_KINDS, IMAGE_ROLES, KINDS, LIMITS, STATUSES } from './catalog-limits';
+import { CHARACTER_ROLES, GALLERY_KINDS, IMAGE_ROLES, KINDS, LIMITS, STATUSES } from './catalog-limits';
 import { byteLength, cleanText, countWords, isLanguageTag, isPublishedId } from './catalog-text';
 import { GENRES, knownGenre, knownTag } from './vocabulary';
 
@@ -60,7 +60,7 @@ const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'webp']);
 const CATALOG_KEYS = new Set(['name', 'contact', 'shardSize', 'zipThreshold']);
 const NOVEL_KEYS = new Set(['id', 'title', 'author', 'description', 'genres', 'tags', 'language', 'status', 'kind', 'plannedChapters', 'cover', 'images', 'gallery']);
 const IMAGE_KEYS = new Set(['file', 'id', 'role', 'chapter', 'caption']);
-const GALLERY_KEYS = new Set(['kind', 'name', 'description', 'firstChapter', 'images']);
+const GALLERY_KEYS = new Set(['kind', 'role', 'name', 'description', 'firstChapter', 'images']);
 const FRONT_MATTER_KEYS = new Set(['id', 'title', 'number']);
 
 const sha256 = (data: Uint8Array): string => createHash('sha256').update(data).digest('hex');
@@ -272,6 +272,8 @@ function readGallery(value: unknown, novel: string, imageIds: Set<string>, chapt
     rejectUnknown(item, GALLERY_KEYS, where);
     const kind = oneOf(item.kind, GALLERY_KINDS, `${where} kind`);
     if (kind === undefined) throw new CatalogToolError('source.invalid', `${where} has no kind`);
+    const role = oneOf(item.role, CHARACTER_ROLES, `${where} role`);
+    if (role !== undefined && kind !== 'character') throw new CatalogToolError('source.invalid', `${where} has a role but is not a character`);
     const name = text(item.name, `${where} name`, warnings, { required: true }) as string;
     const description = text(item.description, `${where} description`, warnings, { maximumBytes: LIMITS.descriptionBytes, multiline: true });
     const firstChapter = item.firstChapter;
@@ -283,7 +285,7 @@ function readGallery(value: unknown, novel: string, imageIds: Set<string>, chapt
     for (const id of images) {
       if (typeof id !== 'string' || !imageIds.has(id)) throw new CatalogToolError('source.invalid_image', `${where} names the image ${JSON.stringify(id)}, which is not listed`);
     }
-    return { kind, name, description, firstChapter, images: images as string[] };
+    return { kind, role, name, description, firstChapter, images: images as string[] };
   });
   if (gallery.reduce((sum, entry) => sum + entry.images.length, 0) > LIMITS.imagesPerNovel) {
     throw new CatalogToolError('source.too_large', `${novel} gallery names more than ${LIMITS.imagesPerNovel} images`);

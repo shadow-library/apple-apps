@@ -11,6 +11,12 @@ public enum GalleryKind: String, CaseIterable, Sendable {
   case concept
 }
 
+public enum CharacterRole: String, CaseIterable, Sendable {
+  case maleLead = "male lead"
+  case femaleLead = "female lead"
+  case side
+}
+
 public struct GalleryPicture: ReaderValue, Hashable {
   public let sha256: ContentDigest
   public let caption: String?
@@ -39,13 +45,18 @@ public struct GalleryPicture: ReaderValue, Hashable {
 /// Someone or something the novel shows reference pictures of. It names its pictures by digest, so one picture can show several entries.
 public struct GalleryEntry: ReaderValue, Hashable {
   public let kind: ReaderChoice<GalleryKind>
+  public let role: ReaderChoice<CharacterRole>?
   public let name: String
   public let description: String?
   public let firstChapter: Int?
   public let pictures: [GalleryPicture]
 
-  public init(kind: ReaderChoice<GalleryKind>, name: String, description: String? = nil, firstChapter: Int? = nil, pictures: [GalleryPicture]) {
+  public init(
+    kind: ReaderChoice<GalleryKind>, role: ReaderChoice<CharacterRole>? = nil, name: String, description: String? = nil, firstChapter: Int? = nil,
+    pictures: [GalleryPicture]
+  ) {
     self.kind = kind
+    self.role = role
     self.name = name
     self.description = description
     self.firstChapter = firstChapter
@@ -55,7 +66,7 @@ public struct GalleryEntry: ReaderValue, Hashable {
   public init?(stored: JSONValue) {
     let read = ReaderMemberReader<GalleryEntryField>.nested(stored) { reader throws(ReaderUnreadable) in
       GalleryEntry(
-        kind: try reader.required(.kind), name: try reader.required(.name), description: try reader.optional(.description),
+        kind: try reader.required(.kind), role: try reader.optional(.role), name: try reader.required(.name), description: try reader.optional(.description),
         firstChapter: try reader.optional(.firstChapter, within: Counts.natural), pictures: try reader.required(.pictures))
     }
     guard let read else { return nil }
@@ -65,6 +76,7 @@ public struct GalleryEntry: ReaderValue, Hashable {
   public var stored: JSONValue {
     var members = ReaderMembers<GalleryEntryField>()
     members.put(.kind, kind)
+    members.put(.role, role)
     members.put(.name, name)
     members.put(.description, description)
     members.put(.firstChapter, firstChapter)
@@ -88,6 +100,7 @@ public struct GalleryItem: Hashable, Sendable, Identifiable {
 
   public let id: Int
   public let kind: ReaderChoice<GalleryKind>
+  public let role: ReaderChoice<CharacterRole>?
   public let name: String
   public let description: String?
   public let firstChapter: Int?
@@ -110,7 +123,8 @@ extension ContentListing {
     return entries.enumerated().compactMap { index, entry in
       let pictures = entry.pictures.compactMap { picture in byDigest[picture.sha256].map { GalleryItem.Picture(image: $0, caption: picture.caption) } }
       guard !pictures.isEmpty else { return nil }
-      return GalleryItem(id: index, kind: entry.kind, name: entry.name, description: entry.description, firstChapter: entry.firstChapter, pictures: pictures)
+      return GalleryItem(
+        id: index, kind: entry.kind, role: entry.role, name: entry.name, description: entry.description, firstChapter: entry.firstChapter, pictures: pictures)
     }
   }
 

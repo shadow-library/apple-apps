@@ -16,6 +16,14 @@ enum LibraryText {
     }
   }
 
+  static func role(_ role: CharacterRole) -> Text {
+    switch role {
+    case .maleLead: Text("Male lead", tableName: "Library")
+    case .femaleLead: Text("Female lead", tableName: "Library")
+    case .side: Text("Side character", tableName: "Library")
+    }
+  }
+
   static func wiki(_ group: GalleryGroup) -> Text {
     group == .concepts ? Text("The World", tableName: "Library") : gallery(group)
   }

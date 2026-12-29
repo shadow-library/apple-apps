@@ -290,7 +290,10 @@ describe('publishCatalog', () => {
       { file: 'images/tower.png', role: 'reference', caption: 'By night' },
       { file: 'images/gale.png', role: 'scene', chapter: 'a' },
     ];
-    const gallery = [{ kind: 'location', name: 'The Tower', description: 'Old.\nTall.', firstChapter: 'a', images: ['tower'] }];
+    const gallery = [
+      { kind: 'location', name: 'The Tower', description: 'Old.\nTall.', firstChapter: 'a', images: ['tower'] },
+      { kind: 'character', role: 'female lead', name: 'Mara', images: ['tower'] },
+    ];
     writeSource(source, [novel('alpha', [chapter('01-a.md', 'a', 'A', 'She looked.\n\n![Gale](images/gale.png)')], { images, gallery })]);
     write(source, 'alpha/images/tower.png', PNG);
     write(source, 'alpha/images/gale.png', Buffer.concat([PNG, Buffer.from([0])]));
@@ -313,6 +316,8 @@ describe('publishCatalog', () => {
       [{ ...entry, images: [] }, 'source.invalid'],
       [{ ...entry, firstChapter: 'z' }, 'source.invalid'],
       [{ ...entry, kind: 'pen' }, 'source.invalid'],
+      [{ ...entry, role: 'side' }, 'source.invalid'],
+      [{ ...entry, kind: 'character', role: 'hero' }, 'source.invalid'],
       [{ ...entry, secret: 'x' }, 'source.invalid'],
     ];
     for (const [gallery, code] of cases) {

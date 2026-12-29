@@ -354,6 +354,7 @@ export async function checkCatalog(source: FileSource, options: { previous?: Fil
         continue;
       }
       rawMember(path, `${where}.kind`, item.kind, LIMITS.vocabularyBytes);
+      if (item.role !== undefined) rawMember(path, `${where}.role`, item.role, LIMITS.vocabularyBytes);
       textMember(path, `${where}.name`, item.name, { required: true });
       textMember(path, `${where}.description`, item.description, { multiline: true, maximumBytes: LIMITS.descriptionBytes });
       if (item.firstChapter !== undefined && (typeof item.firstChapter !== 'string' || !chapterIds.has(item.firstChapter))) {

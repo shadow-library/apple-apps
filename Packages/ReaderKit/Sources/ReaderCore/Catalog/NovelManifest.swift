@@ -170,13 +170,15 @@ public struct NovelManifest: Codable, Equatable, Sendable {
   /// Someone or something the images show, naming them by their ids.
   public struct GalleryEntry: Codable, Equatable, Sendable {
     public let kind: String
+    public let role: String?
     public let name: String
     public let description: String?
     public let firstChapter: ChapterID?
     public let images: [String]
 
-    public init(kind: String, name: String, description: String? = nil, firstChapter: ChapterID? = nil, images: [String]) {
+    public init(kind: String, role: String? = nil, name: String, description: String? = nil, firstChapter: ChapterID? = nil, images: [String]) {
       self.kind = kind
+      self.role = role
       self.name = name
       self.description = description
       self.firstChapter = firstChapter
@@ -184,12 +186,13 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-      case kind, name, description, firstChapter, images
+      case kind, role, name, description, firstChapter, images
     }
 
     public init(from decoder: any Decoder) throws {
       let container = try decoder.container(keyedBy: CodingKeys.self)
       kind = try container.rawValue(.kind, maximumBytes: CatalogLimits.tagBytes)
+      role = try container.optionalRawValue(.role, maximumBytes: CatalogLimits.tagBytes)
       guard let name = try container.optionalText(.name, maximumBytes: CatalogLimits.textBytes) else { throw ContractViolation(reason: "a gallery entry has no name") }
       self.name = name
       description = try container.optionalText(.description, maximumBytes: CatalogLimits.descriptionBytes, multiline: true)
@@ -200,6 +203,7 @@ public struct NovelManifest: Codable, Equatable, Sendable {
     public func encode(to encoder: any Encoder) throws {
       var container = encoder.container(keyedBy: CodingKeys.self)
       try container.encode(kind, forKey: .kind)
+      try container.encodeIfPresent(role, forKey: .role)
       try container.encode(name, forKey: .name)
       try container.encodeIfPresent(description, forKey: .description)
       try container.encodeIfPresent(firstChapter?.text, forKey: .firstChapter)

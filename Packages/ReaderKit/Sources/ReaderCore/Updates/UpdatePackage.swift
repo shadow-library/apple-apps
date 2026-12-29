@@ -88,7 +88,7 @@ enum UpdatePackage {
       let pictures = entry.images.compactMap { id in listed[id].map { GalleryPicture(sha256: $0.sha256, caption: caption($0, planner)) } }
       guard !pictures.isEmpty else { return nil }
       return GalleryEntry(
-        kind: ReaderChoice(rawValue: entry.kind), name: planner.trimmed(entry.name, .galleryName),
+        kind: ReaderChoice(rawValue: entry.kind), role: entry.role.map { ReaderChoice(rawValue: $0) }, name: planner.trimmed(entry.name, .galleryName),
         description: entry.description.map { planner.trimmed($0, .galleryDescription) }, firstChapter: entry.firstChapter.flatMap { numbers[$0] }, pictures: pictures)
     }
   }

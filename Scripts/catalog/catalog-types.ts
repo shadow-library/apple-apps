@@ -66,6 +66,7 @@ export interface ImageFile {
 
 export interface GalleryFile {
   kind: string;
+  role?: string;
   name: string;
   description?: string;
   firstChapter?: string;

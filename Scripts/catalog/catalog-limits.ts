@@ -39,3 +39,4 @@ export const STATUSES = ['ongoing', 'completed', 'hiatus'] as const;
 export const KINDS = ['text', 'comic'] as const;
 export const IMAGE_ROLES = ['cover', 'character', 'scene', 'reference'] as const;
 export const GALLERY_KINDS = ['character', 'location', 'item', 'faction', 'creature', 'power', 'concept'] as const;
+export const CHARACTER_ROLES = ['male lead', 'female lead', 'side'] as const;

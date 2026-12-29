@@ -120,6 +120,7 @@ public enum BookImageField: String, ReaderField {
 
 enum GalleryEntryField: String, ReaderField {
   case kind
+  case role
   case name
   case description
   case firstChapter = "first_chapter"

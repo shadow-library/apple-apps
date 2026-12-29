@@ -42,7 +42,7 @@ Chapters are Markdown with the blocks described in [novel-format.md](novel-forma
 ]
 ```
 
-`kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. The description is shown as it stands, so keep secrets out of it. `caption`, `file`, `gallery` and `genres` are additions to contract v1: older readers ignore them.
+`kind` is `character`, `location`, `item`, `faction`, `creature`, `power` or `concept`; `images` holds image ids (the file name without its extension unless `id` says otherwise), and one image may serve several entries; `firstChapter` is a chapter id, and Reader holds the entry back until the reader has reached that chapter. A character may also have a `role`, `male lead`, `female lead` or `side`, which Reader shows with the name; Reader shows no other role. The description is shown as it stands, so keep secrets out of it. `caption`, `file`, `gallery`, `role` and `genres` are additions to contract v1: older readers ignore them.
 
 A published `novel.json` may also name a wiki, `"wiki": { "path", "bytes", "sha256" }`, another addition to contract v1. The scripts here write none, and the checker verifies the file. It holds what a reader may look up, every value with the number of the chapter that reveals it:
 

@@ -125,7 +125,9 @@ struct NovelGalleryTests {
         SiteImage(role: "scene", chapter: "chapter-1", data: Self.image(2), file: "images/gale.png", caption: "The gale"),
       ]
       novel.gallery = [
-        NovelManifest.GalleryEntry(kind: "location", name: "The Tower", description: "Old.\nTall.", firstChapter: try F.chapter("chapter-2"), images: ["image-0", "gone"])
+        NovelManifest.GalleryEntry(kind: "location", name: "The Tower", description: "Old.\nTall.", firstChapter: try F.chapter("chapter-2"), images: ["image-0", "gone"]),
+        NovelManifest.GalleryEntry(kind: "character", role: "male lead", name: "Tom", images: ["image-0"]),
+        NovelManifest.GalleryEntry(kind: "character", role: "rival", name: "Gale", images: ["image-0"]),
       ]
       try harness.site.publish([novel])
       try await harness.followAndDownload(novel)
@@ -133,6 +135,7 @@ struct NovelGalleryTests {
       let entry = try #require(listing.gallery.first)
       #expect(entry.name == "The Tower" && entry.description == "Old.\nTall." && entry.firstChapter == 2)
       #expect(entry.pictures.map(\.caption) == ["By night"])
+      #expect(listing.gallery.map(\.role) == [nil, .known(.maleLead), .unknown("rival")])
       #expect(listing.images.first { $0.role == .known(.scene) }?.caption == "The gale")
       #expect(listing.images.first { $0.role == .known(.scene) }?.files == ["images/gale.png"])
 

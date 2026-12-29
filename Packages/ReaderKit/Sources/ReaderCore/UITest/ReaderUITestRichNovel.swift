@@ -91,7 +91,7 @@ public enum ReaderUITestRichNovel {
       ],
       gallery: [
         GalleryEntry(
-          kind: .known(.character), name: "Mara", description: "Ink on her cuffs, a keeper’s key on a cord.", firstChapter: 1,
+          kind: .known(.character), role: .known(.femaleLead), name: "Mara", description: "Ink on her cuffs, a keeper’s key on a cord.", firstChapter: 1,
           pictures: [GalleryPicture(sha256: .of(portrait), caption: "At the desk")]),
         GalleryEntry(
           kind: .known(.location), name: "The Harbor Tower", description: "Ninety-one steps to the lamp.", firstChapter: 1, pictures: [GalleryPicture(sha256: .of(tower))]),

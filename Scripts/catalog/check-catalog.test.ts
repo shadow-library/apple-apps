@@ -54,7 +54,7 @@ describe('checkCatalog', () => {
     const path = manifestPath('alpha');
     rewrite(path, (manifest) => {
       manifest.narrator = 'x';
-      manifest.gallery = [{ kind: 'vehicle', name: 'The Skiff', firstChapter: 'nowhere', images: ['gone'], future: 1 }];
+      manifest.gallery = [{ kind: 'vehicle', name: 'The Skiff', firstChapter: 'nowhere', images: ['gone'], role: 'rival', future: 1 }];
     });
     expect(await rules()).toEqual(['gallery.chapter', 'gallery.image']);
   });

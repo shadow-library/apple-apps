@@ -49,6 +49,7 @@ struct NovelGalleryView: View {
       VStack(alignment: .leading, spacing: Spacing.space1) {
         if let picture = item.pictures.first { GalleryPictureView(image: picture.image, content: model.context.content) }
         Text(verbatim: item.name).shadowFont(.callout).foregroundStyle(ShadowColor.textPrimary).lineLimit(2).multilineTextAlignment(.leading)
+        if let role = item.role?.known { LibraryText.role(role).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary) }
         if item.pictures.count > 1 {
           Text("\(item.pictures.count) pictures", tableName: "Library").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
         }
@@ -106,6 +107,7 @@ private struct GalleryEntrySheet: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
+        if let role = item.role?.known { LibraryText.role(role).shadowFont(.headline).foregroundStyle(ShadowColor.textSecondary) }
         if let description = item.description {
           Text(verbatim: description).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).fixedSize(horizontal: false, vertical: true)
             .accessibilityIdentifier(LibraryAccessibilityID.galleryDescription)
