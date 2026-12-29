@@ -70,6 +70,31 @@
 
   nonisolated final class ReaderCatalogFlows: XCTestCase {
     @MainActor
+    func testShouldUpdateANovelFromItsCatalogPage() throws {
+      try Flow(
+        id: "reader.catalog.update", title: "A downloaded novel is updated from its page in Browse", app: ReaderFlows.app, tags: ["catalog", "browse", "updates"],
+        launch: ReaderFlows.updateAvailable, devices: [.phone],
+        steps: [
+          Step("Open the novel in Browse", expected: "The Glass Stair is on this device, and the page offers its newer version.") { context in
+            try context.open("browse")
+            try context.waitFor(BrowseAccessibilityID.allSection)
+            try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.glassStair, because: "the catalog lists it")
+            try context.waitFor(BrowseAccessibilityID.novelOnDevice)
+            try context.waitFor(BrowseAccessibilityID.novelUpdate)
+          },
+          Step("Update it", expected: "The offer is gone and the novel is still on this device.") { context in
+            try context.tap(BrowseAccessibilityID.novelUpdate)
+            try context.waitForAbsence(BrowseAccessibilityID.novelUpdate, timeout: 30)
+            try context.waitForAbsence(BrowseAccessibilityID.novelProgress, timeout: 30)
+            try context.waitFor(BrowseAccessibilityID.novelOnDevice)
+          } assertions: { context in
+            try context.requireAbsent(BrowseAccessibilityID.novelFailure, because: "the stub catalog served every file")
+          },
+        ]
+      ).run(in: self)
+    }
+
+    @MainActor
     func testShouldDownloadANovelFromTheCatalog() throws {
       try Flow(
         id: "reader.catalog.download", title: "A novel is downloaded from the sample catalog", app: ReaderFlows.app, tags: ["catalog", "browse"],
