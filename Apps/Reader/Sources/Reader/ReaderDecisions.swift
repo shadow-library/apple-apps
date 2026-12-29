@@ -19,16 +19,13 @@ nonisolated enum TapAction: Equatable, Sendable {
 }
 
 nonisolated enum TapZones {
-  /// Thirds of the page: sideways for pages (forward on the left in a right-to-left book), top and bottom for scrolling; the swapped layout trades the two ends.
-  static func action(at point: CGPoint, in size: CGSize, layout: TapZoneLayout, isRightToLeft: Bool, isVertical: Bool) -> TapAction {
-    guard layout != .off, size.width > 0, size.height > 0 else { return .toggleChrome }
-    let length = isVertical ? size.height : size.width
-    let along = isVertical ? point.y : point.x
-    let third = length / 3
-    guard along < third || along > third * 2 else { return .toggleChrome }
-    var forwardAtEnd = isVertical || !isRightToLeft
-    if layout == .swapped { forwardAtEnd.toggle() }
-    return (along > third * 2) == forwardAtEnd ? .forward : .back
+  /// Sideways thirds of a page, forward on the left in a right-to-left book; the swapped layout trades the two sides. Text that scrolls never moves on a tap.
+  static func action(at point: CGPoint, in size: CGSize, layout: TapZoneLayout, mode: ReadingMode, isRightToLeft: Bool) -> TapAction {
+    guard mode == .paged, layout != .off, size.width > 0 else { return .toggleChrome }
+    let third = size.width / 3
+    guard point.x < third || point.x > third * 2 else { return .toggleChrome }
+    let isForwardOnRight = isRightToLeft == (layout == .swapped)
+    return (point.x > third * 2) == isForwardOnRight ? .forward : .back
   }
 }
 

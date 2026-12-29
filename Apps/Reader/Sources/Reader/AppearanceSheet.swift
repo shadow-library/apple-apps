@@ -204,12 +204,14 @@ struct AppearanceSheet: View {
     }
     .pickerStyle(.segmented)
     .accessibilityIdentifier(ReaderAccessibilityID.appearanceMode)
-    Picker(selection: $model.appearance.tapZones) {
-      ForEach(TapZoneLayout.allCases) { layout in ReaderText.tapZones(layout).tag(layout) }
-    } label: {
-      Text("Tap zones", tableName: "Reader")
+    if model.appearance.mode == .paged {
+      Picker(selection: $model.appearance.tapZones) {
+        ForEach(TapZoneLayout.allCases) { layout in ReaderText.tapZones(layout).tag(layout) }
+      } label: {
+        Text("Tap zones", tableName: "Reader")
+      }
+      .accessibilityIdentifier(ReaderAccessibilityID.appearanceTapZones)
     }
-    .accessibilityIdentifier(ReaderAccessibilityID.appearanceTapZones)
     slider(Text("Dim the page", tableName: "Reader"), value: $model.appearance.dimming, in: ReadingAppearance.dimmings, step: 0.05)
       .accessibilityIdentifier(ReaderAccessibilityID.appearanceDimming)
   }

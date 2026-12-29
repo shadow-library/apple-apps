@@ -195,8 +195,8 @@ struct ReaderScreen: View {
             .allowsHitTesting(false)
             .accessibilityHidden(true)
         }
-        if model.showsTapZoneHint, model.appearance.tapZones != .off, !voiceOver {
-          TapZoneHint(layout: model.appearance.tapZones, isRightToLeft: isPagedRightToLeft, isVertical: model.appearance.mode != .paged, palette: palette) {
+        if showsTapZoneHint, !voiceOver {
+          TapZoneHint(layout: model.appearance.tapZones, isRightToLeft: isPagedRightToLeft, palette: palette) {
             model.dismissTapZoneHint()
           }
         }
@@ -334,10 +334,13 @@ struct ReaderScreen: View {
     model.appearance.mode == .paged && model.book?.direction == .rtl
   }
 
+  private var showsTapZoneHint: Bool {
+    model.showsTapZoneHint && model.appearance.mode == .paged && model.appearance.tapZones != .off
+  }
+
   private func tapped(at point: CGPoint, in size: CGSize) {
-    if model.showsTapZoneHint { model.dismissTapZoneHint() }
-    let action = TapZones.action(
-      at: point, in: size, layout: model.appearance.tapZones, isRightToLeft: isPagedRightToLeft, isVertical: model.appearance.mode != .paged)
+    if showsTapZoneHint { model.dismissTapZoneHint() }
+    let action = TapZones.action(at: point, in: size, layout: model.appearance.tapZones, mode: model.appearance.mode, isRightToLeft: isPagedRightToLeft)
     guard let move = model.chrome.handle(action) else { return }
     self.move(by: move == .forward ? 1 : -1)
   }

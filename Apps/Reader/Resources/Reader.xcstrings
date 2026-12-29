@@ -91,16 +91,6 @@
         }
       }
     },
-    "Back one screen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Back one screen"
-          }
-        }
-      }
-    },
     "Black": {
       "localizations": {
         "en": {
@@ -177,16 +167,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Click the sides to turn pages and the middle to show the controls"
-          }
-        }
-      }
-    },
-    "Click the top or bottom to move a screen and the middle to show the controls": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Click the top or bottom to move a screen and the middle to show the controls"
           }
         }
       }
@@ -347,16 +327,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Forward one page"
-          }
-        }
-      }
-    },
-    "Forward one screen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Forward one screen"
           }
         }
       }
@@ -907,16 +877,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Tap the sides to turn pages and the middle to show the controls"
-          }
-        }
-      }
-    },
-    "Tap the top or bottom to move a screen and the middle to show the controls": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tap the top or bottom to move a screen and the middle to show the controls"
           }
         }
       }

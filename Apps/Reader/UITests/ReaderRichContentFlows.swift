@@ -55,8 +55,6 @@
           Step("Start reading", expected: "The first chapter, with a wiki button among the controls.", coverageExemptions: ReaderFlows.chapterText) { context in
             try context.tap(LibraryAccessibilityID.novelStart)
             try context.waitFor(ReaderAccessibilityID.screen)
-            if context.exists(ReaderAccessibilityID.tapZoneHint) { try context.tap(ReaderAccessibilityID.tapZoneHint) }
-            try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
             try context.showReaderControls()
           },
           Step("Open the wiki over the page", expected: "The same entries in a sheet.") { context in
@@ -85,8 +83,6 @@
             try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.emberLedger))
             try context.tap(LibraryAccessibilityID.novelStart)
             try context.waitFor(ReaderAccessibilityID.screen)
-            if context.exists(ReaderAccessibilityID.tapZoneHint) { try context.tap(ReaderAccessibilityID.tapZoneHint) }
-            try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
           },
           Step("Scroll on", expected: "The scene stands where the text names it, then the letter and the guild's messages.", coverageExemptions: ReaderFlows.chapterText) {
             context in
@@ -100,7 +96,8 @@
             try context.showReaderControls()
             try context.tap(ReaderAccessibilityID.mode)
             try context.tapMenuItem(ReaderAccessibilityID.modeOption("paged"))
-            try context.waitFor(ReaderAccessibilityID.screen)
+            try context.tap(ReaderAccessibilityID.tapZoneHint)
+            try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
           },
           Step("Turn back", expected: "A page before, with no controls over it.", coverageExemptions: ReaderFlows.chapterText) { context in
             context.app.swipeRight()

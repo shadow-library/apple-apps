@@ -230,7 +230,6 @@ struct ReaderBottomBar: View {
 struct TapZoneHint: View {
   let layout: TapZoneLayout
   let isRightToLeft: Bool
-  let isVertical: Bool
   let palette: ReaderPalette
   let dismiss: () -> Void
 
@@ -247,47 +246,27 @@ struct TapZoneHint: View {
       .accessibilityIdentifier(ReaderAccessibilityID.tapZoneHint)
   }
 
-  @ViewBuilder
   private var zones: some View {
-    if isVertical {
-      VStack(spacing: Spacing.space1) {
-        zone(atStart: true)
-        zone(text: Text("Show controls", tableName: "Reader"))
-        zone(atStart: false)
-      }
-    } else {
-      HStack(spacing: Spacing.space1) {
-        zone(atStart: true)
-        zone(text: Text("Show controls", tableName: "Reader"))
-        zone(atStart: false)
-      }
+    HStack(spacing: Spacing.space1) {
+      zone(atStart: true)
+      zone(text: Text("Show controls", tableName: "Reader"))
+      zone(atStart: false)
     }
   }
 
   private var instructions: Text {
     #if os(macOS)
-      isVertical
-        ? Text("Click the top or bottom to move a screen and the middle to show the controls", tableName: "Reader")
-        : Text("Click the sides to turn pages and the middle to show the controls", tableName: "Reader")
+      Text("Click the sides to turn pages and the middle to show the controls", tableName: "Reader")
     #else
-      isVertical
-        ? Text("Tap the top or bottom to move a screen and the middle to show the controls", tableName: "Reader")
-        : Text("Tap the sides to turn pages and the middle to show the controls", tableName: "Reader")
+      Text("Tap the sides to turn pages and the middle to show the controls", tableName: "Reader")
     #endif
   }
 
   private func zone(atStart: Bool) -> some View {
     let size = CGSize(width: 3, height: 3)
     let point = CGPoint(x: atStart ? 0 : 3, y: atStart ? 0 : 3)
-    let isForward = TapZones.action(at: point, in: size, layout: layout, isRightToLeft: isRightToLeft, isVertical: isVertical) == .forward
-    let text =
-      switch (isVertical, isForward) {
-      case (true, true): Text("Forward one screen", tableName: "Reader")
-      case (true, false): Text("Back one screen", tableName: "Reader")
-      case (false, true): Text("Forward one page", tableName: "Reader")
-      case (false, false): Text("Back one page", tableName: "Reader")
-      }
-    return zone(text: text)
+    let isForward = TapZones.action(at: point, in: size, layout: layout, mode: .paged, isRightToLeft: isRightToLeft) == .forward
+    return zone(text: isForward ? Text("Forward one page", tableName: "Reader") : Text("Back one page", tableName: "Reader"))
   }
 
   private func zone(text: Text) -> some View {

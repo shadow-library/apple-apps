@@ -16,8 +16,8 @@ struct ReaderDecisionsTests {
     try (1...count).map { try #require(ChapterID("c\($0)")) }
   }
 
-  private static func tap(_ x: CGFloat, _ y: CGFloat = 50, layout: TapZoneLayout = .standard, rtl: Bool = false, vertical: Bool = false) -> TapAction {
-    TapZones.action(at: CGPoint(x: x, y: y), in: CGSize(width: 100, height: 100), layout: layout, isRightToLeft: rtl, isVertical: vertical)
+  private static func tap(_ x: CGFloat, _ y: CGFloat = 50, layout: TapZoneLayout = .standard, rtl: Bool = false, mode: Reader.ReadingMode = .paged) -> TapAction {
+    TapZones.action(at: CGPoint(x: x, y: y), in: CGSize(width: 100, height: 100), layout: layout, mode: mode, isRightToLeft: rtl)
   }
 
   @Test("should turn forward on the right, back on the left and show the controls in the middle")
@@ -34,18 +34,17 @@ struct ReaderDecisionsTests {
     #expect(Self.tap(10, layout: .swapped, rtl: true) == .back)
   }
 
-  @Test("should move forward from the bottom and back from the top while scrolling, whatever the book's direction")
-  func shouldMapVerticalTapZones() {
-    #expect(Self.tap(50, 90, vertical: true) == .forward)
-    #expect(Self.tap(50, 10, rtl: true, vertical: true) == .back)
-    #expect(Self.tap(10, 50, vertical: true) == .toggleChrome)
-    #expect(Self.tap(50, 90, layout: .swapped, vertical: true) == .back)
+  @Test("should only toggle the controls wherever text that scrolls is tapped", arguments: [Reader.ReadingMode.scroll, .chapter], TapZoneLayout.allCases)
+  func shouldNotMoveScrollingText(mode: Reader.ReadingMode, layout: TapZoneLayout) {
+    for (x, y) in [(50, 10), (50, 50), (50, 90), (10, 50), (90, 50)] as [(CGFloat, CGFloat)] {
+      #expect(Self.tap(x, y, layout: layout, mode: mode) == .toggleChrome)
+    }
   }
 
   @Test("should only toggle the controls when tap zones are off or the page has no size")
   func shouldToggleWhenOff() {
     #expect(Self.tap(90, layout: .off) == .toggleChrome)
-    #expect(TapZones.action(at: CGPoint(x: 90, y: 50), in: .zero, layout: .standard, isRightToLeft: false, isVertical: false) == .toggleChrome)
+    #expect(TapZones.action(at: CGPoint(x: 90, y: 50), in: .zero, layout: .standard, mode: .paged, isRightToLeft: false) == .toggleChrome)
   }
 
   @Test("should hide the controls on the first tap and turn the page only once they are hidden")

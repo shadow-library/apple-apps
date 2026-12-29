@@ -63,13 +63,11 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
           try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
           try context.waitFor(LibraryAccessibilityID.novelSection)
         },
-        Step("Read", expected: "The first chapter opens, with the tap-zone hint over it the first time.", coverageExemptions: ReaderFlows.chapterText) { context in
+        Step("Read", expected: "The first chapter opens.", coverageExemptions: ReaderFlows.chapterText) { context in
           try context.tapFirst(of: [LibraryAccessibilityID.novelContinue, LibraryAccessibilityID.novelStart])
           try context.waitFor(ReaderAccessibilityID.screen)
         },
-        Step("Controls", expected: "The hint is gone and the reading controls show over the chapter.", coverageExemptions: ReaderFlows.chapterText) { context in
-          if context.exists(ReaderAccessibilityID.tapZoneHint) { try context.tap(ReaderAccessibilityID.tapZoneHint) }
-          try context.waitForAbsence(ReaderAccessibilityID.tapZoneHint)
+        Step("Controls", expected: "The reading controls show over the chapter.", coverageExemptions: ReaderFlows.chapterText) { context in
           try context.showReaderControls()
         },
         Step("Contents", expected: "Contents lists the chapters, marking the one being read.") { context in
