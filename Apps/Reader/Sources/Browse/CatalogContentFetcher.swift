@@ -34,6 +34,8 @@ nonisolated struct CatalogContentFetcher: ContentFetcher {
   }
 
   func download(_ novel: NovelID, from source: UUID, progress: @escaping @Sendable (UpdateProgress) -> Void) async throws -> UpdateOutcome {
+    // A listing older than the catalog still names the old manifest, which stays published, so the old revision would be downloaded.
+    if let summary = try await service.sources().first(where: { $0.id == source }) { _ = try? await service.refresh(summary) }
     let plan = try await updates.update(for: novel, from: source)
     if let limit = plan.limitExceeded { throw UpdateError.exceedsLimit(limit) }
     let outcome = try await updates.apply(plan, progress: progress)

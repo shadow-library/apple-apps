@@ -201,7 +201,8 @@ struct UpdateLedger: Sendable {
     }
   }
 
-  func recordApplied(source: UUID, novel: NovelID, revision: String, skipped: Set<ContentDigest>, at now: Date) async throws(UpdateError) {
+  /// A novel that is not followed is never checked, so it keeps no plan to call it up to date by once it is followed.
+  func recordApplied(source: UUID, novel: NovelID, revision: String, isFollowed: Bool, skipped: Set<ContentDigest>, at now: Date) async throws(UpdateError) {
     try await write { database in
       try Tables.create(in: database)
       try Self.update(source: source, novel: novel, in: database) { row in
@@ -209,7 +210,7 @@ struct UpdateLedger: Sendable {
         row.failedAt = nil
         row.appliedAt = now
         row.reportedRevision = revision
-        row.plan = LedgerPlan(revision: revision, from: revision, replaces: true)
+        row.plan = isFollowed ? LedgerPlan(revision: revision, from: revision, replaces: true) : nil
         row.known = Self.merged(row.known, [revision])
         row.skippedImages.formUnion(skipped)
       }

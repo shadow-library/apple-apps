@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import ReaderCore
 import Security
@@ -131,6 +132,74 @@ struct CatalogContentFetcherTests {
     #expect(harness.site.requests(to: Self.stair.manifestPath) == 1)
   }
 
+  @Test("should show the catalog's new cover once its listing changes, and the last one known while offline")
+  func shouldFollowAChangedCover() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    try harness.site.publish([Self.stair])
+    let source = try await harness.addSource()
+    let service = harness.service()
+    _ = try await service.refresh(try await harness.summary(source))
+    let covers = CatalogCoverSource(service: service, directory: harness.base.root.appending(path: "covers", directoryHint: .isDirectory))
+    let novel = try LibraryHarness.novel(Self.stair.id)
+    let old = try #require(await covers.artwork(for: novel))
+    let changed = Data("new-cover-bytes".utf8)
+
+    try harness.site.publish([Self.stair.with { $0.revision = "rev-2" }.with { $0.cover = changed }])
+    _ = try await service.refresh(try await harness.summary(source))
+    harness.site.setOffline(true)
+    #expect(await covers.artwork(for: novel) == old)
+    harness.site.setOffline(false)
+
+    let new = try #require(await covers.artwork(for: novel))
+    #expect(new.digest == CatalogFixture.hex(changed))
+    #expect(await covers.data(of: new) == changed)
+  }
+
+  @Test("should keep a downloaded novel's new cover after the update and a relaunch")
+  func shouldKeepAnUpdatedCover() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let old = try #require(CoversTests.image(width: 300, height: 400).flatMap(CoverEncoding.jpeg.encode))
+    let new = try #require(CoversTests.image(width: 200, height: 600).flatMap(CoverEncoding.jpeg.encode))
+    let first = Self.stair.with { $0.cover = old }
+    let second = first.with { $0.revision = "rev-2" }.with { $0.cover = new }
+    let novel = try LibraryHarness.novel(first.id)
+    let pixels = CoverPixels(points: 48, scale: 2)
+    let disk = CoverDiskCache(directory: harness.base.root.appending(path: "disk-covers", directoryHint: .isDirectory))
+    let launch = {
+      CoverRepository(
+        supplied: ContentCoverImages(reads: harness.base.content),
+        catalog: CatalogCoverSource(service: harness.service(), directory: harness.base.root.appending(path: "covers", directoryHint: .isDirectory)), disk: disk)
+    }
+    let shape = { (covers: CoverRepository) async throws -> Double in
+      let item = try #require(try await harness.base.library(onDevice: [novel]).reads.detail(of: novel)?.item)
+      let image = try #require(await covers.load(CoverRequest(item: item), pixels: pixels, scale: 2)).image
+      return Double(image.height) / Double(image.width)
+    }
+    try harness.site.publish([first])
+    let source = try await harness.addSource()
+    let engine = harness.engine()
+    try await engine.follow(try harness.site.entry(first), from: source)
+    try await engine.apply(try await engine.update(for: novel))
+    let running = launch()
+    #expect(try await shape(running) < 1.5)
+
+    try harness.site.publish([second])
+    let update = try #require(try await engine.check().available.first)
+    #expect(try await shape(running) < 1.5)
+    let following = Task { await running.follow(harness.stores.content) }
+    defer { following.cancel() }
+    let listed = CoverRequest(novel: novel, title: second.title, author: second.author, firstTag: second.tags.first, revision: second.revision)
+    _ = await running.load(listed, pixels: pixels, scale: 2)
+    let before = running.revision(of: novel)
+    try await engine.apply(update)
+
+    try? await LibraryHarness.eventually { running.revision(of: novel) != before }
+    #expect(try await shape(running) > 2.5)
+    #expect(try await shape(launch()) > 2.5)
+  }
+
   @Test("should never ask a catalog for the cover of a novel imported from a file")
   func shouldLeaveImportedCoversAlone() async throws {
     let harness = try CatalogHarness()
@@ -231,6 +300,51 @@ struct CatalogNovelModelTests {
     #expect(opened.count == 2)
     #expect(opened.last?.1?.chapter == first)
     #expect(updates.applied == [novel])
+  }
+
+  @Test("should offer a novel nobody follows the catalog's newer version and bring its new cover, even from an old listing")
+  func shouldUpdateWithoutFollowing() async throws {
+    let harness = try CatalogHarness()
+    defer { harness.tearDown() }
+    let first = Self.stair.with { $0.cover = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1]) }
+    let second = first.with { $0.revision = "rev-2" }.with { $0.cover = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 2]) }
+    let third = second.with { $0.revision = "rev-3" }.with { $0.cover = Data([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 3]) }
+    let novel = try LibraryHarness.novel(first.id)
+    try harness.site.publish([first])
+    let source = try await harness.addSource()
+    let engine = harness.engine()
+    let service = harness.service(updates: engine)
+    _ = try await service.refresh(try await harness.summary(source))
+    let context = harness.browseContext(updates: engine, library: harness.base.library(onDevice: [novel]))
+    let model = CatalogNovelModel(source: source, novel: novel, context: context)
+    let observer = Task { await model.observe() }
+    defer { observer.cancel() }
+    await model.load()
+    model.startDownload()
+    await model.settle()
+    try await LibraryHarness.eventually { model.isOnDevice }
+    #expect(!model.isFollowed)
+    #expect(!model.hasNewerRevision)
+
+    try harness.site.publish([second])
+    _ = try await service.refresh(try await harness.summary(source))
+    #expect(try await engine.check().available.isEmpty)
+    await model.load()
+    #expect(model.hasNewerRevision)
+    try harness.site.publish([third])
+
+    model.startDownload()
+    await model.settle()
+    try await LibraryHarness.eventually { !model.hasNewerRevision }
+    #expect(model.downloadFailure == nil)
+    #expect(!model.isFollowed)
+    let cover = try #require(try await CoverReads(stores: harness.stores).cover(of: novel))
+    #expect(try await harness.base.content.data(of: cover) == third.cover)
+
+    try harness.site.publish([third.with { $0.revision = "rev-4" }])
+    await model.toggleFollow()
+    let found = try await engine.list().available.map(\.revision)
+    #expect(found == ["rev-4"])
   }
 
   @Test("should start the download for Read Chapter 1 when the novel isn't on this device")

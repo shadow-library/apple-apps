@@ -957,6 +957,16 @@
         }
       }
     },
+    "The catalog has a newer version of this novel. Updating keeps your place.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The catalog has a newer version of this novel. Updating keeps your place."
+          }
+        }
+      }
+    },
     "The catalog isn’t available right now. Try again later.": {
       "localizations": {
         "en": {
@@ -1233,6 +1243,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Under 50 Chapters"
+          }
+        }
+      }
+    },
+    "Update This Novel": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update This Novel"
           }
         }
       }

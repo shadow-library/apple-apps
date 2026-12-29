@@ -93,12 +93,13 @@ final class ReaderServices {
 
   func start() {
     guard running == nil else { return }
-    let (updates, theme, sweeper) = (updates, theme, sweeper)
+    let (updates, theme, sweeper, covers, stores) = (updates, theme, sweeper, covers, opened.stores)
     running = Task {
       async let listing: Void = updates.observe()
       async let theming: Void = theme.observe()
       async let sweeping: Void = sweeper.follow()
-      _ = await (listing, theming, sweeping)
+      async let covering: Void = covers.follow(stores.content)
+      _ = await (listing, theming, sweeping, covering)
     }
   }
 

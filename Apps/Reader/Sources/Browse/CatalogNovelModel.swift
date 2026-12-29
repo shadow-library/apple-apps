@@ -33,6 +33,12 @@ final class CatalogNovelModel {
   var isFollowed: Bool { item?.work.followed == true }
   var isDownloading: Bool { download != nil }
 
+  /// A novel that is not followed is never checked for updates, so its page is where a newer revision is offered.
+  var hasNewerRevision: Bool {
+    guard let item, item.isOnDevice, item.work.source?.source == source, case .loaded(let entry?) = entry else { return false }
+    return item.work.revision != entry.revision
+  }
+
   var coverRequest: CoverRequest? {
     if let item { return CoverRequest(item: item) }
     guard case .loaded(let entry?) = entry else { return nil }
@@ -77,7 +83,9 @@ final class CatalogNovelModel {
         try await context.library.writes.follow(novel, false)
         await UpdateUnfollow.forget(novel, in: context.updates)
       } else {
+        let isOnDevice = isOnDevice
         try await context.updates.follow(entry, from: source)
+        if isOnDevice { _ = try? await context.updates.check(sources: [source]) }
       }
     } catch {
       failure = UpdateErrors.presented(error)
@@ -104,6 +112,7 @@ final class CatalogNovelModel {
         added = try await fetcher.add(entry, from: source)
         _ = try await fetcher.download(entry.id, from: source) { sink.yield($0) }
         downloaded = true
+        await load()
       } catch {
         if !CatalogErrors.isCancellation(error) { downloadFailure = UpdateErrors.presented(error) }
         addedButNotDownloaded = added

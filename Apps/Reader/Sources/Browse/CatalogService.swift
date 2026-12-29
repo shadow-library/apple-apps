@@ -204,8 +204,14 @@ nonisolated struct CatalogService: Sendable {
   }
 
   func manifest(of entry: ShardEntry, source: CatalogSourceSummary) async throws(CatalogError) -> NovelManifest {
-    if let cached = try await mirror.manifest(of: entry.id, source: source.id) { return cached.manifest }
-    return try await CatalogRefresh(client: try makeClient(source.id, source.url, credentials), mirror: mirror).manifest(of: entry.id, at: entry.novel)
+    let cached = try await mirror.manifest(of: entry.id, source: source.id)?.manifest
+    if let cached, cached.revision == entry.revision { return cached }
+    do {
+      return try await CatalogRefresh(client: try makeClient(source.id, source.url, credentials), mirror: mirror).manifest(of: entry.id, at: entry.novel)
+    } catch {
+      guard let cached else { throw error }
+      return cached
+    }
   }
 
   func fetchFile(_ file: CatalogFile, from source: CatalogSourceSummary, into directory: URL) async throws(CatalogError) -> URL {

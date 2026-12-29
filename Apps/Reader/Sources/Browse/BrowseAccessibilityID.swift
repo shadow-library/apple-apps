@@ -44,6 +44,7 @@ nonisolated enum BrowseAccessibilityID {
   static let novelCancel = "reader.browse.novel.cancel"
   static let novelFailure = "reader.browse.novel.failure"
   static let novelRetry = "reader.browse.novel.retry"
+  static let novelUpdate = "reader.browse.novel.update"
   static let novelMissing = "reader.browse.novel.missing"
   static let novelLoading = "reader.browse.novel.loading"
   static let novelOnDevice = "reader.browse.novel.on-device"

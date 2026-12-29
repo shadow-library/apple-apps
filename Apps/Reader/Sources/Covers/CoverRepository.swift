@@ -1,7 +1,10 @@
 import CoreGraphics
 import Foundation
+import OSLog
 import Observation
 import ReaderCore
+import ShadowCore
+import ShadowStore
 import SwiftUI
 
 nonisolated struct CoverBitmap: Sendable {
@@ -12,6 +15,7 @@ nonisolated struct CoverBitmap: Sendable {
 @Observable
 final class CoverRepository {
   static let memoryLimit = 64 * 1024 * 1024
+  private static let log = Logger(subsystem: "com.shadow.apps.reader", category: "covers")
 
   @ObservationIgnored private let supplied: any CoverImageSource
   @ObservationIgnored private let catalog: (any CoverImageSource)?
@@ -77,6 +81,25 @@ final class CoverRepository {
     novelRevisions[novel, default: 0] += 1
   }
 
+  /// Browse asks for a cover by the revision its catalog lists, which may be found before that revision is on this device.
+  func follow(_ content: VaultStore) async {
+    var last: [NovelID: String?]?
+    do {
+      for try await revisions in content.observeReads(Self.downloadedRevisions) {
+        if let last { for novel in Set(last.keys).union(revisions.keys) where last[novel] != revisions[novel] { forget(novel) } }
+        last = revisions
+      }
+    } catch {
+      Self.log.error("following downloads for covers stopped: \((error as? any ShadowError)?.code ?? "unknown", privacy: .public)")
+    }
+  }
+
+  @Sendable
+  private nonisolated static func downloadedRevisions(_ transaction: ReadTransaction) throws -> [NovelID: String?] {
+    let books = try BookRecord.listing(in: transaction).entries.filter { !$0.isRemoved }
+    return Dictionary(books.map { ($0.record.novel, $0.record.revision) }) { first, _ in first }
+  }
+
   private func resolve(_ request: CoverRequest, pixels: CoverPixels, scale: CGFloat, epoch: Int) async -> CoverBitmap? {
     let artwork = await artwork(for: request)
     if case .found(let found, let origin) = artwork, let bitmap = await bitmap(of: found, origin: origin, pixels: pixels, epoch: epoch) { return bitmap }
@@ -85,6 +108,7 @@ final class CoverRepository {
 
   private func artwork(for request: CoverRequest) async -> ResolvedArtwork {
     if let known = artworks[request] { return known }
+    let revision = revision(of: request.novel)
     let resolved: ResolvedArtwork
     if let found = await supplied.artwork(for: request.novel) {
       resolved = .found(found, .supplied)
@@ -93,7 +117,7 @@ final class CoverRepository {
     } else {
       resolved = .none
     }
-    artworks[request] = resolved
+    if revision == self.revision(of: request.novel) { artworks[request] = resolved }
     return resolved
   }
 

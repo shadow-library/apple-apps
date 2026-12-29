@@ -162,6 +162,7 @@ struct CatalogNovelView: View {
         .shadowFont(.subheadline)
         .foregroundStyle(ShadowColor.successText)
         .accessibilityIdentifier(BrowseAccessibilityID.novelOnDevice)
+        if model.isDownloading || model.hasNewerRevision { update(entry) }
         if let openNovel = hooks.openNovel {
           Button {
             openNovel(entry.id)
@@ -205,6 +206,29 @@ struct CatalogNovelView: View {
       Text("Following checks this novel for new chapters. Downloading keeps it on this device to read offline.", tableName: "Browse")
         .shadowFont(.footnote)
         .foregroundStyle(ShadowColor.textSecondary)
+    }
+  }
+
+  @ViewBuilder
+  private func update(_ entry: ShardEntry) -> some View {
+    if let activity = model.activity {
+      CancelableProgress(
+        cancelTitle: Text("Cancel Download", tableName: "Browse"), cancelIdentifier: BrowseAccessibilityID.novelCancel, cancel: model.cancelDownload
+      ) {
+        UpdateProgressBar(activity: activity, identifier: BrowseAccessibilityID.novelProgress)
+      }
+    } else {
+      Text("The catalog has a newer version of this novel. Updating keeps your place.", tableName: "Browse")
+        .shadowFont(.footnote)
+        .foregroundStyle(ShadowColor.textSecondary)
+      Button {
+        model.startDownload()
+      } label: {
+        (model.downloadFailure == nil ? Text("Update This Novel", tableName: "Browse") : Text("Try Again", tableName: "Browse")).frame(maxWidth: .infinity)
+      }
+      .buttonStyle(.shadowTinted)
+      .accessibilityIdentifier(BrowseAccessibilityID.novelUpdate)
+      failure(entry)
     }
   }
 

@@ -420,7 +420,7 @@ public actor UpdateEngine {
     let folder = folder(of: update.source).appending(path: Self.folderName(of: novel), directoryHint: .isDirectory)
     if let limit = blueprint.update.limitExceeded { throw .exceedsLimit(limit) }
     guard blueprint.update.hasChanges else {
-      try await ledger.recordApplied(source: update.source, novel: novel, revision: update.revision, skipped: [], at: clock())
+      try await ledger.recordApplied(source: update.source, novel: novel, revision: update.revision, isFollowed: basis.work?.followed == true, skipped: [], at: clock())
       try? FileManager.default.removeItem(at: folder)
       return UpdateOutcome(novel: novel, revision: update.revision, imported: nil, requestedFiles: 0, usedBundle: false, skippedImages: 0, anchors: AnchorReport())
     }
@@ -461,7 +461,9 @@ public actor UpdateEngine {
       let imported = try await importWhole(built.package, basedOn: update.storedRevision)
       try await link(update.novel, to: update.source, path: update.entry?.novel.text)
       try await checkpoint(.workSettled)
-      try await ledger.recordApplied(source: update.source, novel: update.novel, revision: imported.revision, skipped: built.skipped, at: clock())
+      let isFollowed = try await work(update.novel)?.followed == true
+      try await ledger.recordApplied(
+        source: update.source, novel: update.novel, revision: imported.revision, isFollowed: isFollowed, skipped: built.skipped, at: clock())
       try? FileManager.default.removeItem(at: folder)
       let anchors = await AnchorSurvey.survey(update.novel, revised: blueprint.revised, in: stores)
       return .success(
