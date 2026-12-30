@@ -39,21 +39,24 @@ struct ScrollReadingSurface: View {
           chapters: content.chapters, contentKey: content.key, navigation: model.navigation, highlight: highlight(in: content.chapters), palette: style.palette,
           margins: insets, clearance: clearance, reduceMotion: reduceMotion, controller: controller, events: events)
       }
-      if !isContinuous {
-        ChapterPullHint(
-          state: pullState, previous: model.previousChapter, next: model.nextChapter, palette: style.palette, insets: insets, clearance: clearance)
-      }
-      if !isContinuous, model.reachedChapterEnd, let next = model.nextChapter {
-        Button {
-          Task { await model.goToNextChapter(intent: .reading) }
-        } label: {
-          Text("Next: \(ReaderText.chapterName(next))", tableName: "Reader")
+      #if os(macOS)
+        if !isContinuous, model.reachedChapterEnd, let next = model.nextChapter {
+          Button {
+            turnChapter(past: .bottom)
+          } label: {
+            Text("Next: \(ReaderText.chapterName(next))", tableName: "Reader")
+          }
+          .buttonStyle(.shadowFilled)
+          .padding(.bottom, Spacing.space8)
+          .accessibilityIdentifier(ReaderAccessibilityID.nextChapterEnd)
         }
-        .buttonStyle(.shadowFilled)
-        .padding(.bottom, Spacing.space8)
-        .hidden(during: pullState)
-        .accessibilityIdentifier(ReaderAccessibilityID.nextChapterEnd)
-      }
+      #else
+        if !isContinuous, !content.chapters.isEmpty {
+          ChapterPullHint(
+            state: pullState, previous: model.previousChapter, next: model.nextChapter, palette: style.palette, insets: insets, clearance: clearance,
+            goToNext: { turnChapter(past: .bottom) })
+        }
+      #endif
     }
     .task(id: ContentRequest(versions: model.versions(of: chapters), style: style, retries: model.retries)) { await build(chapters) }
     .fadesHighlight(of: model, shownIn: content.chapters.map(\.spans.chapter))
@@ -72,8 +75,9 @@ struct ScrollReadingSurface: View {
     ScrollEvents(
       settled: { anchor, reachedEnd in model.didSettle(at: anchor, reachedEnd: reachedEnd) },
       nearEdge: { edge in if isContinuous { Task { await model.extend(forward: edge == .bottom) } } },
-      userMoved: { model.userDidScroll() }, pullEdges: pullEdges, pulled: { if pullState.pull != $0 { pullState.pull = $0 } }, pullReleased: turnChapter, tapped: actions.tapped,
-      link: actions.link, image: actions.image, footnote: actions.footnote, key: actions.key)
+      userMoved: { model.userDidScroll() }, pullEdges: pullEdges, pulled: { if pullState.pull != $0 { pullState.pull = $0 } }, pullReleased: turnChapter,
+      textBelow: { if pullState.textBelow != $0 { pullState.textBelow = $0 } }, tapped: actions.tapped, link: actions.link, image: actions.image, footnote: actions.footnote,
+      key: actions.key)
   }
 
   private var pullEdges: Set<VerticalEdge> {
@@ -324,14 +328,6 @@ struct ChapterFailure: View {
   }
 }
 
-private struct HiddenDuringPull: ViewModifier {
-  let state: ChapterPullState
-
-  func body(content: Content) -> some View {
-    content.opacity(state.pull == nil ? 1 : 0)
-  }
-}
-
 private struct HighlightFade: ViewModifier {
   let model: ReaderModel
   let shown: ReaderHighlight?
@@ -348,10 +344,6 @@ private struct HighlightFade: ViewModifier {
 }
 
 extension View {
-  fileprivate func hidden(during state: ChapterPullState) -> some View {
-    modifier(HiddenDuringPull(state: state))
-  }
-
   /// The mark starts to fade only once its chapter is on screen.
   fileprivate func fadesHighlight(of model: ReaderModel, shownIn chapters: [ChapterID]) -> some View {
     modifier(HighlightFade(model: model, shown: model.highlight.flatMap { chapters.contains($0.chapter) ? $0 : nil }))

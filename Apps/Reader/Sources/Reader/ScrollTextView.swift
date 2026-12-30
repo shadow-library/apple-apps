@@ -22,6 +22,9 @@ enum ReaderKeyCommand: Equatable {
     case .left: isRightToLeft ? 1 : -1
     }
   }
+
+  /// Scrolling text has no pages beside it, so there the arrows go to the chapters on either side.
+  func turnsChapter(in mode: ReadingMode) -> Bool { mode != .paged && (self == .left || self == .right) }
 }
 
 struct ScrollEvents {
@@ -32,6 +35,7 @@ struct ScrollEvents {
   var pullEdges: Set<VerticalEdge> = []
   var pulled: (ChapterPull?) -> Void = { _ in }
   var pullReleased: (VerticalEdge) -> Void = { _ in }
+  var textBelow: (CGFloat) -> Void = { _ in }
   var tapped: (CGPoint, CGSize) -> Void = { _, _ in }
   var link: (URL) -> Void = { _ in }
   var image: (FittedImageAttachment) -> Void = { _ in }
@@ -69,7 +73,6 @@ struct ScrollTextView {
   fileprivate func apply(to storage: NSMutableAttributedString, coordinator: ScrollTextCoordinator, replace: (NSAttributedString) -> Void) {
     coordinator.events = events
     coordinator.reduceMotion = reduceMotion
-    coordinator.clearance = clearance
     coordinator.highlightColor = PlatformColor(palette.highlight)
     controller.pager = { [weak coordinator] screens in coordinator?.page(by: screens) }
     coordinator.placement.receive(navigation)
@@ -97,6 +100,7 @@ final class ScrollTextCoordinator: NSObject {
   fileprivate var isUserScrolling = false
   fileprivate var pullTracker = ChapterPullTracker()
   fileprivate var lastWidth: CGFloat = 0
+  fileprivate var settledHeight: CGFloat = 0
   fileprivate var reduceMotion = false
   fileprivate var clearance: CGFloat = 0
   fileprivate var highlightColor = PlatformColor.clear
@@ -242,7 +246,9 @@ final class ScrollTextCoordinator: NSObject {
         coordinator.placement.textReplaced()
         view.textContainerInset = inset
       }
+      coordinator.clearance = clearance
       coordinator.makeRoom(in: view)
+      view.contentInset.bottom = events.pullEdges.contains(.bottom) ? ChapterPullHint.height : 0
       view.indicatorStyle = palette.isDark ? .white : .black
       apply(to: view.textStorage, coordinator: coordinator) {
         view.attributedText = $0
@@ -260,14 +266,25 @@ final class ScrollTextCoordinator: NSObject {
         placement.textReplaced()
       }
       scrollToPending(view, isLaidOut: true)
+      settleEnd(of: view)
+      events.textBelow(textLeft(in: view).below)
       updatePanels { [weak view] panels in
         guard let view, let manager = view.textLayoutManager else { return }
         panels.update(in: view, manager: manager, origin: CGPoint(x: view.textContainerInset.left, y: view.textContainerInset.top))
       }
     }
 
-    /// Lets the start of the text stand below the controls. The room goes only once the text has scrolled past it, so hiding them moves nothing.
+    /// The text's height is a guess until all of it is laid out, and what follows the text must not stand on its last lines.
+    private func settleEnd(of view: UITextView) {
+      guard textLeft(in: view).below < ChapterPullHint.height, view.contentSize.height != settledHeight, let manager = view.textLayoutManager else { return }
+      manager.ensureLayout(for: manager.documentRange)
+      settledHeight = view.contentSize.height
+    }
+
+    /// Lets the start of the text stand below the controls. The room goes only once the text has scrolled past it, so hiding them moves nothing,
+    /// and never during a pull, which would then have to be longer by as much.
     fileprivate func makeRoom(in view: UITextView) {
+      guard !pullTracker.isTracking else { return }
       let room = max(0, clearance - view.textContainerInset.top)
       guard view.contentInset.top != room, room > 0 || view.contentOffset.y >= 0 else { return }
       view.contentInset.top = room
@@ -280,7 +297,7 @@ final class ScrollTextCoordinator: NSObject {
       let isStart = target.offset == 0 && target.height == nil
       var top = isStart ? -view.contentInset.top : max(-view.contentInset.top, y + view.textContainerInset.top - height)
       if target.anchor.fraction == .end, joined.segments.last?.chapter == target.anchor.chapter {
-        let lowest = TextGeometry.bottom(in: manager) + view.textContainerInset.top + view.textContainerInset.bottom - view.bounds.height
+        let lowest = TextGeometry.bottom(in: manager) + view.textContainerInset.top + view.textContainerInset.bottom + view.contentInset.bottom - view.bounds.height
         top = max(-view.contentInset.top, min(top, lowest))
       }
       guard !isCheck || abs(view.contentOffset.y - top) > 1 else { return }
@@ -294,7 +311,7 @@ final class ScrollTextCoordinator: NSObject {
     fileprivate func page(by screens: Int) {
       guard let view = storedView as? UITextView else { return }
       let step = max(view.bounds.height - 3 * view.textContainerInset.top, view.bounds.height * 0.6)
-      let maximum = max(0, view.contentSize.height - view.bounds.height)
+      let maximum = max(0, view.contentSize.height + view.contentInset.bottom - view.bounds.height)
       let target = min(max(0, view.contentOffset.y + step * CGFloat(screens)), maximum)
       isUserScrolling = true
       placement.userScrolled()
@@ -315,7 +332,7 @@ final class ScrollTextCoordinator: NSObject {
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
       userScrolled()
       let left = textLeft(in: scrollView)
-      pullTracker.began(above: left.above, below: left.below, allowed: events.pullEdges)
+      pullTracker.began(above: left.above, below: left.below, height: scrollView.bounds.height, allowed: events.pullEdges)
     }
 
     private func textLeft(in view: UIScrollView) -> (above: CGFloat, below: CGFloat) {
@@ -351,7 +368,9 @@ final class ScrollTextCoordinator: NSObject {
       pullTracker.ended()
       events.pulled(nil)
       if let pull, pull.isReady { events.pullReleased(pull.edge) }
-      if !decelerate, let view = scrollView as? UITextView { settle(view) }
+      guard let view = scrollView as? UITextView else { return }
+      makeRoom(in: view)
+      if !decelerate { settle(view) }
     }
 
     func scrollViewDidEndScrollingAnimation(_ scrollView: UIScrollView) {
@@ -396,6 +415,7 @@ final class ScrollTextCoordinator: NSObject {
         super.keyDown(with: event)
         return
       }
+      guard !event.isARepeat || !command.turnsChapter(in: .chapter) else { return }
       onKey(command)
     }
   }
@@ -497,6 +517,7 @@ final class ScrollTextCoordinator: NSObject {
         coordinator.placement.textReplaced()
         view.textContainerInset = inset
       }
+      coordinator.clearance = clearance
       coordinator.makeRoom(in: scroll, inset: inset.height)
       scroll.scrollerKnobStyle = palette.isDark ? .light : .dark
       apply(to: storage, coordinator: coordinator) {

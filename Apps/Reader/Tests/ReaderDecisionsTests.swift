@@ -197,6 +197,17 @@ struct ReaderKeyPressesTests {
     #expect(ReaderKeyCommand.forward.step(isRightToLeft: true) == 1)
     #expect(ReaderKeyCommand.back.step(isRightToLeft: true) == -1)
   }
+
+  @Test("should go to another chapter with the arrows in scrolling text, and turn pages with them in Paged mode")
+  func shouldTurnChaptersWithArrows() {
+    for command in [ReaderKeyCommand.left, .right] {
+      #expect(command.turnsChapter(in: .scroll))
+      #expect(command.turnsChapter(in: .chapter))
+      #expect(!command.turnsChapter(in: .paged))
+    }
+    #expect(!ReaderKeyCommand.forward.turnsChapter(in: .chapter))
+    #expect(!ReaderKeyCommand.back.turnsChapter(in: .chapter))
+  }
 }
 
 #if os(macOS)

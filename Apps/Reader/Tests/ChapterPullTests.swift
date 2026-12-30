@@ -8,7 +8,7 @@ import Testing
 struct ChapterPullTests {
   private static func tracker(above: CGFloat, below: CGFloat, allowed: Set<VerticalEdge> = [.top, .bottom]) -> ChapterPullTracker {
     var tracker = ChapterPullTracker()
-    tracker.began(above: above, below: below, allowed: allowed)
+    tracker.began(above: above, below: below, height: 800, allowed: allowed)
     return tracker
   }
 
@@ -18,7 +18,14 @@ struct ChapterPullTests {
     let slight = try #require(tracker.pull(above: 940, below: -40))
     #expect(slight.edge == .bottom)
     #expect(!slight.isReady)
-    #expect(try #require(tracker.pull(above: 996, below: -ChapterPull.threshold)).isReady)
+    #expect(try #require(tracker.pull(above: 1020, below: -120)).isReady)
+  }
+
+  @Test("should need a shorter pull on a low screen, but never a longer one on a tall screen")
+  func shouldFollowTheScreensHeight() {
+    #expect(ChapterPull.threshold(height: 400) == 60)
+    #expect(ChapterPull.threshold(height: 800) == 120)
+    #expect(ChapterPull.threshold(height: 1300) == 120)
   }
 
   @Test("should not pull with a drag that started away from the edge")

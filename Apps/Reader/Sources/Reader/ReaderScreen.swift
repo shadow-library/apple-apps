@@ -138,7 +138,7 @@ struct ReaderScreen: View {
       .focused($isFocused)
       .onKeyPress(phases: .down) { press in
         guard let command = ReaderKeyPresses.command(key: press.key, modifiers: press.modifiers) else { return .ignored }
-        move(by: command.step(isRightToLeft: isPagedRightToLeft))
+        perform(command)
         return .handled
       }
   }
@@ -220,7 +220,7 @@ struct ReaderScreen: View {
       link: { url in if ReaderLinks.isAllowed(url) { model.pendingLink = url } },
       image: { model.zoom($0) },
       footnote: { model.footnote = $0 },
-      key: { move(by: $0.step(isRightToLeft: isPagedRightToLeft)) })
+      key: { perform($0) })
     switch model.appearance.mode {
     case .scroll:
       ScrollReadingSurface(model: model, style: style, isContinuous: true, insets: insets, clearance: clearance, controller: controller, actions: actions)
@@ -345,6 +345,16 @@ struct ReaderScreen: View {
     let action = TapZones.action(at: point, in: size, layout: model.appearance.tapZones, mode: model.appearance.mode, isRightToLeft: isPagedRightToLeft)
     guard let move = model.chrome.handle(action) else { return }
     self.move(by: move == .forward ? 1 : -1)
+  }
+
+  private func perform(_ command: ReaderKeyCommand) {
+    let step = command.step(isRightToLeft: isPagedRightToLeft)
+    guard command.turnsChapter(in: model.appearance.mode) else { return move(by: step) }
+    guard model.phase == .ready, model.chrome.sheet == nil else { return }
+    model.chrome.hide()
+    Task {
+      if step > 0 { await model.goToNextChapter(intent: .chosen) } else { await model.goToPreviousChapter(intent: .chosen) }
+    }
   }
 
   private func move(by step: Int) {
