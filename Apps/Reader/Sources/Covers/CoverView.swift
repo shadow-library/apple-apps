@@ -26,7 +26,9 @@ struct CoverView: View {
       }
       .clipShape(shape)
       .overlay { shape.strokeBorder(ShadowColor.borderSubtle, lineWidth: 0.5) }
-      .overlay(alignment: .bottomTrailing) { CoverBadgeStack(badges: badges).padding(Spacing.space1) }
+      .overlay(alignment: .bottomTrailing) {
+        if !badges.isOnDevice { CoverDownloadBadge().padding(Spacing.space1) }
+      }
       .accessibilityHidden(true)
   }
 }
@@ -68,31 +70,15 @@ private struct CoverArt: View {
   }
 }
 
-private struct CoverBadgeStack: View {
-  let badges: CoverBadges
-
+private struct CoverDownloadBadge: View {
   var body: some View {
-    VStack(alignment: .trailing, spacing: Spacing.space1) {
-      if let count = badges.newChapters {
-        Text("+\(count)", tableName: "Covers")
-          .shadowFont(.caption2)
-          .fontWeight(.bold)
-          .monospacedDigit()
-          .foregroundStyle(ShadowColor.onAccent)
-          .padding(.horizontal, Spacing.space2)
-          .padding(.vertical, Spacing.space05)
-          .background(ShadowColor.accent, in: Capsule())
-      }
-      if !badges.isOnDevice {
-        Image(systemName: "icloud.and.arrow.down")
-          .shadowFont(.caption2)
-          .fontWeight(.semibold)
-          .foregroundStyle(ShadowColor.textSecondary)
-          .padding(Spacing.space1)
-          .background(ShadowColor.surfaceCard, in: Circle())
-      }
-    }
-    .dynamicTypeSize(...DynamicTypeSize.large)
+    Image(systemName: "icloud.and.arrow.down")
+      .shadowFont(.caption2)
+      .fontWeight(.semibold)
+      .foregroundStyle(ShadowColor.textSecondary)
+      .padding(Spacing.space1)
+      .background(ShadowColor.surfaceCard, in: Circle())
+      .dynamicTypeSize(...DynamicTypeSize.large)
   }
 }
 
@@ -104,7 +90,7 @@ private struct CoverBadgeStack: View {
         if let novel = NovelID(id) {
           CoverView(
             request: CoverRequest(novel: novel, title: "Salt & Static", author: "Ines Okafor", firstTag: "Sci-fi", revision: nil),
-            badges: CoverBadges(newChapters: id == ids[0] ? 6 : nil, isOnDevice: id != ids[1])
+            badges: CoverBadges(isOnDevice: id != ids[1])
           )
           .frame(width: 110)
         }

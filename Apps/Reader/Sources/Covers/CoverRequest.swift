@@ -30,17 +30,15 @@ nonisolated struct CoverRequest: Hashable, Sendable {
 }
 
 nonisolated struct CoverBadges: Hashable, Sendable {
-  static let none = CoverBadges(newChapters: nil, isOnDevice: true)
+  static let none = CoverBadges(isOnDevice: true)
 
-  let newChapters: Int?
   let isOnDevice: Bool
 
-  init(newChapters: Int?, isOnDevice: Bool) {
-    self.newChapters = newChapters.flatMap { $0 > 0 ? $0 : nil }
+  init(isOnDevice: Bool) {
     self.isOnDevice = isOnDevice
   }
 
   init(item: LibraryItem) {
-    self.init(newChapters: item.newChapters, isOnDevice: item.isOnDevice)
+    self.init(isOnDevice: item.isOnDevice)
   }
 }

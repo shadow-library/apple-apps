@@ -248,7 +248,7 @@ struct BrowseView: View {
               navigate(.novel(source: hit.source, novel: hit.entry.id))
             } label: {
               VStack(alignment: .leading, spacing: Spacing.space1) {
-                CoverView(request: hit.coverRequest, badges: CoverBadges(newChapters: nil, isOnDevice: true))
+                CoverView(request: hit.coverRequest)
                   .frame(width: recentWidth)
                 Text(verbatim: hit.entry.title).shadowFont(.footnote).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
                 Text("Ch. \(hit.entry.chapters)", tableName: "Browse").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
