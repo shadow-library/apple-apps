@@ -85,12 +85,24 @@ enum LibraryText {
     return Text("Ch. \(index + 1) of \(item.work.chapterCount)", tableName: "Library")
   }
 
+  static func shortPlace(of item: LibraryEntry) -> Text {
+    guard let index = item.progress?.furthestChapterIndex else { return place(of: item) }
+    return Text("\(index + 1) of \(item.work.chapterCount)", tableName: "Library")
+  }
+
+  static func byline(of item: LibraryEntry) -> Text {
+    let place = item.progress?.furthestChapterIndex.map { Text("Chapter \($0 + 1) of \(item.work.chapterCount)", tableName: "Library") } ?? place(of: item)
+    guard let author = item.work.author else { return place }
+    return Text("\(Text(verbatim: author)) · \(place)", tableName: "Library")
+  }
+
   static func percent(_ fraction: Double) -> String {
     fraction.formatted(.percent.precision(.fractionLength(0)))
   }
 
-  static func accessibilityLabel(of item: LibraryEntry) -> Text {
+  static func accessibilityLabel(of item: LibraryEntry, isLastRead: Bool) -> Text {
     var parts = [Text(verbatim: item.work.title)]
+    if isLastRead { parts.append(Text("Last read", tableName: "Library")) }
     if let author = item.work.author { parts.append(Text("by \(author)", tableName: "Library")) }
     parts.append(place(of: item))
     if let fraction = item.bookFraction { parts.append(Text("\(percent(fraction)) read", tableName: "Library")) }

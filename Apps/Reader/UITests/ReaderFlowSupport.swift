@@ -64,6 +64,13 @@ extension FlowContext {
     try reveal(row.identifier, file: file, line: line).tap()
   }
 
+  func openBookDetails(of novel: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try tap(LibraryAccessibilityID.options(novel: novel), file: file, line: line)
+    try tap(LibraryAccessibilityID.optionsDetails, file: file, line: line)
+    try waitForAbsence(LibraryAccessibilityID.optionsClose, file: file, line: line)
+    try waitFor(LibraryAccessibilityID.novelSection, file: file, line: line)
+  }
+
   /// A lazy list builds a row only once it nears the screen, so a row far down at a large text size exists only after scrolling towards it.
   static let lazyScrolls = 6
 
@@ -94,12 +101,6 @@ extension FlowContext {
     segment.tapOrClick()
   }
 
-  func tapFirst(of identifiers: [String], file: StaticString = #filePath, line: UInt = #line) throws {
-    try waitUntil("one of \(identifiers.joined(separator: ", "))", file: file, line: line) { identifiers.contains { self.exists($0) } }
-    guard let present = identifiers.first(where: { exists($0) }) else { return }
-    try tap(present, file: file, line: line)
-  }
-
   func firstRow(startingWith prefix: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@", prefix)).firstMatch
   }
@@ -115,6 +116,12 @@ extension FlowContext {
     if exists(ReaderAccessibilityID.contents) { return }
     app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     try waitFor(ReaderAccessibilityID.contents, file: file, line: line)
+  }
+
+  /// After a screenshot in large text, iOS still reports the taller navigation bar over the filters, though a touch reaches them.
+  func tapFilter(_ identifier: String) throws {
+    try waitFor(identifier)
+    app.descendants(matching: .any)[identifier].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
   }
 
   /// Drags a sheet by its header to its tallest height.

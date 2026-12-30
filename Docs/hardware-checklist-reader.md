@@ -67,7 +67,7 @@ second iPhone) on the same Apple Account, a Mac, two catalogs over HTTPS (one pu
 | - | ---- | -------- | ------ |
 | 3.1 | Import three novels: one with a supplied cover, two without (different first tags). | The supplied cover shows as is; the other two get generated covers (Frame, Band or Plate layouts, an ornament from the first tag, a paper and ink pair from the palette), legible titles of any length, the same cover on every launch and device. | |
 | 3.2 | Look at the generated covers in light and dark, at the grid's sizes, and in the novel page's blurred header. | Titles never overflow or clip; contrast reads well in both appearances. | |
-| 3.3 | Open a novel's page: Continue, Chapters, Details, Gallery, Notes; set a status, a rating and a shelf; sort and filter the library. | Each change shows at once and survives a relaunch; the Continue card on the library follows the last novel read. | |
+| 3.3 | Open a novel's page: Continue, Chapters, Details, Gallery, Notes; set a status, a rating and a shelf; sort and filter the library. | Each change shows at once and survives a relaunch; the “Last read” label on the library follows the last novel read, tapping a cover opens it where it was left, and its ⋯ button opens the novel's options. | |
 | 3.4 | Remove a novel from the library, then undo by importing it again. | The confirmation says what happens on this and other devices; the novel comes back with its place, bookmarks and shelves. | |
 
 ## 4. Reading
@@ -105,7 +105,7 @@ Run on the iPhone, then repeat 4.1 to 4.6 on the iPad (portrait and landscape) a
 
 | # | Step | Expected | Result |
 | - | ---- | -------- | ------ |
-| 6.1 | Browse › Add Catalog with the public catalog's address. | The catalog is checked before it is added, then its novels list with covers; search and tags work. | |
+| 6.1 | Browse › Add Catalog with the public catalog's address. | The catalog is checked before it is added, then its novels list with covers, the latest update first; search, the genre, status and length filters, and the tags in the Genre sheet work. | |
 | 6.2 | Turn on Airplane Mode and browse. | The catalog's last copy still lists and searches. | |
 | 6.3 | Add the private catalog without a token, then with a wrong one, then the right one. | The first two are refused as needing access; the right one adds. | |
 | 6.4 | On the second device (after section 8 has turned sync on), open the private catalog. | The source is there but asks for its token again: tokens stay in each device's keychain. | |

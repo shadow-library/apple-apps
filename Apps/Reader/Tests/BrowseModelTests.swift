@@ -39,8 +39,8 @@ struct BrowseModelTests {
     await model.loadHome()
 
     let home = try #require(model.home.value)
-    #expect(model.all.listing?.value?.hits.map(\.entry.title) == ["Lantern Keeper", "The Glass Stair"])
-    #expect(home.recent.first?.entry.title == "The Glass Stair")
+    await model.runQuery()
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair", "Lantern Keeper"])
     #expect(Set(home.facets.tags.map(\.label)) == ["mystery", "fantasy"])
     #expect(home.facets.languages == ["en", "fr"])
     #expect(model.novelCount == 2)
@@ -88,17 +88,16 @@ struct BrowseModelTests {
     try await LibraryHarness.eventually { model.allSources.count == 1 }
 
     model.filters.tags = ["fantasy"]
-    #expect(model.isQuerying)
     await model.runQuery()
     #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["Lantern Keeper"])
 
-    model.clearFilters()
+    model.filters = CatalogFilters()
     model.filters.recency = .week
     #expect(model.query.updatedSinceMillis == CatalogRecency.week.sinceMillis(now: CatalogHarness.now))
     await model.runQuery()
     #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
 
-    model.clearFilters()
+    model.filters = CatalogFilters()
     model.search = "  glass "
     #expect(model.query.text == "glass")
     await model.runQuery()
@@ -106,7 +105,23 @@ struct BrowseModelTests {
 
     model.search = "   "
     await model.runQuery()
-    #expect(model.results.listing == nil)
+    #expect(model.results.listing?.value?.total == 2)
+  }
+
+  @Test("should order by the latest update until there are words to match, and offer the best match only then")
+  func shouldChooseTheOrder() {
+    var filters = CatalogFilters()
+    #expect(filters.shownSort(hasText: false) == .updated)
+    #expect(filters.shownSort(hasText: true) == .relevance)
+    #expect(!CatalogFilters.sorts(hasText: false).contains(.relevance))
+    #expect(CatalogFilters.sorts(hasText: true).contains(.relevance))
+
+    filters.choose(.title, hasText: false)
+    #expect(filters.shownSort(hasText: true) == .title)
+    filters.choose(.updated, hasText: false)
+    #expect(filters.isEmpty)
+    filters.choose(.updated, hasText: true)
+    #expect(filters.shownSort(hasText: true) == .updated)
   }
 
   @Test("should offer the catalogs' genres and narrow by genre, status and length together")
@@ -125,7 +140,7 @@ struct BrowseModelTests {
     await model.loadHome()
     #expect(model.home.value?.facets.genres == [CatalogLabelCount(label: "Mystery", count: 2), CatalogLabelCount(label: "Horror", count: 1)])
 
-    model.select(genre: .mystery)
+    model.filters.genres = [.mystery]
     await model.runQuery()
     #expect(model.results.listing?.value?.total == 2)
     model.filters.status = .completed
@@ -182,8 +197,8 @@ struct BrowseModelTests {
     #expect(!model.isOnline)
     #expect(model.refreshFailures[source]?.detail == "catalog.transport")
     #expect(model.isStale)
-    await model.loadHome()
-    #expect(model.all.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
+    await model.runQuery()
+    #expect(model.results.listing?.value?.hits.map(\.entry.title) == ["The Glass Stair"])
 
     harness.site.setOffline(false)
     await model.refreshShown()

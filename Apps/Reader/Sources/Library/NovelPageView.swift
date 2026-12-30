@@ -42,26 +42,7 @@ struct NovelPageView: View {
       await model.remove()
       if model.failure == nil { dismiss() }
     }
-    .shadowAlert(
-      Text("Remove this download?", tableName: "Library"),
-      isPresented: Binding(get: { model.removingDownload != nil }, set: { if !$0 { model.removingDownload = nil } }), presenting: model.removingDownload
-    ) { _ in
-      Button(role: .destructive) {
-        Task { await model.removeDownload() }
-      } label: {
-        Text("Remove Download", tableName: "Library")
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadConfirm)
-      Button(role: .cancel) {
-      } label: {
-        Text("Cancel", tableName: "Library")
-      }
-      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadCancel)
-    } message: { item in
-      Text(
-        "This removes the downloaded text and images of “\(item.work.title)”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.",
-        tableName: "Library")
-    }
+    .removesDownload($model.removingDownload) { await model.removeDownload() }
     .libraryFailureAlert($model.failure)
   }
 
@@ -374,6 +355,32 @@ private struct NovelChapters: View {
   }
 }
 
+struct NovelFollowToggle: View {
+  let item: LibraryEntry
+  let model: NovelPageModel
+  let identifier: String
+
+  var body: some View {
+    Toggle(isOn: Binding(get: { item.work.followed }, set: { followed in Task { await model.setFollowed(followed) } })) {
+      VStack(alignment: .leading, spacing: Spacing.space05) {
+        Text("Follow updates", tableName: "Library").shadowFont(.body)
+        caption.shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
+      }
+    }
+    .disabled(!model.canFollow)
+    .padding(.horizontal, Spacing.space4)
+    .padding(.vertical, Spacing.space2)
+    .frame(minHeight: ShadowMetrics.tapTarget)
+    .accessibilityIdentifier(identifier)
+  }
+
+  private var caption: Text {
+    item.work.source == nil
+      ? Text("It came from a file, so there is no catalog to check for new chapters.", tableName: "Library")
+      : Text("Check its catalog for new chapters.", tableName: "Library")
+  }
+}
+
 private struct NovelDetails: View {
   let model: NovelPageModel
   let item: LibraryEntry
@@ -386,17 +393,7 @@ private struct NovelDetails: View {
         Divider()
         ratingRow
         Divider()
-        Toggle(isOn: Binding(get: { item.work.followed }, set: { followed in Task { await model.setFollowed(followed) } })) {
-          VStack(alignment: .leading, spacing: Spacing.space05) {
-            Text("Follow updates", tableName: "Library").shadowFont(.body)
-            followCaption.shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-          }
-        }
-        .disabled(!model.canFollow)
-        .padding(.horizontal, Spacing.space4)
-        .padding(.vertical, Spacing.space2)
-        .frame(minHeight: ShadowMetrics.tapTarget)
-        .accessibilityIdentifier(LibraryAccessibilityID.novelFollow)
+        NovelFollowToggle(item: item, model: model, identifier: LibraryAccessibilityID.novelFollow)
       } header: {
         ShadowSectionHeader(Text("Your reading", tableName: "Library"))
       }
@@ -422,12 +419,6 @@ private struct NovelDetails: View {
         ShadowSectionHeader(Text("About this novel", tableName: "Library"))
       }
     }
-  }
-
-  private var followCaption: Text {
-    item.work.source == nil
-      ? Text("It came from a file, so there is no catalog to check for new chapters.", tableName: "Library")
-      : Text("Check its catalog for new chapters.", tableName: "Library")
   }
 
   private var rowLayout: AnyLayout {

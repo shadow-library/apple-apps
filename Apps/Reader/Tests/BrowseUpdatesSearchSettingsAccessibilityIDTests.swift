@@ -11,13 +11,13 @@ struct BrowseUpdatesSearchSettingsAccessibilityIDTests {
     (
       "browse",
       [
-        BrowseAccessibilityID.sourceChip(source), BrowseAccessibilityID.refreshFailure(source), BrowseAccessibilityID.tag("Slow Burn"),
+        BrowseAccessibilityID.sourceChip(source), BrowseAccessibilityID.refreshFailure(source),
         BrowseAccessibilityID.tagOption("Slow Burn"), BrowseAccessibilityID.languageOption("en"), BrowseAccessibilityID.recencyOption("week"),
-        BrowseAccessibilityID.genre("Slow Burn"), BrowseAccessibilityID.genreOption("Slow Burn"), BrowseAccessibilityID.novelGenre("Slow Burn"),
+        BrowseAccessibilityID.genreOption("Slow Burn"), BrowseAccessibilityID.novelGenre("Slow Burn"),
         BrowseAccessibilityID.activeFilter("tag-Slow Burn"), BrowseAccessibilityID.sortOption("title"), BrowseAccessibilityID.statusOption("any"),
         BrowseAccessibilityID.kindOption("comic"), BrowseAccessibilityID.lengthOption("long"),
-        BrowseAccessibilityID.recentRow(source: source, novel: "glass-stair"), BrowseAccessibilityID.novelRow(source: source, novel: "glass-stair"),
-        BrowseAccessibilityID.resultRow(source: source, novel: "glass-stair"), BrowseAccessibilityID.novelTag("Slow Burn"),
+        BrowseAccessibilityID.novelRow(source: source, novel: "glass-stair"),
+        BrowseAccessibilityID.novelTag("Slow Burn"),
       ]
     ),
     (

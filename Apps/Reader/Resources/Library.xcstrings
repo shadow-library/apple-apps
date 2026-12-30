@@ -293,16 +293,6 @@
         }
       }
     },
-    "Ch. %lld · %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ch. %lld · %@"
-          }
-        }
-      }
-    },
     "Chapters": {
       "localizations": {
         "en": {
@@ -399,16 +389,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Continue"
-          }
-        }
-      }
-    },
-    "Continue reading": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Continue reading"
           }
         }
       }
@@ -1343,16 +1323,6 @@
         }
       }
     },
-    "Resume": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Resume"
-          }
-        }
-      }
-    },
     "Section": {
       "localizations": {
         "en": {
@@ -1389,16 +1359,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show"
-          }
-        }
-      }
-    },
-    "Show Download Options": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Show Download Options"
           }
         }
       }
@@ -1819,6 +1779,76 @@
           "stringUnit": {
             "state": "translated",
             "value": "Where your library lives"
+          }
+        }
+      }
+    },
+    "%lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
+          }
+        }
+      }
+    },
+    "Chapter %lld of %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter %lld of %lld"
+          }
+        }
+      }
+    },
+    "%@ · %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ · %@"
+          }
+        }
+      }
+    },
+    "Options for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options for %@"
+          }
+        }
+      }
+    },
+    "Last read": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last read"
+          }
+        }
+      }
+    },
+    "Book Details": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Book Details"
+          }
+        }
+      }
+    },
+    "None": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
           }
         }
       }

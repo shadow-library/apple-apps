@@ -28,7 +28,8 @@ struct LibraryAccessibilityIDTests {
   func shouldBuildRowIDs() throws {
     let novel = try LibraryHarness.novel("Glass Stair 2")
     let ids = [
-      LibraryAccessibilityID.gridRow(novel), LibraryAccessibilityID.listRow(novel), LibraryAccessibilityID.sortOption(.dateAdded),
+      LibraryAccessibilityID.gridRow(novel), LibraryAccessibilityID.listRow(novel), LibraryAccessibilityID.options(novel), LibraryAccessibilityID.optionsShelf(UUID()),
+      LibraryAccessibilityID.sortOption(.dateAdded),
       LibraryAccessibilityID.layoutOption(.grid), LibraryAccessibilityID.rating(3), LibraryAccessibilityID.shelfChip(UUID()),
       StorageAccessibilityID.novelRow(novel), StorageAccessibilityID.removeRow(novel), ImportAccessibilityID.reviewWarning(0),
     ]

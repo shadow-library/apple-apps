@@ -56,7 +56,6 @@ struct LibraryModelTests {
     await model.runSearch()
 
     #expect(model.shownItems?.map(\.work.novel) == [other.novel])
-    #expect(!model.showsContinueReading)
   }
 
   @Test("should remove a novel's download when it leaves the library")

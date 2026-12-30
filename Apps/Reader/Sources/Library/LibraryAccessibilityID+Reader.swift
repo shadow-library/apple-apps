@@ -3,6 +3,7 @@ import ReaderCore
 extension LibraryAccessibilityID {
   static func gridRow(_ novel: NovelID) -> String { gridRow(novel: novel.text) }
   static func listRow(_ novel: NovelID) -> String { listRow(novel: novel.text) }
+  static func options(_ novel: NovelID) -> String { options(novel: novel.text) }
   static func chapterRow(_ chapter: ChapterID) -> String { chapterRow(chapter: chapter.text) }
   static func layoutOption(_ layout: LibraryLayout) -> String { layoutOption(key: layout.rawValue) }
 

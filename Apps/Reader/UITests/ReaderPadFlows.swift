@@ -12,14 +12,14 @@ import XCTest
         steps: [
           Step("Open the first novel", expected: "Its page fills the right column.") { context in
             try context.waitFor(AppAccessibilityID.detailPlaceholder)
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.glassStair))
+            try context.openBookDetails(of: ReaderFlows.glassStair)
             try context.waitFor(LibraryAccessibilityID.novelSection)
           } assertions: { context in
             try context.requireAbsent(AppAccessibilityID.detailPlaceholder, because: "a novel is chosen")
             try context.requirePresent(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights), because: "the Library stays beside the novel")
           },
           Step("Open another novel", expected: "It takes the first one's place, so there is nothing to go back to.") { context in
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+            try context.openBookDetails(of: ReaderFlows.harborLights)
             try context.waitFor(LibraryAccessibilityID.novelMenu)
           } assertions: { context in
             try context.requirePresent(LibraryAccessibilityID.novelSection, because: "the other novel's page shows")

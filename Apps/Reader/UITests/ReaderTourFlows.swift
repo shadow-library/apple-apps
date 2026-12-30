@@ -11,6 +11,17 @@ nonisolated final class ReaderLibraryTourFlows: XCTestCase {
         Step("Library grid", expected: "Both downloaded novels show as covers with their titles and chapter counts.") { context in
           try context.waitFor(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
         },
+        Step("Novel options", expected: "A sheet offers the novel's details, its status, following, shelves and removal.") { context in
+          try context.tap(LibraryAccessibilityID.options(novel: ReaderFlows.harborLights))
+          try context.waitFor(LibraryAccessibilityID.optionsRemoveDownload)
+        },
+        Step("Mark as finished", expected: "The sheet now offers to mark the novel as being read, and does.") { context in
+          try context.tap(LibraryAccessibilityID.optionsFinish)
+          try context.tap(LibraryAccessibilityID.optionsReading)
+          try context.waitFor(LibraryAccessibilityID.optionsFinish)
+          try context.tap(LibraryAccessibilityID.optionsClose)
+          try context.waitForAbsence(LibraryAccessibilityID.optionsClose)
+        },
         Step("View menu", expected: "The menu offers sorting, the grid or list layout, shelves and storage.") { context in
           try context.tap(LibraryAccessibilityID.viewMenu)
           try context.waitFor(LibraryAccessibilityID.layoutOption(key: "list"))
@@ -33,7 +44,7 @@ nonisolated final class ReaderLibraryTourFlows: XCTestCase {
         },
         Step("Novel page", expected: "Harbor Lights shows its cover, status, reading button and chapters.") { context in
           try context.goBack()
-          try context.tap(LibraryAccessibilityID.listRow(novel: ReaderFlows.harborLights))
+          try context.openBookDetails(of: ReaderFlows.harborLights)
           try context.reveal(LibraryAccessibilityID.chapterRow(chapter: "c1"))
         },
         Step("Details", expected: "The novel's details: publication, status, rating, follow and shelves.") { context in
@@ -59,12 +70,8 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
     try Flow(
       id: "reader.tour.reading", title: "The reader and its sheets render", app: ReaderFlows.app, tags: ["tour", "reading"], launch: ReaderFlows.library,
       steps: [
-        Step("Open the novel", expected: "The novel's page offers to read it.") { context in
+        Step("Read", expected: "Tapping the cover opens the chapter last read, or the first.", coverageExemptions: ReaderFlows.chapterText) { context in
           try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
-          try context.waitFor(LibraryAccessibilityID.novelSection)
-        },
-        Step("Read", expected: "The first chapter opens.", coverageExemptions: ReaderFlows.chapterText) { context in
-          try context.tapFirst(of: [LibraryAccessibilityID.novelContinue, LibraryAccessibilityID.novelStart])
           try context.waitFor(ReaderAccessibilityID.screen)
         },
         Step("Controls", expected: "The reading controls show over the chapter.", coverageExemptions: ReaderFlows.chapterText) { context in
@@ -94,12 +101,12 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
           try context.tap(ReaderAccessibilityID.appearance)
           try context.waitFor(ReaderAccessibilityID.appearanceDone)
         },
-        Step("Close the reader", expected: "The novel's page shows again.") { context in
+        Step("Close the reader", expected: "The Library shows again.") { context in
           try context.tap(ReaderAccessibilityID.appearanceDone)
           try context.waitForAbsence(ReaderAccessibilityID.appearanceDone)
           try context.showReaderControls()
           try context.tap(ReaderAccessibilityID.close)
-          try context.waitFor(LibraryAccessibilityID.novelSection)
+          try context.waitFor(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
         },
       ]
     ).run(in: self)
@@ -115,7 +122,6 @@ nonisolated final class ReaderSheetThemeFlows: XCTestCase {
       steps: [
         Step("Choose Paper", expected: "The page and the Appearance sheet turn light at once.", coverageExemptions: ReaderFlows.chapterText) { context in
           try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
-          try context.tapFirst(of: [LibraryAccessibilityID.novelContinue, LibraryAccessibilityID.novelStart])
           try context.waitFor(ReaderAccessibilityID.screen)
           try context.showReaderControls()
           try context.tap(ReaderAccessibilityID.appearance)
@@ -162,7 +168,7 @@ nonisolated final class ReaderSheetThemeFlows: XCTestCase {
           try context.waitForAbsence(ReaderAccessibilityID.appearanceDone)
           try context.showReaderControls()
           try context.tap(ReaderAccessibilityID.close)
-          try context.waitFor(LibraryAccessibilityID.novelSection)
+          try context.waitFor(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
           try context.requireScreen(.dark, because: "only the reader follows the page")
         },
       ]
@@ -221,23 +227,33 @@ nonisolated final class ReaderBrowseTourFlows: XCTestCase {
     try Flow(
       id: "reader.tour.browse", title: "Browse, a catalog novel and search render", app: ReaderFlows.app, tags: ["tour", "browse"], launch: ReaderFlows.catalog,
       steps: [
-        Step("Browse", expected: "The sample catalog's recent novels, tags and all its novels.") { context in
+        Step("Browse", expected: "The sample catalog's novels in one list, the latest update first, under a row of filters.") { context in
           try context.open("browse")
           try context.waitFor(BrowseAccessibilityID.allSection)
         },
-        Step("Filters", expected: "Order, genre, status, format, length, language, date and tag filters.") { context in
-          try context.tap(BrowseAccessibilityID.filters)
-          try context.waitFor(BrowseAccessibilityID.filterApply)
+        Step("Browse menu", expected: "The menu offers to add a catalog and to refresh.") { context in
+          try context.tap(BrowseAccessibilityID.menu)
+          try context.waitFor(BrowseAccessibilityID.addCatalog)
+          try context.tapMenuItem(BrowseAccessibilityID.refresh)
         },
-        Step("Filter by genre", expected: "Only Harbor Lights, the adventure, is listed, with the genre shown as a filter to remove.") { context in
+        Step("Order", expected: "The novels can be ordered by latest update, title, chapters and words.") { context in
+          try context.tapFilter(BrowseAccessibilityID.filterSort)
+          try context.tapMenuItem(BrowseAccessibilityID.sortOption("title"))
+          try context.waitFor(BrowseAccessibilityID.clearFilters)
+        },
+        Step("Genres", expected: "Each genre shows how many novels have it, with the tags in a row of their own.") { context in
+          try context.tapFilter(BrowseAccessibilityID.genres)
+          try context.waitFor(BrowseAccessibilityID.genreApply)
+        },
+        Step("Filter by genre", expected: "Only Harbor Lights, the adventure, is listed, and the Genre filter names it.") { context in
           try context.tap(BrowseAccessibilityID.genreOption("Adventure"))
-          try context.tap(BrowseAccessibilityID.filterApply)
-          try context.waitForAbsence(BrowseAccessibilityID.filterApply)
-          try context.waitUntil("Harbor Lights to be listed") { context.catalogRow(BrowseAccessibilityID.resultRowBase, novel: ReaderFlows.harborLights).exists }
-          try context.waitUntil("The Glass Stair to be left out") { !context.catalogRow(BrowseAccessibilityID.resultRowBase, novel: ReaderFlows.glassStair).exists }
+          try context.tap(BrowseAccessibilityID.genreApply)
+          try context.waitForAbsence(BrowseAccessibilityID.genreApply)
+          try context.waitUntil("Harbor Lights to be listed") { context.catalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.harborLights).exists }
+          try context.waitUntil("The Glass Stair to be left out") { !context.catalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.glassStair).exists }
         },
         Step("A catalog novel", expected: "The Glass Stair's page offers a download and to follow it.") { context in
-          try context.tap(BrowseAccessibilityID.clearFilters)
+          try context.tapFilter(BrowseAccessibilityID.clearFilters)
           try context.waitFor(BrowseAccessibilityID.allSection)
           try context.tapCatalogRow(BrowseAccessibilityID.novelRowBase, novel: ReaderFlows.glassStair, because: "the catalog lists it")
           try context.waitFor(BrowseAccessibilityID.novelDownload)

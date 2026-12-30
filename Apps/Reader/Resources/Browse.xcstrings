@@ -145,12 +145,12 @@
         }
       }
     },
-    "All novels": {
+    "Any": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All novels"
+            "value": "Any"
           }
         }
       }
@@ -275,16 +275,6 @@
         }
       }
     },
-    "Ch. %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ch. %lld"
-          }
-        }
-      }
-    },
     "Clear Filters": {
       "localizations": {
         "en": {
@@ -405,12 +395,32 @@
         }
       }
     },
+    "Genre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genre"
+          }
+        }
+      }
+    },
     "Genres": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Genres"
+          }
+        }
+      }
+    },
+    "Genres: %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Genres: %lld"
           }
         }
       }
@@ -531,6 +541,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Length"
+          }
+        }
+      }
+    },
+    "More": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More"
           }
         }
       }
@@ -701,16 +721,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Read Chapter 1"
-          }
-        }
-      }
-    },
-    "Recently updated": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently updated"
           }
         }
       }

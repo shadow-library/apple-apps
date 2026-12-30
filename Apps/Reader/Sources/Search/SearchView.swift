@@ -26,7 +26,7 @@ struct SearchView: View {
           .labelsHidden()
           .accessibilityIdentifier(SearchAccessibilityID.scope)
         }
-        if model.area == .catalogs { CatalogFilterBar(filters: $model.filters, facets: model.facets) }
+        if model.area == .catalogs { CatalogFilterBar(filters: $model.filters, facets: model.facets, hasText: !model.trimmed.isEmpty) }
         if model.isIdle {
           idle
         } else {

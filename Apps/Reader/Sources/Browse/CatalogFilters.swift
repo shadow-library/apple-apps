@@ -59,6 +59,15 @@ nonisolated struct CatalogFilters: Hashable, Sendable {
 
   var isEmpty: Bool { self == CatalogFilters() }
 
+  /// Without words to match, the best match is the latest update, so only that one is offered.
+  static func sorts(hasText: Bool) -> [CatalogSort] { hasText ? CatalogSort.allCases : CatalogSort.allCases.filter { $0 != .relevance } }
+
+  func shownSort(hasText: Bool) -> CatalogSort { sort == .relevance && !hasText ? .updated : sort }
+
+  mutating func choose(_ sort: CatalogSort, hasText: Bool) {
+    self.sort = sort == .updated && !hasText ? .relevance : sort
+  }
+
   func query(text: String, source: UUID? = nil, now: Date) -> CatalogQuery {
     CatalogQuery(
       text: text, source: source, genres: genres, tags: tags, language: language, status: status, kind: kind, minimumChapters: length?.minimumChapters,

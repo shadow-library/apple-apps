@@ -18,6 +18,7 @@ final class LibraryModel {
   var sort: LibrarySort { didSet { context.preferences.sort = sort } }
   var layout: LibraryLayout { didSet { context.preferences.layout = layout } }
   var removing: LibraryEntry?
+  var options: LibraryItemOptions?
   var managingShelves = false
   var failure: PresentedError?
   private(set) var appliedSearch = ""
@@ -46,7 +47,7 @@ final class LibraryModel {
 
   var isSearching: Bool { !Self.trimmed(appliedSearch).isEmpty }
 
-  var showsContinueReading: Bool { Self.trimmed(search).isEmpty && activeShelf == nil && (filter == .reading || filter == .all) }
+  var lastRead: NovelID? { (continueReading.state.value ?? nil)?.item.work.novel }
 
   var shownItems: [LibraryEntry]? { list.state.value?.works(matching: WorkTextMatch(appliedSearch)).items }
 

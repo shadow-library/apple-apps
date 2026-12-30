@@ -23,6 +23,7 @@ struct BrowseHooks {
 nonisolated struct BrowseQueryKey: Hashable, Sendable {
   let text: String
   let source: UUID?
+  let sources: [UUID]
   let filters: CatalogFilters
   let revision: Int
 }
@@ -34,11 +35,10 @@ nonisolated struct BrowseHomeKey: Hashable, Sendable {
 }
 
 nonisolated struct BrowseHome: Equatable, Sendable {
-  let recent: [CatalogSearchHit]
   let facets: CatalogFacets
   let count: Int
 
-  static let empty = BrowseHome(recent: [], facets: .empty, count: 0)
+  static let empty = BrowseHome(facets: .empty, count: 0)
 
   var isEmpty: Bool { count == 0 }
 }
@@ -47,8 +47,6 @@ nonisolated struct BrowseHome: Equatable, Sendable {
 final class BrowseModel {
   static let searchDelay = Duration.milliseconds(250)
   static let staleAfter: TimeInterval = 24 * 60 * 60
-  static let recentLimit = 12
-  static let labelLimit = 24
 
   let sources = ReadObserver<[CatalogSourceSummary]>()
   let library = ReadObserver<LibraryList>()
@@ -57,7 +55,6 @@ final class BrowseModel {
   var filters = CatalogFilters()
   var addingCatalog = false
   let results: CatalogPager
-  let all: CatalogPager
   private(set) var home = Loadable<BrowseHome>.loading
   private(set) var refreshing: Set<UUID> = []
   private(set) var refreshFailures: [UUID: PresentedError] = [:]
@@ -70,7 +67,6 @@ final class BrowseModel {
   init(context: BrowseContext) {
     self.context = context
     results = CatalogPager(catalogs: context.catalog)
-    all = CatalogPager(catalogs: context.catalog)
   }
 
   var allSources: [CatalogSourceSummary] { sources.state.value ?? [] }
@@ -100,13 +96,15 @@ final class BrowseModel {
 
   var isRefreshing: Bool { !refreshing.isEmpty }
 
-  var isQuerying: Bool { !Self.trimmed(search).isEmpty || !filters.isEmpty }
+  var hasText: Bool { !Self.trimmed(search).isEmpty }
 
   var query: CatalogQuery {
     filters.query(text: Self.trimmed(search), source: activeSource, now: context.clock())
   }
 
-  var queryKey: BrowseQueryKey { BrowseQueryKey(text: Self.trimmed(search), source: activeSource, filters: filters, revision: mirrorRevision) }
+  var queryKey: BrowseQueryKey {
+    BrowseQueryKey(text: Self.trimmed(search), source: activeSource, sources: allSources.map(\.id), filters: filters, revision: mirrorRevision)
+  }
 
   var homeKey: BrowseHomeKey { BrowseHomeKey(source: activeSource, sources: allSources.map(\.id), revision: mirrorRevision) }
 
@@ -132,11 +130,7 @@ final class BrowseModel {
   }
 
   func runQuery() async {
-    guard isQuerying else {
-      results.clear()
-      return
-    }
-    if !Self.trimmed(search).isEmpty {
+    if hasText {
       do {
         try await Task.sleep(for: Self.searchDelay)
       } catch {
@@ -153,11 +147,10 @@ final class BrowseModel {
     }
     let source = activeSource
     do {
-      let recent = try await context.catalog.page(CatalogQuery(source: source, sort: .updated, limit: Self.recentLimit))
+      let count = try await context.catalog.page(CatalogQuery(source: source, limit: 1)).total
       let facets = try await context.catalog.facets(source: source)
-      await all.load(CatalogQuery(source: source, sort: .title, limit: CatalogQuery.maximumLimit))
       guard !Task.isCancelled else { return }
-      home = .loaded(BrowseHome(recent: recent.hits.filter { $0.entry.updatedAtMillis != nil }, facets: facets, count: recent.total))
+      home = .loaded(BrowseHome(facets: facets, count: count))
     } catch {
       guard !Task.isCancelled, !CatalogErrors.isCancellation(error) else { return }
       home = .failed(CatalogErrors.presented(error))
@@ -213,18 +206,6 @@ final class BrowseModel {
     }
     if reachedAny { isOnline = true }
     mirrorRevision += 1
-  }
-
-  func select(genre: NovelGenre) {
-    filters.genres = [genre]
-  }
-
-  func select(tag: String) {
-    filters.tags = [tag]
-  }
-
-  func clearFilters() {
-    filters = CatalogFilters()
   }
 
   private static func trimmed(_ text: String) -> String { text.trimmingCharacters(in: .whitespacesAndNewlines) }

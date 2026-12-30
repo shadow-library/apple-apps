@@ -11,7 +11,7 @@
         launch: ReaderFlows.richContent, devices: [.phone],
         steps: [
           Step("Open the gallery", expected: "Characters, places and items show with their names, then the scenes; later pictures wait behind a button.") { context in
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.emberLedger))
+            try context.openBookDetails(of: ReaderFlows.emberLedger)
             try context.chooseSegment(2, of: LibraryAccessibilityID.novelSection)
             try context.waitFor(LibraryAccessibilityID.galleryRow(0))
           } assertions: { context in
@@ -45,7 +45,7 @@
         launch: ReaderFlows.richContent, devices: [.phone],
         steps: [
           Step("Open the wiki", expected: "The world comes first, then Mara with her picture; the blank line of chapter 2 is missing.") { context in
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.emberLedger))
+            try context.openBookDetails(of: ReaderFlows.emberLedger)
             try context.chooseSegment(3, of: LibraryAccessibilityID.novelSection)
             try context.waitFor(LibraryAccessibilityID.wikiRow("mara"))
             try context.requirePresent(LibraryAccessibilityID.wikiSearch, because: "a long wiki is searched")
@@ -81,7 +81,7 @@
             "Start reading", expected: "Styled text, then the status window with its table; the placed scene does not repeat at the start.",
             coverageExemptions: ReaderFlows.chapterText
           ) { context in
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.emberLedger))
+            try context.openBookDetails(of: ReaderFlows.emberLedger)
             try context.tap(LibraryAccessibilityID.novelStart)
             try context.waitFor(ReaderAccessibilityID.screen)
           },

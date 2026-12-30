@@ -22,7 +22,6 @@ struct BrowseView: View {
   let hooks: BrowseHooks
   let navigate: (BrowseRoute) -> Void
   @State private var model: BrowseModel
-  @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
   init(context: BrowseContext, hooks: BrowseHooks, source: UUID? = nil, navigate: @escaping (BrowseRoute) -> Void) {
     self.hooks = hooks
@@ -36,7 +35,7 @@ struct BrowseView: View {
     ScrollView {
       VStack(alignment: .leading, spacing: Spacing.space5) {
         if !model.allSources.isEmpty {
-          sourceChips
+          if model.allSources.count > 1 { sourceChips }
           banners
         }
         content
@@ -51,6 +50,7 @@ struct BrowseView: View {
     .browseSearchable(text: $model.search, count: model.novelCount)
     .refreshable { await model.refreshShown() }
     .toolbar { toolbar }
+    .background { refreshShortcut }
     .task { await model.observe() }
     .task(id: model.allSources.map(\.id)) { await model.refreshIfNeeded() }
     .task(id: model.homeKey) { await model.loadHome() }
@@ -144,12 +144,12 @@ struct BrowseView: View {
       }
     } else if case .failed(let error) = model.sources.state {
       ShadowContentUnavailable(Text("Your catalogs couldn’t be read", tableName: "Browse"), kind: .error, message: error.text, identifier: BrowseAccessibilityID.failed)
-    } else if model.isQuerying {
-      filterBar
-      results
     } else {
-      filterBar
-      homeContent
+      VStack(alignment: .leading, spacing: Spacing.space2) {
+        CatalogFilterBar(filters: $model.filters, facets: model.home.value?.facets ?? .empty, hasText: model.hasText)
+        refreshStatus
+      }
+      novels
     }
   }
 
@@ -166,15 +166,16 @@ struct BrowseView: View {
           Text("No matches", tableName: "Browse"), kind: .noResults,
           message: Text("No novel in these catalogs matches. Try fewer words or clear the filters.", tableName: "Browse"), identifier: BrowseAccessibilityID.noResults)
       } else {
-        BrowseList(hits: listing.hits, model: model, navigate: navigate, row: BrowseAccessibilityID.resultRow)
-          .accessibilityIdentifier(BrowseAccessibilityID.resultsSection)
+        BrowseList(hits: listing.hits, model: model, navigate: navigate)
+          .accessibilityElement(children: .contain)
+          .accessibilityIdentifier(BrowseAccessibilityID.allSection)
         CatalogMoreFooter(pager: model.results)
       }
     }
   }
 
   @ViewBuilder
-  private var homeContent: some View {
+  private var novels: some View {
     switch model.home {
     case .loading:
       ProgressView().frame(maxWidth: .infinity, minHeight: 160).accessibilityIdentifier(BrowseAccessibilityID.loading)
@@ -203,126 +204,65 @@ struct BrowseView: View {
           .accessibilityIdentifier(BrowseAccessibilityID.emptyMirrorRefresh)
         }
       } else {
-        if !home.recent.isEmpty { recent(home.recent) }
-        if !home.facets.genres.isEmpty {
-          labels(
-            Text("Genres", tableName: "Browse"), home.facets.genres, section: BrowseAccessibilityID.genresSection, row: BrowseAccessibilityID.genre,
-            select: { NovelGenre(rawValue: $0).map(model.select(genre:)) })
-        }
-        if !home.facets.tags.isEmpty {
-          labels(
-            Text("Tags", tableName: "Browse"), home.facets.tags, symbol: BrowseText.tagSymbol, section: BrowseAccessibilityID.tagsSection,
-            row: BrowseAccessibilityID.tag, select: model.select(tag:))
-        }
-        allNovels
+        results
       }
-    }
-  }
-
-  @ViewBuilder
-  private var allNovels: some View {
-    switch model.all.listing {
-    case .none, .loading?: EmptyView()
-    case .failed(let error)?:
-      ShadowContentUnavailable(Text("The catalogs couldn’t be read", tableName: "Browse"), kind: .error, message: error.text, identifier: BrowseAccessibilityID.failed)
-    case .loaded(let listing)?:
-      VStack(alignment: .leading, spacing: Spacing.space2) {
-        ShadowSectionHeader(Text("All novels", tableName: "Browse"))
-        BrowseList(hits: listing.hits, model: model, navigate: navigate, row: BrowseAccessibilityID.novelRow)
-        CatalogMoreFooter(pager: model.all)
-      }
-      .accessibilityElement(children: .contain)
-      .accessibilityIdentifier(BrowseAccessibilityID.allSection)
-    }
-  }
-
-  private var recentWidth: CGFloat { dynamicTypeSize.isAccessibilitySize ? 208 : 104 }
-
-  private func recent(_ hits: [CatalogSearchHit]) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      ShadowSectionHeader(Text("Recently updated", tableName: "Browse"))
-      ScrollView(.horizontal) {
-        LazyHStack(alignment: .top, spacing: Spacing.space3) {
-          ForEach(hits, id: \.rowKey) { hit in
-            Button {
-              navigate(.novel(source: hit.source, novel: hit.entry.id))
-            } label: {
-              VStack(alignment: .leading, spacing: Spacing.space1) {
-                CoverView(request: hit.coverRequest)
-                  .frame(width: recentWidth)
-                Text(verbatim: hit.entry.title).shadowFont(.footnote).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
-                Text("Ch. \(hit.entry.chapters)", tableName: "Browse").shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-                if let updated = hit.updatedAt {
-                  Text(updated, format: .relative(presentation: .named)).shadowFont(.caption).foregroundStyle(ShadowColor.textSecondary)
-                }
-              }
-              .frame(width: recentWidth, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .accessibilityElement(children: .combine)
-            .accessibilityIdentifier(BrowseAccessibilityID.recentRow(source: hit.source, novel: hit.entry.id.text))
-          }
-        }
-      }
-      .scrollIndicators(.hidden)
-      .scrollsToPageEdges()
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(BrowseAccessibilityID.recentSection)
-  }
-
-  private func labels(
-    _ title: Text, _ labels: [CatalogLabelCount], symbol: String? = nil, section: String, row: @escaping (String) -> String, select: @escaping (String) -> Void
-  ) -> some View {
-    VStack(alignment: .leading, spacing: Spacing.space2) {
-      ShadowSectionHeader(title)
-      ShadowFlowLayout {
-        ForEach(labels.prefix(BrowseModel.labelLimit), id: \.label) { item in
-          ShadowTag(BrowseText.label(item), systemImage: symbol, identifier: row(item.label)) { select(item.label) }
-        }
-      }
-    }
-    .accessibilityElement(children: .contain)
-    .accessibilityIdentifier(section)
-  }
-
-  private var filterBar: some View {
-    VStack(alignment: .leading, spacing: 0) {
-      refreshStatus
-      CatalogFilterBar(filters: $model.filters, facets: model.home.value?.facets ?? .empty)
     }
   }
 
   @ToolbarContentBuilder
   private var toolbar: some ToolbarContent {
     ToolbarItem(placement: .primaryAction) {
-      Button {
-        model.addingCatalog = true
+      Menu {
+        Group {
+          Button {
+            model.addingCatalog = true
+          } label: {
+            Label {
+              Text("Add Catalog", tableName: "Browse")
+            } icon: {
+              Image(systemName: "plus")
+            }
+          }
+          .accessibilityIdentifier(BrowseAccessibilityID.addCatalog)
+          Button(action: refresh) {
+            Label {
+              Text("Refresh", tableName: "Browse")
+            } icon: {
+              Image(systemName: "arrow.clockwise")
+            }
+          }
+          .disabled(!canRefresh)
+          .accessibilityIdentifier(BrowseAccessibilityID.refresh)
+        }
+        .shadowMenuContent()
       } label: {
         Label {
-          Text("Add Catalog", tableName: "Browse")
+          Text("More", tableName: "Browse")
         } icon: {
-          Image(systemName: "plus")
+          Image(systemName: "ellipsis")
         }
       }
       .shadowBarItem()
-      .accessibilityIdentifier(BrowseAccessibilityID.addCatalog)
+      .accessibilityIdentifier(BrowseAccessibilityID.menu)
     }
-    ToolbarItem(placement: .primaryAction) {
-      Button {
-        Task { await model.refreshShown() }
-      } label: {
-        Label {
-          Text("Refresh", tableName: "Browse")
-        } icon: {
-          Image(systemName: "arrow.clockwise")
-        }
-      }
+  }
+
+  private var canRefresh: Bool { !model.isRefreshing && !model.allSources.isEmpty }
+
+  private func refresh() {
+    Task { await model.refreshShown() }
+  }
+
+  /// A menu builds its items only once it opens, so a shortcut on one of them would not answer before that.
+  private var refreshShortcut: some View {
+    Button(action: refresh) { Text("Refresh", tableName: "Browse") }
       .keyboardShortcut("r", modifiers: .command)
-      .shadowBarItem()
-      .disabled(model.isRefreshing || model.allSources.isEmpty)
-      .accessibilityIdentifier(BrowseAccessibilityID.refresh)
-    }
+      .focusable(false)
+      .disabled(!canRefresh)
+      .opacity(0)
+      .accessibilityHidden(true)
+      .accessibilityIdentifier(BrowseAccessibilityID.refreshShortcut)
+      .allowsHitTesting(false)
   }
 }
 
@@ -330,7 +270,6 @@ private struct BrowseList: View {
   let hits: [CatalogSearchHit]
   let model: BrowseModel
   let navigate: (BrowseRoute) -> Void
-  let row: (_ source: UUID, _ novel: String) -> String
 
   var body: some View {
     ShadowGroupedSection {
@@ -342,7 +281,7 @@ private struct BrowseList: View {
             BrowseRow(hit: hit, sourceName: model.allSources.count > 1 ? model.source(hit.source)?.name : nil, isInLibrary: model.isInLibrary(hit.entry.id))
           }
           .buttonStyle(.shadowRow)
-          .accessibilityIdentifier(row(hit.source, hit.entry.id.text))
+          .accessibilityIdentifier(BrowseAccessibilityID.novelRow(source: hit.source, novel: hit.entry.id.text))
           if hit.rowKey != hits.last?.rowKey { Divider() }
         }
       }
@@ -356,18 +295,35 @@ private struct BrowseRow: View {
   let isInLibrary: Bool
 
   var body: some View {
-    HStack(spacing: Spacing.space3) {
-      CoverView(request: hit.coverRequest, cornerRadius: Radius.sm).frame(width: 48)
-      VStack(alignment: .leading, spacing: Spacing.space05) {
-        Text(verbatim: hit.entry.title).shadowFont(.body).foregroundStyle(ShadowColor.textPrimary).lineLimit(2).multilineTextAlignment(.leading)
+    HStack(alignment: .top, spacing: Spacing.space3) {
+      CoverView(request: hit.coverRequest, cornerRadius: Radius.md).frame(width: 81)
+      VStack(alignment: .leading, spacing: Spacing.space1) {
+        Text(verbatim: hit.entry.title).shadowFont(.headline).foregroundStyle(ShadowColor.textPrimary).lineLimit(2)
         BrowseText.byline(hit.entry, sourceName: sourceName).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(2)
+        if let description = hit.entry.description {
+          Text(verbatim: description).shadowFont(.footnote).foregroundStyle(ShadowColor.textSecondary).lineLimit(2)
+        }
+        HStack(spacing: Spacing.space3) {
+          if let updated = hit.updatedAt {
+            Text(updated, format: Date.RelativeFormatStyle(presentation: .named, capitalizationContext: .beginningOfSentence)).foregroundStyle(ShadowColor.textTertiary)
+          }
+          if isInLibrary {
+            Label {
+              Text("In Library", tableName: "Browse")
+            } icon: {
+              Image(systemName: "checkmark")
+            }
+            .labelIconToTitleSpacing(Spacing.space1)
+            .foregroundStyle(ShadowColor.successText)
+          }
+        }
+        .shadowFont(.caption)
       }
-      Spacer(minLength: 0)
-      if isInLibrary { ShadowBadge(Text("In Library", tableName: "Browse"), intent: .success) }
+      .multilineTextAlignment(.leading)
+      .frame(maxWidth: .infinity, alignment: .leading)
     }
     .padding(.horizontal, Spacing.space4)
-    .padding(.vertical, Spacing.space2)
-    .frame(maxWidth: .infinity, minHeight: ShadowMetrics.tapTarget, alignment: .leading)
+    .padding(.vertical, Spacing.space3)
     .contentShape(Rectangle())
   }
 }
@@ -380,6 +336,7 @@ enum BrowseText {
     var parts = [String]()
     if let author = entry.author { parts.append(author) }
     parts.append(String(localized: "\(entry.chapters) chapters", table: "Browse"))
+    if let genre = entry.genres.first { parts.append(genre.rawValue) }
     if entry.status == .completed { parts.append(String(localized: "Completed", table: "Browse")) }
     if let sourceName { parts.append(sourceName) }
     return Text(verbatim: parts.joined(separator: " · "))

@@ -18,9 +18,17 @@ nonisolated enum LibraryAccessibilityID {
   static let clearSearch = "reader.library.grid.clear-search"
   static let alertOK = "reader.library.alert.ok"
 
-  static let continueCard = "reader.library.continue.card"
-  static let continueResume = "reader.library.continue.resume"
+  static let optionsClose = "reader.library.options.close"
+  static let optionsDetails = "reader.library.options.details"
+  static let optionsFinish = "reader.library.options.finish"
+  static let optionsReading = "reader.library.options.reading"
+  static let optionsFollow = "reader.library.options.follow"
+  static let optionsShelves = "reader.library.options.shelves"
+  static let optionsManageShelves = "reader.library.options.manage-shelves"
+  static let optionsRemoveDownload = "reader.library.options.remove-download"
+  static let optionsRemove = "reader.library.options.remove"
 
+  static let menuDetails = "reader.library.item-menu.details"
   static let menuFinish = "reader.library.item-menu.finish"
   static let menuReading = "reader.library.item-menu.reading"
   static let menuShelves = "reader.library.item-menu.shelves"
@@ -79,6 +87,8 @@ nonisolated enum LibraryAccessibilityID {
 
   static let gridRowBase = "reader.library.grid.novel"
   static let listRowBase = "reader.library.list.novel"
+  static let optionsBase = "reader.library.grid.options"
+  static let optionsShelfBase = "reader.library.options.shelf"
   static let menuShelfBase = "reader.library.item-menu.shelf"
   static let shelfChipBase = "reader.library.shelves.shelf"
   static let manageShelfBase = "reader.library.manage-shelves.shelf"
@@ -99,6 +109,8 @@ nonisolated enum LibraryAccessibilityID {
 
   static func gridRow(novel: String) -> String { "\(gridRowBase).row.\(RowKey.make(novel))" }
   static func listRow(novel: String) -> String { "\(listRowBase).row.\(RowKey.make(novel))" }
+  static func options(novel: String) -> String { "\(optionsBase).row.\(RowKey.make(novel))" }
+  static func optionsShelf(_ shelf: UUID) -> String { "\(optionsShelfBase).row.\(RowKey.make(shelf))" }
   static func menuShelf(_ shelf: UUID) -> String { "\(menuShelfBase).row.\(RowKey.make(shelf))" }
   static func shelfChip(_ shelf: UUID) -> String { "\(shelfChipBase).row.\(RowKey.make(shelf))" }
   static func manageShelf(_ shelf: UUID) -> String { "\(manageShelfBase).row.\(RowKey.make(shelf))" }
@@ -134,8 +146,16 @@ nonisolated enum LibraryAccessibilityID {
     noMatches,
     clearSearch,
     alertOK,
-    continueCard,
-    continueResume,
+    optionsClose,
+    optionsDetails,
+    optionsFinish,
+    optionsReading,
+    optionsFollow,
+    optionsShelves,
+    optionsManageShelves,
+    optionsRemoveDownload,
+    optionsRemove,
+    menuDetails,
     menuFinish,
     menuReading,
     menuShelves,

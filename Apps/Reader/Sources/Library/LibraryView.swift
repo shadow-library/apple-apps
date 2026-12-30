@@ -28,9 +28,6 @@ struct LibraryView: View {
         if let shelves = model.shelves.state.value, !shelves.shelves.isEmpty {
           ShelfChips(shelves: shelves, selection: Binding(get: { model.activeShelf }, set: { model.shelf = $0 }))
         }
-        if model.showsContinueReading, let entry = model.continueReading.state.value ?? nil {
-          ContinueReadingCard(entry: entry, content: model.context.content, open: hooks.openReader, navigate: navigate)
-        }
         content
       }
       .padding(.horizontal, Spacing.space4)
@@ -46,6 +43,9 @@ struct LibraryView: View {
     .task(id: model.listLoad) { await model.observeList() }
     .task(id: model.search) { await model.runSearch() }
     .removesFromLibrary($model.removing) { await model.remove($0) }
+    .sheet(item: $model.options) { options in
+      LibraryItemSheet(options: options, context: model.context) { navigate(.novel(options.id)) }
+    }
     .sheet(isPresented: $model.managingShelves) {
       ManageShelvesSheet(library: model.context.library)
     }
@@ -72,7 +72,8 @@ struct LibraryView: View {
       if model.isLibraryEmpty {
         emptyLibrary
       } else if let items = model.shownItems, !items.isEmpty {
-        LibraryItems(items: items, layout: model.layout, shelves: model.shelves.state.value?.shelves ?? [], model: model, navigate: navigate)
+        LibraryItems(
+          items: items, layout: model.layout, shelves: model.shelves.state.value?.shelves ?? [], model: model, open: open, showDetails: { navigate(.novel($0)) })
       } else if model.isSearching {
         ShadowContentUnavailable(
           Text("No matches", tableName: "Library"), kind: .noResults,
@@ -90,6 +91,11 @@ struct LibraryView: View {
           Text("Nothing here yet", tableName: "Library"), systemImage: "books.vertical", message: emptyFilterMessage, identifier: LibraryAccessibilityID.emptyFilter)
       }
     }
+  }
+
+  private func open(_ item: LibraryEntry) {
+    guard item.isOnDevice else { return navigate(.novel(item.work.novel)) }
+    hooks.openReader(item.work.novel, item.progress?.currentAnchor)
   }
 
   private var emptyFilterMessage: Text {
@@ -232,6 +238,29 @@ extension View {
     } message: { item in
       Text(
         "“\(item.work.title)” and its bookmarks leave your library on every device. Its downloaded text is removed from this device; on your other devices it stays until you remove it in Storage. Your reading place is kept.",
+        tableName: "Library")
+    }
+  }
+
+  func removesDownload(_ removing: Binding<LibraryEntry?>, remove: @escaping () async -> Void) -> some View {
+    shadowAlert(
+      Text("Remove this download?", tableName: "Library"),
+      isPresented: Binding(get: { removing.wrappedValue != nil }, set: { if !$0 { removing.wrappedValue = nil } }), presenting: removing.wrappedValue
+    ) { _ in
+      Button(role: .destructive) {
+        Task { await remove() }
+      } label: {
+        Text("Remove Download", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadConfirm)
+      Button(role: .cancel) {
+      } label: {
+        Text("Cancel", tableName: "Library")
+      }
+      .accessibilityIdentifier(LibraryAccessibilityID.removeDownloadCancel)
+    } message: { item in
+      Text(
+        "This removes the downloaded text and images of “\(item.work.title)”. Your reading place and bookmarks are kept. You can download it again from its catalog, or import its file again.",
         tableName: "Library")
     }
   }

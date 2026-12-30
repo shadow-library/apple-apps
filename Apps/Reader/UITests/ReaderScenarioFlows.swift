@@ -44,7 +44,7 @@
             try context.requirePresent(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights), because: "the scenario downloaded both novels")
           },
           Step("Open a novel", expected: "Its page lists its chapters.") { context in
-            try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+            try context.openBookDetails(of: ReaderFlows.harborLights)
             try context.waitFor(LibraryAccessibilityID.chapterRow(chapter: "c2"))
           },
           Step("Mark it as finished", expected: "The page's menu holds the library's commands, and now offers to mark it as being read.") { context in
