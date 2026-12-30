@@ -22,9 +22,10 @@
             try context.waitFor(LibraryAccessibilityID.galleryDescription)
             try context.waitFor(LibraryAccessibilityID.galleryPictureRow(0))
           },
-          Step("Zoom in", expected: "The picture fills the screen and can be magnified.") { context in
+          Step("Zoom in", expected: "The picture fills the screen, can be magnified and offers to be saved.") { context in
             try context.tap(LibraryAccessibilityID.galleryPictureRow(0))
             try context.waitFor(ReaderAccessibilityID.zoomImage)
+            try context.waitFor(ReaderAccessibilityID.zoomSave)
           },
           Step("Show later chapters", expected: "The pen joins the items and the button is gone.") { context in
             try context.confirmSheet(ReaderAccessibilityID.zoomClose)

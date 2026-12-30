@@ -35,6 +35,8 @@ let project = Project.app(
       ]
     ],
     "LSSupportsOpeningDocumentsInPlace": true,
+    // The share sheet's Save Image stops an app that does not say why.
+    "NSPhotoLibraryAddUsageDescription": "Shadow Reader saves a novel’s picture to your photos when you ask it to.",
   ],
   capabilities: [
     .iCloud(),

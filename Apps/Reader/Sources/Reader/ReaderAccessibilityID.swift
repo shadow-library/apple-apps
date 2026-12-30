@@ -52,6 +52,7 @@ nonisolated enum ReaderAccessibilityID {
   static let contentsClose = "reader.reader.contents.close"
   static let zoomImage = "reader.reader.zoom.image"
   static let zoomClose = "reader.reader.zoom.close"
+  static let zoomSave = "reader.reader.zoom.save"
   static let footnoteText = "reader.reader.footnote.text"
   static let footnoteClose = "reader.reader.footnote.close"
 
@@ -136,6 +137,7 @@ nonisolated enum ReaderAccessibilityID {
     contentsClose,
     zoomImage,
     zoomClose,
+    zoomSave,
     footnoteText,
     footnoteClose,
     wikiDone,

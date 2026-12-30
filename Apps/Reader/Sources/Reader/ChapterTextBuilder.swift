@@ -440,7 +440,7 @@ nonisolated private struct Builder {
 
   private mutating func appendImage(_ image: ChapterImage, alt: String) {
     guard let picture = ChapterImages.image(from: image.data) else { return }
-    let attachment = FittedImageAttachment(image: picture, label: Self.description(alt))
+    let attachment = FittedImageAttachment(image: picture, data: image.data, label: Self.description(alt))
     let attachmentText = NSMutableAttributedString(attachment: attachment)
     attachmentText.addAttributes(
       attributes(font: body(), color: style.palette.text, paragraph: pictureStyle(after: alt.isEmpty ? 1.2 : 0.4)),
@@ -579,10 +579,12 @@ nonisolated final class FittedImageAttachment: NSTextAttachment {
   static let pageShare: CGFloat = 0.8
 
   let label: String
+  private let data: Data
   private let natural: CGSize
 
-  init(image: PlatformImage, label: String) {
+  init(image: PlatformImage, data: Data, label: String) {
     natural = image.size
+    self.data = data
     self.label = label
     super.init(data: nil, ofType: nil)
     self.image = image
@@ -596,6 +598,7 @@ nonisolated final class FittedImageAttachment: NSTextAttachment {
   }
 
   var picture: PlatformImage? { image }
+  var file: PictureFile { PictureFile(data: data, label: label) }
 
   func fitted(width: CGFloat, height: CGFloat?) -> CGRect {
     guard natural.width > 0, natural.height > 0, width > 0 else { return .zero }

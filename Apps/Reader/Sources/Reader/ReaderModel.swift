@@ -95,6 +95,7 @@ nonisolated enum PlaceIntent: Equatable, Sendable {
 
 struct ZoomedImage: Identifiable {
   let image: PlatformImage
+  let file: PictureFile
   let label: String
   let id = UUID()
 }
@@ -543,7 +544,7 @@ final class ReaderModel {
 
   func zoom(_ attachment: FittedImageAttachment) {
     guard let image = attachment.picture else { return }
-    zoomedImage = ZoomedImage(image: image, label: attachment.label)
+    zoomedImage = ZoomedImage(image: image, file: attachment.file, label: attachment.label)
   }
 
   func setMode(_ mode: ReadingMode) {

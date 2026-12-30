@@ -187,6 +187,7 @@ extension BookImageRecord {
 
   fileprivate func zoomed(in content: ContentReads, caption: String?) async -> ZoomedImage? {
     guard let data = try? await content.data(of: self), let image = PlatformImage(data: data) else { return nil }
-    return ZoomedImage(image: image, label: caption ?? String(localized: "Image", table: "Library"))
+    let label = caption ?? String(localized: "Image", table: "Library")
+    return ZoomedImage(image: image, file: PictureFile(data: data, label: label), label: label)
   }
 }

@@ -711,6 +711,16 @@
         }
       }
     },
+    "Picture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture"
+          }
+        }
+      }
+    },
     "Place in the novel": {
       "localizations": {
         "en": {
@@ -807,6 +817,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Save"
+          }
+        }
+      }
+    },
+    "Save Picture…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Picture…"
+          }
+        }
+      }
+    },
+    "Save or Share": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save or Share"
           }
         }
       }
@@ -927,6 +957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The novel is complete. Mark it as finished in your library?"
+          }
+        }
+      }
+    },
+    "The picture couldn’t be saved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The picture couldn’t be saved"
           }
         }
       }

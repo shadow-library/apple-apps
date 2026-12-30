@@ -51,6 +51,7 @@ struct ZoomedImageView: View {
   var body: some View {
     ZoomingPicture(zoomed: zoomed, reduceMotion: reduceMotion)
       .ignoresSafeArea()
+      .modifier(PictureSaving(file: zoomed.file))
       .shadowSheetHeader(
         Text(verbatim: zoomed.label), contentInsets: .none,
         cancel: ShadowSheetCancel(Text("Close", tableName: "Reader"), identifier: ReaderAccessibilityID.zoomClose) { dismiss() }
@@ -58,6 +59,55 @@ struct ZoomedImageView: View {
       #if os(macOS)
         .frame(minWidth: 520, minHeight: 480)
       #endif
+  }
+}
+
+/// A Mac saves the picture where its owner says. An iPhone or iPad hands it to the share sheet, which saves it to Photos or Files.
+private struct PictureSaving: ViewModifier {
+  let file: PictureFile
+  #if os(macOS)
+    @State private var isSaving = false
+    @State private var hasFailed = false
+  #else
+    @State private var shared: URL?
+  #endif
+
+  func body(content: Content) -> some View {
+    #if os(macOS)
+      content
+        .toolbar {
+          ToolbarItem(placement: .confirmationAction) {
+            Button {
+              isSaving = true
+            } label: {
+              Text("Save Picture…", tableName: "Reader")
+            }
+            .keyboardShortcut("s")
+            .accessibilityIdentifier(ReaderAccessibilityID.zoomSave)
+          }
+        }
+        .fileExporter(isPresented: $isSaving, document: file, contentType: file.type, defaultFilename: file.name) { result in
+          if case .failure(let error) = result, (error as? CocoaError)?.code != .userCancelled { hasFailed = true }
+        }
+        .shadowAlert(Text("The picture couldn’t be saved", tableName: "Reader"), isPresented: $hasFailed) {
+          Button {
+          } label: {
+            Text("OK", tableName: "Reader")
+          }
+        }
+    #else
+      content
+        .toolbar {
+          ToolbarItem(placement: .primaryAction) {
+            if let shared {
+              ShareLink(item: shared) { Label(title: { Text("Save or Share", tableName: "Reader") }, icon: { Image(systemName: "square.and.arrow.up") }) }
+                .accessibilityIdentifier(ReaderAccessibilityID.zoomSave)
+            }
+          }
+        }
+        .task { shared = try? await file.writeForSharing() }
+        .onDisappear { if let shared { try? FileManager.default.removeItem(at: shared.deletingLastPathComponent()) } }
+    #endif
   }
 }
 
