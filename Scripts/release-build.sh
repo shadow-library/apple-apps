@@ -17,6 +17,7 @@ marketing_version="${TUIST_MARKETING_VERSION:-1.0.0}"
 build_number="${TUIST_BUILD_NUMBER:-}"
 encryption="${TUIST_USES_NON_EXEMPT_ENCRYPTION:-}"
 upload=false
+install=false
 register_device=false
 allow_dirty=false
 dry_run=false
@@ -25,9 +26,11 @@ bank_message_pilot=0
 
 usage() {
   cat <<EOF
-Archive an app's Release build for iPhone and iPad and export it signed for App Store Connect, ready for TestFlight.
+Archive an app's Release build for iPhone and iPad and export it signed for App Store Connect, ready for TestFlight, or install it on this Mac.
 
-Usage: mise run release:ios -- --app <App> [options]
+Usage: mise upload-<app>     Upload to TestFlight, declaring non-exempt encryption
+       mise install-<app>    Put the app in this Mac's Applications folder and open it
+       mise run release:ios -- --app <App> [options]
 
 The workspace is generated with the store-build variables (README, Store builds) for this one archive and generated again afterwards with the
 environment you started with, so the development build comes back. The archive goes to Xcode's Archives folder, where Organizer lists it; the
@@ -43,6 +46,9 @@ Options:
   --encryption true|false      Written as ITSAppUsesNonExemptEncryption (default: TUIST_USES_NON_EXEMPT_ENCRYPTION). Left out, App Store
                                Connect asks the export-compliance question before the build can be tested
   --upload                     Upload to App Store Connect instead of only exporting the .ipa
+  --install                    Build for this Mac instead, signed for development, and replace the copy in Applications. It uses iCloud's
+                               production environment, as TestFlight builds do, registers this Mac with the team if it must, and takes a
+                               checkout with uncommitted changes
   --bank-message-pilot         Include Accrue’s bank message import in an internal-only TestFlight build
   --register-device            First build once for the iPhone connected to this Mac, which registers it with the team. Automatic signing
                                archives with a development profile, which Apple issues only once the team has a registered device
@@ -83,6 +89,7 @@ parse() {
     --build) build_number="${2:-}"; shift 2 ;;
     --encryption) encryption="${2:-}"; shift 2 ;;
     --upload) upload=true; shift ;;
+    --install) install=true; allow_dirty=true; shift ;;
     --bank-message-pilot) bank_message_pilot=1; shift ;;
     --register-device) register_device=true; shift ;;
     --allow-dirty) allow_dirty=true; shift ;;
@@ -96,6 +103,8 @@ parse() {
 validate() {
   [[ -n "$app" ]] || fail "--app is required: one of $SHIPPING_APPS"
   [[ " $SHIPPING_APPS " == *" $app "* ]] || fail "--app must be one of $SHIPPING_APPS, not '$app'"
+  ! $install || ! $upload || fail "--install and --upload cannot be combined"
+  ! $install || ! $register_device || fail "--register-device is for an iPhone build; --install registers this Mac by itself"
   [[ "$bank_message_pilot" == 0 || "$app" == Accrue ]] || fail "--bank-message-pilot requires --app Accrue"
   [[ "$team" =~ $TEAM_PATTERN ]] || fail "--team must be ten capital letters and digits, not '$team'"
   [[ -n "$build_number" ]] || build_number="$(date -u +%Y%m%d).$((10#$(date -u +%H) * 60 + 10#$(date -u +%M)))"
@@ -211,16 +220,21 @@ register() {
 }
 
 archive() {
-  step "Archiving $app for iOS (Release) to $archive_path"
-  local auth=()
+  local destination='generic/platform=iOS' auth=()
   while IFS= read -r line; do auth+=("$line"); done < <(authentication)
+  if $install; then
+    destination="platform=macOS,arch=$(uname -m)"
+    auth+=(-allowProvisioningDeviceRegistration)
+    run rm -rf "$archive_path"
+  fi
+  step "Archiving $app for $destination (Release) to $archive_path"
   run mkdir -p "$(dirname "$archive_path")"
   if $dry_run; then
-    run xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
+    run xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination "$destination" \
       -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"}
     return 0
   fi
-  xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination 'generic/platform=iOS' \
+  xcodebuild archive -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination "$destination" \
     -archivePath "$archive_path" -allowProvisioningUpdates ${auth[@]+"${auth[@]}"} >"$output_dir/archive.log" 2>&1 ||
     fail "the archive failed; the last lines of $output_dir/archive.log:
 $(grep -E 'error:|BUILD FAILED|ARCHIVE FAILED' "$output_dir/archive.log" | tail -n 15)
@@ -234,10 +248,11 @@ check_archive() {
   local bundle
   bundle="$(find "$info" -maxdepth 1 -name '*.app' -print -quit)"
   [[ -n "$bundle" ]] || fail "the archive holds no app under $info"
-  local id version build
-  id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$bundle/Info.plist")"
-  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$bundle/Info.plist")"
-  build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$bundle/Info.plist")"
+  local plist="$bundle/Info.plist" id version build
+  ! $install || plist="$bundle/Contents/Info.plist"
+  id="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")"
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")"
+  build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")"
   [[ "$id" == com.shadow.apps.* ]] || fail "the archive is $id, not the Release com.shadow.apps.<app> id"
   [[ "$version" == "$marketing_version" && "$build" == "$build_number" ]] ||
     fail "the archive is $version ($build), not $marketing_version ($build_number); was the workspace generated with these variables?"
@@ -247,30 +262,35 @@ check_archive() {
 export_archive() {
   local destination=export
   $upload && destination=upload
-  step "Exporting for App Store Connect ($destination)"
+  if $install; then step "Signing for this Mac"; else step "Exporting for App Store Connect ($destination)"; fi
   local options="$output_dir/ExportOptions.plist"
   local internal_only=false
   [[ "$bank_message_pilot" == 0 ]] || internal_only=true
+  local method="  <key>method</key>
+  <string>app-store-connect</string>
+  <key>testFlightInternalTestingOnly</key>
+  <$internal_only/>
+  <key>manageAppVersionAndBuildNumber</key>
+  <false/>
+  <key>uploadSymbols</key>
+  <true/>"
+  ! $install || method="  <key>method</key>
+  <string>debugging</string>
+  <key>iCloudContainerEnvironment</key>
+  <string>Production</string>"
   if ! $dry_run; then
     cat >"$options" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
-  <key>method</key>
-  <string>app-store-connect</string>
-  <key>testFlightInternalTestingOnly</key>
-  <$internal_only/>
+$method
   <key>destination</key>
   <string>$destination</string>
   <key>teamID</key>
   <string>$team</string>
   <key>signingStyle</key>
   <string>automatic</string>
-  <key>manageAppVersionAndBuildNumber</key>
-  <false/>
-  <key>uploadSymbols</key>
-  <true/>
 </dict>
 </plist>
 EOF
@@ -291,7 +311,7 @@ $(signing_hint "$output_dir/export.log")"
 
 check_export() {
   $dry_run && return 0
-  $upload && return 0
+  if $upload || $install; then return 0; fi
   step "Checking the exported entitlements"
   local ipa
   ipa="$(find "$output_dir" -maxdepth 1 -name '*.ipa' -print -quit)"
@@ -308,10 +328,45 @@ check_export() {
   printf '  %s\n' "$ipa"
 }
 
+fail_if_running() {
+  ! pgrep -qf "^/Applications/[^/]+\.app/Contents/MacOS/$app( |\$)" || fail "quit $app first; it is open from the Applications folder"
+}
+
+install_app() {
+  $install || return 0
+  if $dry_run; then
+    step "Replacing the app in Applications and opening it"
+    return 0
+  fi
+  local bundle="$output_dir/$app.app" name target
+  [[ -d "$bundle" ]] || fail "the export wrote no $app.app to $output_dir"
+  codesign --verify --deep --strict -R="anchor apple generic and certificate leaf[subject.OU] = $team" "$bundle" || fail "the exported app is not signed by team $team"
+  local environment
+  environment="$(codesign -d --entitlements - --xml "$bundle" 2>/dev/null | plutil -extract 'com\.apple\.developer\.icloud-container-environment' raw -o - - 2>/dev/null || true)"
+  [[ "$environment" == Production ]] || fail "the exported app would use iCloud's ${environment:-default} environment, not the one TestFlight builds sync through"
+  name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$bundle/Contents/Info.plist")"
+  target="/Applications/$name.app"
+  if [[ -e "$target" ]]; then
+    local held
+    held="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$target/Contents/Info.plist" 2>/dev/null || true)"
+    [[ "$held" == com.shadow.apps.* ]] || fail "$target is another app (${held:-no bundle identifier}), so it was left alone"
+  fi
+  fail_if_running
+  step "Installing $target"
+  rm -rf "$target"
+  ditto "$bundle" "$target"
+  rm -rf "$archive_path" "$bundle"
+  open "$target"
+}
+
 summary() {
   step "Done"
   if $dry_run; then
     printf 'Nothing was run.\n'
+    return 0
+  fi
+  if $install; then
+    printf 'Installed %s %s (%s).\n' "$app" "$marketing_version" "$build_number"
     return 0
   fi
   printf 'Archive: %s\n' "$archive_path"
@@ -331,7 +386,11 @@ main() {
   validate
   output_dir="$OUTPUT_ROOT/$app/$marketing_version-$build_number"
   archive_path="$ARCHIVES_ROOT/$(date +%Y-%m-%d)/$app $marketing_version ($build_number).xcarchive"
-  if [[ -e "$archive_path" ]] && ! $dry_run; then
+  if $install; then
+    output_dir="$OUTPUT_ROOT/$app/mac"
+    archive_path="$output_dir/$app.xcarchive"
+    $dry_run || fail_if_running
+  elif [[ -e "$archive_path" ]] && ! $dry_run; then
     fail "an archive of $app $marketing_version ($build_number) already exists: $archive_path"
   fi
   trap restore_workspace EXIT
@@ -341,6 +400,7 @@ main() {
   check_archive
   export_archive
   check_export
+  install_app
   summary
 }
 
