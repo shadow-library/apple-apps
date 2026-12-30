@@ -1,3 +1,4 @@
+import ImageIO
 import ShadowCore
 import ShadowUITesting
 import XCTest
@@ -7,6 +8,7 @@ enum ReaderFlows {
   static let empty = UITestLaunch(scenario: "empty")
   static let welcome = UITestLaunch(scenario: "welcome")
   static let library = UITestLaunch(scenario: "library")
+  static let darkLibrary = UITestLaunch(scenario: "library", appearance: .dark)
   static let catalog = UITestLaunch(scenario: "catalog")
   static let updateAvailable = UITestLaunch(scenario: "update-available")
   static let importReview = UITestLaunch(scenario: "import-review")
@@ -113,6 +115,41 @@ extension FlowContext {
     if exists(ReaderAccessibilityID.contents) { return }
     app.windows.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
     try waitFor(ReaderAccessibilityID.contents, file: file, line: line)
+  }
+
+  /// Drags a sheet by its header to its tallest height.
+  func growSheet(from identifier: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    let window = app.windows.firstMatch
+    let header = element(identifier)
+    try waitUntil("the sheet’s header", file: file, line: line) { header.exists }
+    let start = window.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: window.frame.midX, dy: header.frame.midY))
+    start.press(forDuration: 0.1, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)))
+    try waitUntil("the sheet to reach the top", file: file, line: line) { header.frame.midY < window.frame.height / 4 }
+  }
+
+  /// The system draws a sheet's background, which no element describes, so only the pixels tell a light sheet from a dark one.
+  func requireScreen(_ appearance: UITestLaunchOptions.Appearance, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try waitUntil("a \(appearance.rawValue) screen (\(reason))", timeout: Self.negativeTimeout, file: file, line: line) {
+      switch appearance {
+      case .light: self.averageBrightness() > 0.7
+      case .dark: self.averageBrightness() < 0.3
+      }
+    }
+  }
+
+  private func averageBrightness() -> Double {
+    guard let source = CGImageSourceCreateWithData(app.windows.firstMatch.screenshot().pngRepresentation as CFData, nil),
+      let image = CGImageSourceCreateImageAtIndex(source, 0, nil)
+    else { return 0 }
+    let side = 32
+    var pixels = [UInt8](repeating: 0, count: side * side)
+    pixels.withUnsafeMutableBytes { buffer in
+      let context = CGContext(
+        data: buffer.baseAddress, width: side, height: side, bitsPerComponent: 8, bytesPerRow: side, space: CGColorSpaceCreateDeviceGray(),
+        bitmapInfo: CGImageAlphaInfo.none.rawValue)
+      context?.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+    }
+    return pixels.reduce(0) { $0 + Double($1) } / Double(pixels.count) / 255
   }
 
   func searchFor(_ text: String, file: StaticString = #filePath, line: UInt = #line) throws {

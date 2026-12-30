@@ -106,6 +106,70 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
   }
 }
 
+nonisolated final class ReaderSheetThemeFlows: XCTestCase {
+  @MainActor
+  func testShouldDrawSheetsInThePagesTheme() throws {
+    try Flow(
+      id: "reader.sheets.theme", title: "Sheets over a light page are light in a dark app", app: ReaderFlows.app, tags: ["reading", "appearance"],
+      launch: ReaderFlows.darkLibrary, devices: [.phone],
+      steps: [
+        Step("Choose Paper", expected: "The page and the Appearance sheet turn light at once.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+          try context.tapFirst(of: [LibraryAccessibilityID.novelContinue, LibraryAccessibilityID.novelStart])
+          try context.waitFor(ReaderAccessibilityID.screen)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.appearance)
+          try context.tap(ReaderAccessibilityID.theme("paper"))
+          try context.requireScreen(.light, because: "the page is Paper")
+        },
+        Step("Contents", expected: "Dark chapter titles on a light sheet.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(ReaderAccessibilityID.appearanceDone)
+          try context.waitForAbsence(ReaderAccessibilityID.appearanceDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.contents)
+          try context.waitFor(ReaderAccessibilityID.contentsClose)
+        },
+        Step("Contents at full height", expected: "The sheet stays light.") { context in
+          try context.growSheet(from: ReaderAccessibilityID.contentsClose)
+          try context.requireScreen(.light, because: "the page is Paper")
+        },
+        Step("Bookmarks at full height", expected: "The sheet is light.") { context in
+          try context.tap(ReaderAccessibilityID.contentsClose)
+          try context.waitForAbsence(ReaderAccessibilityID.contentsClose)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.bookmarks)
+          try context.growSheet(from: ReaderAccessibilityID.bookmarksDone)
+          try context.requireScreen(.light, because: "the page is Paper")
+        },
+        Step("Add a bookmark", expected: "The sheet over the sheet is light too.") { context in
+          try context.tap(ReaderAccessibilityID.bookmarksAdd)
+          try context.waitFor(ReaderAccessibilityID.addBookmarkSave)
+          try context.requireScreen(.light, because: "the page is Paper")
+        },
+        Step("Choose Automatic", expected: "The page and the sheet follow the dark app again.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(ReaderAccessibilityID.addBookmarkCancel)
+          try context.waitForAbsence(ReaderAccessibilityID.addBookmarkSave)
+          try context.tap(ReaderAccessibilityID.bookmarksDone)
+          try context.waitForAbsence(ReaderAccessibilityID.bookmarksDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.appearance)
+          try context.tap(ReaderAccessibilityID.theme("system"))
+          try context.requireScreen(.dark, because: "Automatic follows the app")
+        },
+        Step("Back to the library", expected: "The app is dark after a Paper page too.") { context in
+          try context.tap(ReaderAccessibilityID.theme("paper"))
+          try context.tap(ReaderAccessibilityID.appearanceDone)
+          try context.waitForAbsence(ReaderAccessibilityID.appearanceDone)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.close)
+          try context.waitFor(LibraryAccessibilityID.novelSection)
+          try context.requireScreen(.dark, because: "only the reader follows the page")
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
 nonisolated final class ReaderSettingsTourFlows: XCTestCase {
   @MainActor
   func testShouldShowEverySettingsScreen() throws {

@@ -12,16 +12,18 @@ struct ReaderScreen: View {
   @Environment(\.dismiss) private var dismiss
   @Environment(\.openURL) private var openURL
   @Environment(\.scenePhase) private var scenePhase
-  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.colorSchemeContrast) private var contrast
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
   @ScaledMetric(relativeTo: .body) private var bodySize: CGFloat = 17
   @FocusState private var isFocused: Bool
+  private let appScheme: ColorScheme
   private let onClose: (() -> Void)?
 
-  init(request: ReaderRequest, context: ReaderContext, onClose: (() -> Void)? = nil) {
+  /// `appScheme` comes from outside the reader, whose own scheme is the page's: read here, Automatic would follow the theme it replaces.
+  init(request: ReaderRequest, context: ReaderContext, appScheme: ColorScheme, onClose: (() -> Void)? = nil) {
     _model = State(initialValue: ReaderModel(request: request, context: context))
+    self.appScheme = appScheme
     self.onClose = onClose
   }
 
@@ -30,7 +32,7 @@ struct ReaderScreen: View {
     content(palette: palette)
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background { palette.surface.color.ignoresSafeArea() }
-      .environment(\.colorScheme, palette.colorScheme)
+      .preferredColorScheme(palette.colorScheme)
       .accessibilityElement(children: .contain)
       .accessibilityIdentifier(ReaderAccessibilityID.screen)
       .focusedSceneValue(\.readerModel, model)
@@ -48,10 +50,10 @@ struct ReaderScreen: View {
       }
       .onChange(of: voiceOver) { _, isOn in model.chrome.isPinned = isOn }
       .sheet(item: $model.chrome.sheet) { sheet in
-        sheetContent(sheet).environment(\.colorScheme, palette.colorScheme)
+        sheetContent(sheet).preferredColorScheme(palette.colorScheme)
       }
       .sheet(item: $model.footnote) { footnote in
-        FootnoteSheet(footnote: footnote).environment(\.colorScheme, palette.colorScheme)
+        FootnoteSheet(footnote: footnote).preferredColorScheme(palette.colorScheme)
       }
       .zoomsImage($model.zoomedImage)
       .shadowAlert(
@@ -303,7 +305,7 @@ struct ReaderScreen: View {
   }
 
   private func palette(for theme: ReaderTheme) -> ReaderPalette {
-    ReaderPalette.resolve(theme, scheme: colorScheme, increasedContrast: contrast == .increased)
+    ReaderPalette.resolve(theme, scheme: appScheme, increasedContrast: contrast == .increased)
   }
 
   private func style(palette: ReaderPalette) -> ChapterStyle {

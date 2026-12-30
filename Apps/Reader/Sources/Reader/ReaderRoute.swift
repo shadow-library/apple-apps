@@ -13,6 +13,7 @@ private struct ReaderPresentation: ViewModifier {
   @Binding var request: ReaderRequest?
   let context: ReaderContext?
   @SceneStorage(Self.restorationKey) private var restored = ""
+  @Environment(\.colorScheme) private var colorScheme
 
   func body(content: Content) -> some View {
     content
@@ -34,7 +35,7 @@ private struct ReaderPresentation: ViewModifier {
 
   @ViewBuilder
   private func screen(_ request: ReaderRequest) -> some View {
-    if let context { ReaderScreen(request: request, context: context) { self.request = nil } }
+    if let context { ReaderScreen(request: request, context: context, appScheme: colorScheme) { self.request = nil } }
   }
 
   private func restore() {
