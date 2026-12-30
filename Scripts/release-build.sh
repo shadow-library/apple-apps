@@ -7,6 +7,7 @@ readonly WORKSPACE="$REPO_ROOT/ShadowLibrary.xcworkspace"
 readonly OUTPUT_ROOT="$REPO_ROOT/release-builds"
 readonly ARCHIVES_ROOT="$HOME/Library/Developer/Xcode/Archives"
 readonly SHIPPING_APPS="Reader Accrue NovelForge Folio"
+readonly PROFILES_ROOT="$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles"
 readonly DEFAULT_TEAM=FT4G63DT7K
 readonly TEAM_PATTERN='^[A-Z0-9]{10}$'
 readonly VERSION_PATTERN='^[0-9]+(\.[0-9]+){0,2}$'
@@ -48,8 +49,8 @@ Options:
                                compliance code Apple gives for approved documents, which no build carries yet
   --upload                     Upload to App Store Connect instead of only exporting the .ipa
   --install                    Build for this Mac instead, signed for development, and replace the copy in Applications. It uses iCloud's
-                               production environment, as TestFlight builds do, registers this Mac with the team if it must, and takes a
-                               checkout with uncommitted changes
+                               production environment, as TestFlight builds do, and takes a checkout with uncommitted changes. The first
+                               time, it builds once more to register this Mac with the team
   --bank-message-pilot         Include Accrue’s bank message import in an internal-only TestFlight build
   --register-device            First build once for the iPhone connected to this Mac, which registers it with the team. Automatic signing
                                archives with a development profile, which Apple issues only once the team has a registered device
@@ -178,6 +179,9 @@ not touch TestFlight or App Store builds. Then run this again; Xcode makes a new
   elif grep -q 'Developer Mode disabled' "$log"; then
     printf '%s\n' "The iPhone has Developer Mode off, so Xcode cannot build for it. Turn it on under Settings > Privacy & Security > Developer Mode (the
 iPhone restarts), or skip --register-device and add the iPhone's UDID under Devices at https://developer.apple.com/account/resources/devices/list."
+  elif $install && grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
+    printf '%s\n' "The team has no registered Mac, and Xcode did not register this one. Add it as a macOS device, with the UDID $(mac_udid), at
+https://developer.apple.com/account/resources/devices/list and run this again."
   elif grep -q 'has no devices from which to generate a provisioning profile' "$log"; then
     printf '%s\n' "The team has no registered device yet, and automatic signing needs one to make the development profile it archives with.
 Connect and unlock your iPhone and run this again with --register-device, or add its UDID under Devices at
@@ -208,15 +212,42 @@ connected_iphone() {
   return 1
 }
 
+mac_udid() {
+  system_profiler SPHardwareDataType | awk -F': ' '/Provisioning UDID/ { print $2 }'
+}
+
+mac_is_registered() {
+  local udid profile details
+  udid="$(mac_udid)"
+  [[ -n "$udid" ]] || return 1
+  for profile in "$PROFILES_ROOT"/*.provisionprofile; do
+    [[ -f "$profile" ]] || continue
+    details="$(security cms -D -i "$profile" 2>/dev/null)" || continue
+    [[ "$details" != *"<string>$team</string>"* || "$details" != *"<string>$udid</string>"* ]] || return 0
+  done
+  return 1
+}
+
+# Archiving builds for any Mac, so only a build for this one registers it.
 register() {
-  $register_device || return 0
-  step "Registering the connected iPhone with team $team"
-  local udid
-  udid="$(connected_iphone)" || fail "no paired iPhone is connected; connect and unlock it, trust this Mac, and run again"
-  printf '  %s\n' "$udid"
+  local destination
+  if $install; then
+    ! mac_is_registered || return 0
+    step "Registering this Mac with team $team"
+    destination="platform=macOS,arch=$(uname -m)"
+  elif $register_device; then
+    step "Registering the connected iPhone with team $team"
+    local udid
+    udid="$(connected_iphone)" || fail "no paired iPhone is connected; connect and unlock it, trust this Mac, and run again"
+    printf '  %s\n' "$udid"
+    destination="id=$udid"
+  else
+    return 0
+  fi
+  run rm -f "$output_dir/register.log"
   local auth=()
   while IFS= read -r line; do auth+=("$line"); done < <(authentication)
-  logged "$output_dir/register.log" xcodebuild build -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination "id=$udid" \
+  logged "$output_dir/register.log" xcodebuild build -workspace "$WORKSPACE" -scheme "$app" -configuration Release -destination "$destination" \
     -allowProvisioningUpdates -allowProvisioningDeviceRegistration ${auth[@]+"${auth[@]}"}
 }
 
@@ -225,7 +256,6 @@ archive() {
   while IFS= read -r line; do auth+=("$line"); done < <(authentication)
   if $install; then
     destination="platform=macOS,arch=$(uname -m)"
-    auth+=(-allowProvisioningDeviceRegistration)
     run rm -rf "$archive_path"
   fi
   step "Archiving $app for $destination (Release) to $archive_path"
