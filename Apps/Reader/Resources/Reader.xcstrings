@@ -731,6 +731,26 @@
         }
       }
     },
+    "Pull for the next chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull for the next chapter"
+          }
+        }
+      }
+    },
+    "Pull for the previous chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pull for the previous chapter"
+          }
+        }
+      }
+    },
     "Ragged": {
       "localizations": {
         "en": {
@@ -757,6 +777,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Reading"
+          }
+        }
+      }
+    },
+    "Release for the next chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release for the next chapter"
+          }
+        }
+      }
+    },
+    "Release for the previous chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Release for the previous chapter"
           }
         }
       }

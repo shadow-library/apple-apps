@@ -28,6 +28,10 @@ struct ScrollEvents {
   var settled: (ReadingAnchor, Bool) -> Void = { _, _ in }
   var nearEdge: (VerticalEdge) -> Void = { _ in }
   var userMoved: () -> Void = {}
+  /// The edges a pull can go past to another chapter.
+  var pullEdges: Set<VerticalEdge> = []
+  var pulled: (ChapterPull?) -> Void = { _ in }
+  var pullReleased: (VerticalEdge) -> Void = { _ in }
   var tapped: (CGPoint, CGSize) -> Void = { _, _ in }
   var link: (URL) -> Void = { _ in }
   var image: (FittedImageAttachment) -> Void = { _ in }
@@ -91,6 +95,7 @@ final class ScrollTextCoordinator: NSObject {
   fileprivate var applied: (id: UUID, ranges: [NSRange])?
   fileprivate var isProgrammatic = false
   fileprivate var isUserScrolling = false
+  fileprivate var pullTracker = ChapterPullTracker()
   fileprivate var lastWidth: CGFloat = 0
   fileprivate var reduceMotion = false
   fileprivate var clearance: CGFloat = 0
@@ -273,7 +278,11 @@ final class ScrollTextCoordinator: NSObject {
       guard let y = TextGeometry.y(ofOffset: target.offset, in: manager) else { return }
       let height = target.height ?? clearance
       let isStart = target.offset == 0 && target.height == nil
-      let top = isStart ? -view.contentInset.top : max(-view.contentInset.top, y + view.textContainerInset.top - height)
+      var top = isStart ? -view.contentInset.top : max(-view.contentInset.top, y + view.textContainerInset.top - height)
+      if target.anchor.fraction == .end, joined.segments.last?.chapter == target.anchor.chapter {
+        let lowest = TextGeometry.bottom(in: manager) + view.textContainerInset.top + view.textContainerInset.bottom - view.bounds.height
+        top = max(-view.contentInset.top, min(top, lowest))
+      }
       guard !isCheck || abs(view.contentOffset.y - top) > 1 else { return }
       isProgrammatic = true
       view.setContentOffset(CGPoint(x: 0, y: top), animated: false)
@@ -305,10 +314,24 @@ final class ScrollTextCoordinator: NSObject {
 
     func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
       userScrolled()
+      let left = textLeft(in: scrollView)
+      pullTracker.began(above: left.above, below: left.below, allowed: events.pullEdges)
+    }
+
+    private func textLeft(in view: UIScrollView) -> (above: CGFloat, below: CGFloat) {
+      let top = -view.contentInset.top
+      let bottom = max(top, view.contentSize.height + view.contentInset.bottom - view.bounds.height)
+      return (view.contentOffset.y - top, bottom - view.contentOffset.y)
+    }
+
+    private func currentPull(in view: UIScrollView) -> ChapterPull? {
+      let left = textLeft(in: view)
+      return pullTracker.pull(above: left.above, below: left.below)
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
       guard !isProgrammatic, let view = scrollView as? UITextView, view.bounds.height > 0 else { return }
+      if view.isTracking { events.pulled(currentPull(in: view)) }
       let remaining = view.contentSize.height - view.contentOffset.y - view.bounds.height
       if remaining < view.bounds.height * 1.5 { events.nearEdge(.bottom) }
       if view.contentOffset.y < view.bounds.height * 0.5, isUserScrolling { events.nearEdge(.top) }
@@ -324,6 +347,10 @@ final class ScrollTextCoordinator: NSObject {
     }
 
     func scrollViewDidEndDragging(_ scrollView: UIScrollView, willDecelerate decelerate: Bool) {
+      let pull = currentPull(in: scrollView)
+      pullTracker.ended()
+      events.pulled(nil)
+      if let pull, pull.isReady { events.pullReleased(pull.edge) }
       if !decelerate, let view = scrollView as? UITextView { settle(view) }
     }
 

@@ -113,6 +113,46 @@ nonisolated final class ReaderReadingTourFlows: XCTestCase {
   }
 }
 
+nonisolated final class ReaderChapterPullFlows: XCTestCase {
+  @MainActor
+  func testShouldPullToTheNeighbouringChapters() throws {
+    try Flow(
+      id: "reader.chapter.pull", title: "A long pull past a chapter's edge opens its neighbour", app: ReaderFlows.app, tags: ["reading"], launch: ReaderFlows.library,
+      devices: [.phone],
+      steps: [
+        Step("Read one chapter at a time", expected: "The first chapter shows by itself.", coverageExemptions: ReaderFlows.chapterText) { context in
+          try context.tap(LibraryAccessibilityID.gridRow(novel: ReaderFlows.harborLights))
+          try context.waitFor(ReaderAccessibilityID.screen)
+          try context.showReaderControls()
+          try context.tap(ReaderAccessibilityID.mode)
+          try context.tapMenuItem(ReaderAccessibilityID.modeOption("chapter"))
+        },
+        Step("Pull slightly past the end", expected: "The page springs back and the chapter stays.", coverageExemptions: ReaderFlows.chapterText) { context in
+          for _ in 0..<FlowContext.lazyScrolls where !context.exists(ReaderAccessibilityID.nextChapterEnd) { context.app.swipeUp() }
+          try context.waitFor(ReaderAccessibilityID.nextChapterEnd)
+          context.pullPage(by: -0.1)
+          try context.showReaderControls()
+        } assertions: { context in
+          try context.requireEnabled(false, ReaderAccessibilityID.previousChapter, because: "the first chapter still shows")
+        },
+        Step("Pull far past the end", expected: "The second chapter opens at its start.", coverageExemptions: ReaderFlows.chapterText) { context in
+          context.pullPage(by: -0.4)
+          try context.showReaderControls()
+        } assertions: { context in
+          try context.requireEnabled(true, ReaderAccessibilityID.previousChapter, because: "the second chapter shows")
+        },
+        Step("Pull far past the start", expected: "The first chapter opens at its end.", coverageExemptions: ReaderFlows.chapterText) { context in
+          context.pullPage(by: 0.4)
+          try context.showReaderControls()
+        } assertions: { context in
+          try context.requireEnabled(false, ReaderAccessibilityID.previousChapter, because: "the first chapter shows again")
+          try context.requirePresent(ReaderAccessibilityID.nextChapterEnd, because: "the chapter opened at its end")
+        },
+      ]
+    ).run(in: self)
+  }
+}
+
 nonisolated final class ReaderSheetThemeFlows: XCTestCase {
   @MainActor
   func testShouldDrawSheetsInThePagesTheme() throws {

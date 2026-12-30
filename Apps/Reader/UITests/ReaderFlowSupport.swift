@@ -52,6 +52,12 @@ extension FlowContext {
     try waitUntil("“\(identifier)” to be absent (\(reason))", timeout: Self.negativeTimeout, file: file, line: line) { !self.exists(identifier) }
   }
 
+  func requireEnabled(_ isEnabled: Bool, _ identifier: String, because reason: String, file: StaticString = #filePath, line: UInt = #line) throws {
+    try waitUntil("\(identifier) to be \(isEnabled ? "enabled" : "disabled") (\(reason))", timeout: Self.negativeTimeout, file: file, line: line) {
+      self.element(identifier).isEnabled == isEnabled
+    }
+  }
+
   /// A catalog row's id names its source's random id, so it is found by its start and the novel at its end.
   func catalogRow(_ base: String, novel: String) -> XCUIElement {
     app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@", "\(base).row.", "-\(novel)")).firstMatch
@@ -122,6 +128,14 @@ extension FlowContext {
   func tapFilter(_ identifier: String) throws {
     try waitFor(identifier)
     app.descendants(matching: .any)[identifier].firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+  }
+
+  /// Drags the page by a part of the screen's height and lets go only once it rests, so the page never flies on.
+  func pullPage(by share: CGFloat) {
+    let window = app.windows.firstMatch
+    let start = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: share < 0 ? 0.75 : 0.25))
+    let end = window.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: (share < 0 ? 0.75 : 0.25) + share))
+    start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .default, thenHoldForDuration: 1)
   }
 
   /// Drags a sheet by its header to its tallest height.

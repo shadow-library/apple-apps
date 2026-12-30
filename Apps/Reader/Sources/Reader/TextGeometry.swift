@@ -45,6 +45,11 @@ nonisolated enum TextGeometry {
     return start + index
   }
 
+  static func bottom(in manager: NSTextLayoutManager) -> CGFloat {
+    manager.ensureLayout(for: manager.documentRange)
+    return manager.usageBoundsForTextContainer.maxY
+  }
+
   static func y(ofOffset offset: Int, in manager: NSTextLayoutManager) -> CGFloat? {
     guard let content = manager.textContentManager else { return nil }
     let documentStart = content.documentRange.location
