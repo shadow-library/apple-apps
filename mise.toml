@@ -120,32 +120,32 @@ description = "Build Shadow Reader for this Mac, put it in Applications and open
 run = "Scripts/release-build.sh --app Reader --install"
 
 [tasks.upload-reader]
-description = "Upload Shadow Reader for iPhone and iPad to TestFlight, declaring non-exempt encryption"
-run = "Scripts/release-build.sh --app Reader --upload --encryption true"
+description = "Upload Shadow Reader for iPhone and iPad to TestFlight, declaring only exempt encryption"
+run = "Scripts/release-build.sh --app Reader --upload --encryption false"
 
 [tasks.install-accrue]
 description = "Build Shadow Accrue for this Mac, put it in Applications and open it"
 run = "Scripts/release-build.sh --app Accrue --install"
 
 [tasks.upload-accrue]
-description = "Upload Shadow Accrue for iPhone and iPad to TestFlight, declaring non-exempt encryption"
-run = "Scripts/release-build.sh --app Accrue --upload --encryption true"
+description = "Upload Shadow Accrue for iPhone and iPad to TestFlight, declaring only exempt encryption"
+run = "Scripts/release-build.sh --app Accrue --upload --encryption false"
 
 [tasks.install-novelforge]
 description = "Build Novel Forge for this Mac, put it in Applications and open it"
 run = "Scripts/release-build.sh --app NovelForge --install"
 
 [tasks.upload-novelforge]
-description = "Upload Novel Forge for iPhone and iPad to TestFlight, declaring non-exempt encryption"
-run = "Scripts/release-build.sh --app NovelForge --upload --encryption true"
+description = "Upload Novel Forge for iPhone and iPad to TestFlight, declaring only exempt encryption"
+run = "Scripts/release-build.sh --app NovelForge --upload --encryption false"
 
 [tasks.install-folio]
 description = "Build Shadow Folio for this Mac, put it in Applications and open it"
 run = "Scripts/release-build.sh --app Folio --install"
 
 [tasks.upload-folio]
-description = "Upload Shadow Folio for iPhone and iPad to TestFlight, declaring non-exempt encryption"
-run = "Scripts/release-build.sh --app Folio --upload --encryption true"
+description = "Upload Shadow Folio for iPhone and iPad to TestFlight, declaring only exempt encryption"
+run = "Scripts/release-build.sh --app Folio --upload --encryption false"
 
 [tasks."uitest:report"]
 description = "Rebuild the review report of an earlier UI-test run (see Scripts/ui-test-run.sh --help)"

@@ -28,7 +28,7 @@ usage() {
   cat <<EOF
 Archive an app's Release build for iPhone and iPad and export it signed for App Store Connect, ready for TestFlight, or install it on this Mac.
 
-Usage: mise upload-<app>     Upload to TestFlight, declaring non-exempt encryption
+Usage: mise upload-<app>     Upload to TestFlight, declaring only exempt encryption
        mise install-<app>    Put the app in this Mac's Applications folder and open it
        mise run release:ios -- --app <App> [options]
 
@@ -44,7 +44,8 @@ Options:
   --build <n[.n[.n]]>          Build number, higher than every earlier upload of the version (default: TUIST_BUILD_NUMBER, else the UTC
                                date and minute of the day as YYYYMMDD.M, which only grows and has no leading zeros)
   --encryption true|false      Written as ITSAppUsesNonExemptEncryption (default: TUIST_USES_NON_EXEMPT_ENCRYPTION). Left out, App Store
-                               Connect asks the export-compliance question before the build can be tested
+                               Connect asks the export-compliance question before the build can be tested. It refuses true without the
+                               compliance code Apple gives for approved documents, which no build carries yet
   --upload                     Upload to App Store Connect instead of only exporting the .ipa
   --install                    Build for this Mac instead, signed for development, and replace the copy in Applications. It uses iCloud's
                                production environment, as TestFlight builds do, registers this Mac with the team if it must, and takes a
